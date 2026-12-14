@@ -39,7 +39,7 @@ jobs:
 
       - name: Run Lighthouse CI (Desktop)
         id: lighthouse-desktop
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@v13
         with:
           urls: |
             https://jacobbarkin.com/
@@ -53,7 +53,7 @@ jobs:
 
       - name: Run Lighthouse CI (Mobile)
         id: lighthouse-mobile
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@v13
         with:
           urls: |
             https://jacobbarkin.com/
