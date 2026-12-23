@@ -27,7 +27,9 @@ const packageJson = readFileSync(packageJsonPath, "utf8");
 const nextConfig = readFileSync(nextConfigPath, "utf8");
 const portal = new URL(adminShell.match(/ACCOUNT_PORTAL_USER_URL\s*=\s*"([^"]+)"/)[1]);
 const policy = nextConfig.match(/"(default-src [^"]+)"/)[1].split(";").map(rule => rule.trim().split(/\s+/));
-const scriptSources = policy.find(([directive]) => directive === "script-src");
+const scriptDirective = policy.find(([directive]) => directive === "script-src");
+assert(scriptDirective, "CSP is missing its script-src directive");
+const scriptSources = new Set(scriptDirective.slice(1));
 
 assert(
   !adminShell.includes('href: "/admin/account"') && !adminShell.includes('userProfileUrl="/admin/account"'),
@@ -50,7 +52,7 @@ assert(!adminAuth.includes("currentUser"), "Admin auth helper should treat signe
 assert(adminLayout.includes("getAdminAuth") && !adminLayout.includes("notFound"), "Admin layout must only require a signed-in Clerk user");
 assert(packageJson.includes("test:admin-auth"), "Package scripts must expose the admin auth regression check");
 assert(!packageJson.includes("test:admin-account-access"), "Old embedded account regression script should be removed");
-assert(scriptSources.includes("https://clerk.jacobbarkin.com"), "CSP must allow the production Clerk FAPI domain");
-assert(scriptSources.includes("https://challenges.cloudflare.com"), "CSP must allow Clerk bot-protection challenges");
+assert(scriptSources.has("https://clerk.jacobbarkin.com"), "CSP must allow the production Clerk FAPI domain");
+assert(scriptSources.has("https://challenges.cloudflare.com"), "CSP must allow Clerk bot-protection challenges");
 
 console.log("Admin auth, account portal, and sign-out wiring look correct.");
