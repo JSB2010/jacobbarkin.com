@@ -13,8 +13,9 @@ async function getWorkerVersion() {
   return "local";
 }
 
-// Store start time when module is loaded
-const START_TIME = Date.now();
+// Workers can return the Unix epoch during module initialization. Start the
+// per-isolate clock inside the first health request, where time is available.
+let firstProbeAt: number | undefined;
 
 // CORS headers for cross-origin requests
 const CORS_HEADERS = {
@@ -60,12 +61,13 @@ interface HealthCheckResult {
  */
 async function performHealthCheck(): Promise<HealthCheckResult> {
   const startTime = Date.now();
-  
+  firstProbeAt ??= startTime;
+
   // Initialize health check response
   const health: HealthCheckResult["data"] = {
     status: "healthy",
     timestamp: new Date().toISOString(),
-    uptime: Date.now() - START_TIME,
+    uptime: Math.max(0, startTime - firstProbeAt),
     responseTime: 0,
     version: await getWorkerVersion(),
     environment: {

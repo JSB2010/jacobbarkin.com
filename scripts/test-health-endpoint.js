@@ -20,7 +20,9 @@ assert.equal(health.status, "healthy");
 assert.equal(health.checks?.database?.status, "ok");
 assert.equal(typeof health.version, "string");
 assert.ok(Number.isFinite(Date.parse(health.timestamp)));
-assert.ok(Number.isFinite(health.uptime));
+assert.ok(Number.isFinite(health.uptime) && health.uptime >= 0);
+assert.ok(Date.parse(health.timestamp) - health.uptime >= Date.UTC(2020, 0, 1),
+  "Health uptime appears to be measured from the Unix epoch");
 const expected = process.env.EXPECTED_WORKER_VERSION;
 if (expected) assert.equal(health.version, expected, "Unexpected Worker version");
 

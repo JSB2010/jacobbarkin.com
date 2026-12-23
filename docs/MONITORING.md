@@ -16,6 +16,8 @@ The health endpoint reports the Cloudflare version ID from `CF_VERSION_METADATA`
 
 ## Investigate a regression
 
+The `uptime` field counts milliseconds since the first health probe in the responding Worker isolate. It resets on a cold start and can vary between requests. Measure site availability with external probes over time.
+
 - Check request errors, CPU time and D1 activity around the affected deployment. [Wrangler](../wrangler.jsonc) configures sampled logs and traces. Use `bunx wrangler tail` with authorized access for a short live observation. Keep raw logs private.
 - For contact submissions, check the dashboard and Resend independently. The [contact handler](../src/app/api/contact/route.ts) can acknowledge a submission when only one destination succeeds. Use `bun run test:contact` for simulated failures.
 - For stale embed reports, check the 15-minute trigger, D1 writes and `embed_rollup_completed` logs. [The scheduled job](../worker/index.mjs) rebuilds the preceding 96 hours by default. A missing sampled log entry alone does not establish a missed run.

@@ -40,6 +40,7 @@ async function checkWorker(port) {
 
   const health = JSON.parse((await check("/api/healthz")).body);
   assert.equal(health.status, "healthy");
+  assert.equal(health.uptime, 0, "A new isolate should start its clock on the first probe");
   assert.match(health.version, /^[a-f0-9-]{36}$/i, "Worker version metadata is missing");
   assert.equal(health.checks.database.status, "ok");
   await check("/api/healthz", 200, { method: "HEAD" });
