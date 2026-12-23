@@ -15,8 +15,13 @@ function isPublicEmbedRuntimeRoute(req: Request) {
 }
 
 const protect = clerkMiddleware(async (auth) => {
-  await auth.protect();
-});
+  const { userId } = await auth.protect();
+  if (process.env.DEPLOYMENT_ENV === "staging" && (!userId || userId !== process.env.STAGING_ADMIN_ID)) {
+    return new NextResponse("This account cannot access staging.", { status: 403 });
+  }
+}, () => ({
+  publishableKey: process.env.CLERK_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+}));
 
 // Embedded scripts are public and shouldn't need Clerk to initialize.
 // Everything else matched below requires a signed-in administrator.

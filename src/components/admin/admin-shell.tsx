@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
+import { StagingContext } from "./staging-context";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
@@ -45,6 +46,7 @@ type AdminShellProps = {
 
 export function AdminShell({ title, description, icon: Icon, actions, children }: AdminShellProps) {
   const pathname = usePathname();
+  const staging = useContext(StagingContext);
 
   return (
     <div className="min-h-screen bg-background">
@@ -56,7 +58,7 @@ export function AdminShell({ title, description, icon: Icon, actions, children }
                 <Icon className="w-5 h-5 text-[var(--green)]" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-bold">{title}</h1>
+                <h1 className="text-xl sm:text-2xl font-bold">{staging ? "Staging · " : ""}{title}</h1>
                 {description ? (
                   <p className="text-sm text-[var(--subtle)]">{description}</p>
                 ) : null}
@@ -69,8 +71,9 @@ export function AdminShell({ title, description, icon: Icon, actions, children }
               <div className="ml-auto rounded-md border bg-background px-3 py-2 shadow-xs">
                 <UserButton
                   showName
-                  userProfileMode="navigation"
-                  userProfileUrl={ACCOUNT_PORTAL_USER_URL}
+                  {...(staging
+                    ? { userProfileMode: "modal" as const }
+                    : { userProfileMode: "navigation" as const, userProfileUrl: ACCOUNT_PORTAL_USER_URL })}
                   appearance={{
                     elements: {
                       userButtonBox: "gap-3",

@@ -9,7 +9,8 @@ export type AdminAuthResult = {
 export async function getAdminAuth(): Promise<AdminAuthResult> {
   const { userId } = await auth();
 
-  if (!userId) {
+  // Development Clerk instances may allow self-enrollment.
+  if (!userId || (process.env.DEPLOYMENT_ENV === "staging" && userId !== process.env.STAGING_ADMIN_ID)) {
     return { userId: null, isAdmin: false, status: 401 };
   }
 

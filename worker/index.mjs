@@ -3,12 +3,15 @@ import appWorker, {
   DOQueueHandler,
   DOShardedTagCache,
 } from "../.open-next/worker.js";
+import { guardPreview } from "./preview.mjs";
 import { rebuildEmbedDailyMetrics } from "../src/lib/embed/rollups.ts";
 
 export { BucketCachePurge, DOQueueHandler, DOShardedTagCache };
 
 export default {
   async fetch(request, env, ctx) {
+    const guard = guardPreview(request, env);
+    if (guard) return guard;
     return appWorker.fetch(request, env, ctx);
   },
 

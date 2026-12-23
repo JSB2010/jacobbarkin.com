@@ -5,6 +5,27 @@ export const dynamic = "force-dynamic";
 const feed = "https://api.github.com/users/JSB2010/repos?type=owner&sort=pushed&per_page=100";
 const hour = 3600;
 
+function fetchRepositories(token: string | undefined, signal: AbortSignal) {
+  // Use only the server binding and this fixed public endpoint. Never forward a
+  // visitor's headers or follow a redirect with the Worker credential.
+  return fetch(feed, {
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "manual",
+    headers: {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "jacobbarkin.com",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    signal,
+  });
+}
+
+function logFailure(reason: number | "network" | "timeout" | "invalid_data") {
+  // Upstream response bodies and thrown fetch errors can contain private data.
+  console.warn({ event: "github_repository_refresh_failed", reason });
+}
+
 function selectPublic(items: unknown): PublicRepository[] {
   if (!Array.isArray(items)) throw new Error("Unexpected repository feed");
   return selectedRepositories.flatMap((repo) => {
@@ -32,22 +53,25 @@ export async function GET() {
   const now = Date.now();
   if (!snapshot || snapshot.expires <= now) {
     let retry = 300;
+    let status: number | undefined;
+    const signal = AbortSignal.timeout(3500);
     try {
-      const response = await fetch(feed, {
-        cache: "no-store",
-        credentials: "omit",
-        // Workers supports manual or follow. Treat redirects as failed refreshes below.
-        redirect: "manual",
-        headers: { Accept: "application/vnd.github+json", "User-Agent": "jacobbarkin.com" },
-        signal: AbortSignal.timeout(3500),
-      });
+      const token = process.env.GITHUB_TOKEN?.trim();
+      let response = await fetchRepositories(token, signal);
+      if (token && response.status === 401) {
+        logFailure(401);
+        await response.body?.cancel();
+        response = await fetchRepositories(undefined, signal);
+      }
+      status = response.status;
       if (!response.ok) {
-        if (response.status === 403 || response.status === 429) retry = hour;
+        if (status === 403 || status === 429) retry = hour;
         throw new Error("Repository feed unavailable");
       }
       const repos = selectPublic(await response.json());
       snapshot = { repos, stale: false, expires: now + hour * 1000 };
     } catch {
+      logFailure(signal.aborted ? "timeout" : status === 200 ? "invalid_data" : status ?? "network");
       snapshot = { repos: snapshot?.repos ?? selectedRepositories, stale: true, expires: now + retry * 1000 };
     }
   }

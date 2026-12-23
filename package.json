@@ -42,7 +42,8 @@
     "test:contact": "bun test scripts/test-contact-route.test.js",
     "upload": "bun run build:worker && opennextjs-cloudflare upload",
     "verify": "bun run lint && bun run typecheck && bun run test:app && bun run test:embed",
-    "test:app": "bun run test:admin-auth && bun run test:projects-github && bun run test:contact && bun test scripts/test-embed-html.test.js && bun run test:images",
+    "test:app": "node scripts/test-staging.mjs && bun run test:admin-auth && bun run test:projects-github && bun run test:contact && bun test scripts/test-embed-html.test.js && bun run test:images",
+    "deploy:staging": "bun run verify && bun run build:worker && bun run test:worker && wrangler deploy --config wrangler.staging.json",
     "test:lighthouse": "node scripts/test-lighthouse.mjs"
   },
   "dependencies": {

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Toaster } from "@/components/ui/toaster";
 import { getAdminAuth } from "@/lib/admin/auth";
 import { AuthProvider } from "@/components/auth-provider";
+import { StagingContext } from "@/components/admin/staging-context";
 
 export const metadata: Metadata = {
   title: "Admin dashboard",
@@ -27,7 +28,9 @@ export default async function AdminLayout({
 
   return (
     <AuthProvider>
-      <div className="container">{children}</div>
+      <StagingContext value={process.env.DEPLOYMENT_ENV === "staging"}>
+        <div className="container">{children}</div>
+      </StagingContext>
       <Toaster />
     </AuthProvider>
   );

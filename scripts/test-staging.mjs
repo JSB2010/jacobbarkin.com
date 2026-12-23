@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { guardPreview } from "../worker/preview.mjs";
+
+const config = JSON.parse(readFileSync(new URL("../wrangler.staging.json", import.meta.url), "utf8"));
+const origin = "https://jacobbarkin-staging.jacobbarkin.workers.dev";
+assert.equal(config.name, "jacobbarkin-staging");
+assert.equal(config.vars.SITE_URL, origin);
+assert.equal(config.vars.DEPLOYMENT_ENV, "staging");
+assert.equal(config.preview_urls, false);
+assert.equal(config.workers_dev, true);
+assert(!config.routes && !config.route && !config.env);
+assert.deepEqual(config.services, [{ binding: "WORKER_SELF_REFERENCE", service: config.name }]);
+assert.deepEqual(config.d1_databases, [{
+  binding: "DB", database_name: "jacobbarkin-staging-db",
+  database_id: "4b44ebd9-79cb-4aa5-ae24-0e6ec2ce34f0",
+}]);
+assert(!Object.keys(config.vars).some(name => /KEY|SECRET|TOKEN|PASSWORD/.test(name)));
+
+const preview = "https://test-branch-jacobbarkin.jacobbarkin.workers.dev";
+for (const path of ["/admin/dashboard", "/contact", "/sign-in"]) {
+  const res = guardPreview(new Request(preview + path + "?state=private"), {});
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get("location"), origin + path);
+}
+for (const method of ["POST", "PUT", "DELETE", "PATCH"]) {
+  const request = host => new Request(host + "/api/contact", { method });
+  assert.equal(guardPreview(request(preview), {}).status, 403);
+  assert.equal(guardPreview(request(origin), config.vars), undefined);
+  assert.equal(guardPreview(request("https://jacobbarkin.com"), {}), undefined);
+}
+assert.equal(guardPreview(new Request(preview + "/projects"), {}), undefined);
+console.log("Staging targets, preview navigation and write isolation verified.");

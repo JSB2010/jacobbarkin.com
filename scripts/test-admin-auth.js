@@ -42,7 +42,8 @@ assert(
 );
 assert(adminShell.includes("UserButton"), "Admin account chip must use Clerk's UserButton");
 assert(adminShell.includes("showName"), "Clerk UserButton should show the signed-in user's name");
-assert(adminShell.includes('userProfileMode="navigation"'), "Clerk UserButton must navigate to Account Portal");
+assert(adminShell.includes('userProfileMode: "navigation"') && adminShell.includes('userProfileMode: "modal"'),
+  "Production should use its account portal and staging should stay on its own host");
 assert(!adminShell.includes("SignOutButton"), "Admin shell should not render a duplicate sign-out button");
 assert(!adminShell.includes("useClerk"), "Admin shell should not keep custom useClerk sign-out wiring");
 assert(!adminShell.includes("useUser"), "Admin shell should not duplicate Clerk's account chip state");

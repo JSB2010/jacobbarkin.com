@@ -5,10 +5,11 @@ import { getD1Database } from "@/lib/db/d1";
 
 // Contact form validation schema
 const contactSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email address"),
-  subject: z.string().min(2, "Subject must be at least 2 characters"),
-  message: z.string().min(10, "Message must be at least 10 characters"),
+  name: z.string().trim().min(2, "Name must be at least 2 characters"),
+  email: z.string().trim().email("Invalid email address"),
+  subject: z.string().trim().min(2, "Subject must be at least 2 characters")
+    .regex(/^[^\r\n]+$/, "Subject must fit on one line"),
+  message: z.string().trim().min(10, "Message must be at least 10 characters"),
   userAgent: z.string().optional(),
   source: z.string().optional(),
 });
@@ -16,7 +17,7 @@ const contactSchema = z.object({
 export async function POST(request: NextRequest) {
   try {
     // Parse request body
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
 
     // Validate input
     const validationResult = contactSchema.safeParse(body);
@@ -64,30 +65,29 @@ export async function POST(request: NextRequest) {
         ).run();
         recorded = result.meta.changes > 0;
       }
-    } catch (dbError) {
-      console.error("Failed to save to D1:", dbError);
+    } catch {
+      // An insert error can contain the form payload. Report only the outcome below.
+      recorded = false;
     }
 
     // Send email notification
-    const emailResult = await sendAdminNotification({
-      name,
-      email,
-      subject,
-      message,
-      timestamp,
-      ipAddress: ip,
-      userAgent: userAgent || "unknown",
-      source: source || "website_contact_form",
-    });
+    const mail = await sendAdminNotification({ name, email, subject, message, timestamp });
+    const event = {
+      type: "contact_submission",
+      submissionId,
+      recorded,
+      ...(mail.success
+        ? { notification: "accepted", messageId: mail.messageId }
+        : { notification: "failed", code: mail.code, status: mail.status }),
+    };
+    if (recorded && mail.success) console.info(event);
+    else console.error(event);
 
-    if (!emailResult.success) {
-      console.error("Failed to send email notification:", emailResult.error);
-      if (!recorded) {
-        return NextResponse.json(
-          { success: false, error: "Couldn’t save your message. Please try again or email me directly." },
-          { status: 503 }
-        );
-      }
+    if (!recorded && !mail.success) {
+      return NextResponse.json(
+        { success: false, error: "Couldn’t save your message. Please try again or email me directly." },
+        { status: 503 }
+      );
     }
 
     return NextResponse.json({
@@ -95,8 +95,8 @@ export async function POST(request: NextRequest) {
       id: submissionId,
       message: "Thank you for your message. We'll get back to you soon!",
     });
-  } catch (error) {
-    console.error("Contact form error:", error);
+  } catch {
+    console.error({ type: "contact_request_error" });
     return NextResponse.json(
       {
         success: false,
