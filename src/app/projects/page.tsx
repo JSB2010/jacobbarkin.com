@@ -23,8 +23,7 @@ export default function ProjectsPage() {
         {projects.map(({ slug, title, description, website, alt }, index) => (
           <li key={slug} id={slug} className={styles.card}>
             <div className={styles.screen}>
-              <ProjectThumbnail src={`/projects/cards/${slug}.webp`} alt={alt}
-                loading={index < 3 ? "eager" : "lazy"} />
+              <ProjectThumbnail slug={slug} alt={alt} lead={index === 0} />
             </div>
             <div className={styles.copy}>
               <h2>{title}</h2>

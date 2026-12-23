@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -47,12 +46,13 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const path = usePathname() ?? "/";
   const trigger = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
   const navigating = useRef(false);
 
   useEffect(() => {
     const pointer = () => document.documentElement.setAttribute("data-pointer", "");
     const instant = () => document.documentElement.removeAttribute("data-pointer");
-    const dismiss = () => { instant(); setOpen(false); };
+    const dismiss = () => { instant(); drawer.current?.close(); };
     document.addEventListener("pointerdown", pointer, true);
     document.addEventListener("keydown", instant, true);
     window.addEventListener("popstate", dismiss);
@@ -68,7 +68,7 @@ export default function Header() {
     const button = trigger.current;
     if (!open || !button) return;
     const observer = new ResizeObserver(() => {
-      if (!button.offsetWidth) setOpen(false);
+      if (!button.offsetWidth) drawer.current?.close();
     });
     observer.observe(button);
     return () => observer.disconnect();
@@ -90,50 +90,57 @@ export default function Header() {
           </nav>
         </noscript>
         <div className={styles.actions}>
-          {ready && !fallbackOpen ? (
+          {ready && !fallbackOpen && typeof HTMLDialogElement !== "undefined" ? (
             <>
               <ThemeToggle />
-              <Dialog.Root open={open} onOpenChange={setOpen}>
-                <Dialog.Trigger ref={trigger} className={`${styles.menuButton} pressable`} aria-label="Open menu">
-                  <Menu size={22} aria-hidden />
-                </Dialog.Trigger>
-                <Dialog.Portal>
-                  <Dialog.Overlay className={styles.overlay} />
-                  <Dialog.Content
-                    className={styles.drawer}
-                    aria-describedby={undefined}
-                    onFocusCapture={(event) => {
-                      // Radix wraps focus with preventScroll on the last and first items.
-                      if (event.currentTarget.scrollHeight > event.currentTarget.clientHeight) {
-                        event.target.scrollIntoView({ block: "nearest" });
-                      }
-                    }}
-                    onCloseAutoFocus={(event) => {
-                      if (navigating.current) {
-                        navigating.current = false;
-                        event.preventDefault();
-                        document.getElementById("main")?.focus({ preventScroll: true });
-                      } else if (!trigger.current?.offsetWidth) {
-                        event.preventDefault();
-                        const nav = trigger.current?.closest("header")?.querySelector("nav");
-                        (nav?.querySelector<HTMLAnchorElement>("a[aria-current]") ?? nav?.querySelector("a"))
-                          ?.focus({ preventScroll: true });
-                      }
-                    }}
-                  >
-                    <div className={styles.drawerHead}>
-                      <Dialog.Title>Menu</Dialog.Title>
-                      <Dialog.Close className={`${styles.menuButton} pressable`} aria-label="Close menu">
-                        <X size={22} aria-hidden />
-                      </Dialog.Close>
-                    </div>
-                    <Navigation mobile close={() => {
-                      navigating.current = true;
-                      setOpen(false);
-                    }} />
-                  </Dialog.Content>
-                </Dialog.Portal>
-              </Dialog.Root>
+              <button type="button" ref={trigger} className={`${styles.menuButton} pressable`} aria-label="Open menu"
+                aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded={open}
+                onClick={() => {
+                  drawer.current?.showModal();
+                  setOpen(true);
+                }}>
+                <Menu size={22} aria-hidden />
+              </button>
+              <dialog id="mobile-menu" ref={drawer} className={styles.drawer} aria-labelledby="menu-title"
+                onKeyDown={event => {
+                  // Keep Tab inside the drawer even in browsers that send it to the address bar.
+                  if (event.key !== "Tab") return;
+                  const controls = event.currentTarget.querySelectorAll<HTMLElement>("button, a[href]");
+                  const first = controls[0], last = controls[controls.length - 1];
+                  if (event.target === (event.shiftKey ? first : last)) {
+                    event.preventDefault();
+                    (event.shiftKey ? last : first).focus();
+                  }
+                }}
+                onClick={event => {
+                  const dialog = event.currentTarget;
+                  if (event.target === dialog && event.clientX < dialog.getBoundingClientRect().left) dialog.close();
+                }}
+                onClose={() => {
+                  setOpen(false);
+                  if (navigating.current) {
+                    navigating.current = false;
+                    document.getElementById("main")?.focus({ preventScroll: true });
+                  } else if (!trigger.current?.offsetWidth) {
+                    const nav = trigger.current?.closest("header")?.querySelector("nav");
+                    (nav?.querySelector<HTMLAnchorElement>("a[aria-current]") ?? nav?.querySelector("a"))
+                      ?.focus({ preventScroll: true });
+                  } else {
+                    trigger.current.focus({ preventScroll: true });
+                  }
+                }}>
+                <div className={styles.drawerHead}>
+                  <h2 id="menu-title">Menu</h2>
+                  <button type="button" className={`${styles.menuButton} pressable`} aria-label="Close menu"
+                    onClick={() => drawer.current?.close()}>
+                    <X size={22} aria-hidden />
+                  </button>
+                </div>
+                <Navigation mobile close={() => {
+                  navigating.current = true;
+                  drawer.current?.close();
+                }} />
+              </dialog>
             </>
           ) : (
             <details className={styles.fallback} onToggle={event => setFallbackOpen(event.currentTarget.open)}>

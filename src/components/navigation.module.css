@@ -68,7 +68,7 @@
 .links a:is([aria-current], :focus-visible)::after { transform: scaleX(1); }
 @media (forced-colors: active) {
   .links [aria-current], .mobileLinks [aria-current] { text-decoration: underline; text-underline-offset: .26em; }
-  .option[data-state="checked"] { font-weight: 700; }
+  .option[aria-checked="true"] { font-weight: 700; }
 }
 .drawerHead .menuButton { display: grid; }
 .theme, .menuButton {
@@ -93,28 +93,38 @@
   background: var(--background);
   border-bottom: 1px solid var(--line);
 }
+.chooser { position: relative; display: flex; }
 .options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
   box-shadow: 0 8px 26px rgb(6 40 56 / 12%);
   background: var(--background);
   color: var(--ink);
-  min-width: min(10rem, 100vw - 16px);
-  max-width: calc(100vw - 16px);
-  max-height: var(--radix-dropdown-menu-content-available-height);
+  width: min(10rem, 100vw - var(--gutter) - 62px);
+  max-height: calc(100dvh - 84px);
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--line);
   border-radius: .875rem;
   padding: .35rem;
-  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  transform-origin: top right;
 }
-.option { display: flex; padding-inline: min(.75rem, 14px); align-items: center; cursor: pointer; gap: min(.75rem, 12px); min-height: 44px; font-size: .96rem; border-radius: .5rem; }
+.option { display: flex; width: 100%; padding-inline: min(.75rem, 14px); align-items: center; gap: min(.75rem, 12px); min-height: 44px; font-size: .96rem; border-radius: .5rem; overflow-wrap: anywhere; }
 .option:focus-visible { outline-offset: -3px; }
 .option svg, .mobileLinks svg, .station { flex: none; }
-.option[data-highlighted] { background: var(--wash); color: var(--blue); }
-.overlay { position: fixed; inset: 0; z-index: 50; background: rgb(3 18 32 / 40%); }
+.option:focus { background: var(--wash); color: var(--blue); }
+:global(html):has(.drawer[open]) { overflow: hidden; }
+.drawer::backdrop { background: rgb(3 18 32 / 40%); }
 .drawer {
   position: fixed;
   inset: 0 0 0 auto;
+  margin: 0;
+  border: 0;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
   background: var(--background);
   color: var(--ink);
   width: min(90%, 23rem);
@@ -123,7 +133,6 @@
   overscroll-behavior: contain;
   scroll-padding-block: 8px;
   overflow-wrap: anywhere;
-  z-index: 51;
   outline: none;
 }
 .drawerHead { min-height: 80px; gap: .25rem; padding-block: 8px; }
@@ -192,16 +201,23 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .links a::after { transition: transform 160ms var(--ease-out); }
-  :global(html[data-pointer]) .drawer { animation: slide var(--duration-route) var(--ease-drawer); }
-  :global(html[data-pointer]) .overlay { animation: appear var(--duration-shift) var(--ease-out); }
-  :global(html[data-pointer]) .options { animation: open var(--duration-menu) var(--ease-out); }
-  :global(html[data-pointer]) .drawer[data-state="closed"] { animation: leave var(--duration-shift) var(--ease-drawer); }
-  :global(html[data-pointer]) .overlay[data-state="closed"] { animation: fade var(--duration-shift) var(--ease-out); }
-  :global(html[data-pointer]) .options[data-state="closed"] { animation: close 150ms var(--ease-out); }
+  :global(html[data-pointer]) .drawer,
+  :global(html[data-pointer]) .drawer::backdrop,
+  :global(html[data-pointer]) .options {
+    transition-property: transform, opacity, display, overlay;
+    transition-behavior: allow-discrete;
+    transition-duration: var(--duration-shift);
+    transition-timing-function: var(--ease-out);
+  }
+  :global(html[data-pointer]) .drawer { transition-timing-function: var(--ease-drawer); }
+  :global(html[data-pointer]) .drawer[open] { transition-duration: var(--duration-route); }
+  :global(html[data-pointer]) .options { transition-duration: var(--duration-menu); }
+  .drawer:not([open]) { transform: translateX(100%); pointer-events: none; }
+  .drawer:not([open])::backdrop { opacity: 0; pointer-events: none; }
+  .options[hidden] { opacity: 0; transform: scale(.95); pointer-events: none; }
+  @starting-style {
+    .drawer[open] { transform: translateX(100%); }
+    .drawer[open]::backdrop { opacity: 0; }
+    .options:not([hidden]) { opacity: 0; transform: scale(.95); }
+  }
 }
-@keyframes slide { from { transform: translateX(100%); } }
-@keyframes leave { to { transform: translateX(100%); } }
-@keyframes appear { from { opacity: 0; } }
-@keyframes fade { to { opacity: 0; } }
-@keyframes open { from { opacity: 0; transform: scale(.95); } }
-@keyframes close { to { opacity: 0; transform: scale(.95); } }

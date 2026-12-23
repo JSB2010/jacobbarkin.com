@@ -1,17 +1,37 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
+import Image from "next/image";
 import { useTheme } from "next-themes";
 import styles from "./photo-route.module.css";
 
-const stations = {
-  light: "/photos/display/station.webp",
-  dark: "/photos/display/dusk.webp",
-};
+const smallScreen = "(max-width: 34rem)";
+const station = (theme: "light" | "dark", small: boolean) =>
+  `/photos/display/${small ? "mobile/" : ""}${theme === "light" ? "station" : "dusk"}.webp`;
 const sources = {
-  "--day-photo": `url("${stations.light}")`,
-  "--night-photo": `url("${stations.dark}")`,
+  "--day-photo": `url("${station("light", false)}")`,
+  "--night-photo": `url("${station("dark", false)}")`,
+  "--small-day": `url("${station("light", true)}")`,
+  "--small-night": `url("${station("dark", true)}")`,
 } as CSSProperties;
+
+// Both SVG layouts are present in the document. Using the same picture
+// sources in each means the browser requests just one size of each photo.
+function MapPhoto({ name, ...box }: {
+  name: "snow" | "train";
+  x: number; y: number; width: number; height: number;
+}) {
+  return (
+    <foreignObject {...box} className={styles.mapPhoto}>
+      <picture>
+        <source media={smallScreen} srcSet={`/photos/display/mobile/${name}.webp`} />
+        <Image src={`/photos/display/${name}.webp`} alt="" unoptimized
+          width={box.width} height={box.height} loading="eager"
+          fetchPriority={name === "snow" ? "high" : "low"} />
+      </picture>
+    </foreignObject>
+  );
+}
 
 // Each line also defines a clip boundary so the photos meet exactly at the rails.
 // The two compositions preserve the landmarks when the screen gets narrow.
@@ -71,8 +91,8 @@ function Panorama({ phone = false }: { phone?: boolean }) {
       </defs>
       <g mask={paint("snow")}>
         <g mask={paint("fog")}>
-          <image href="/photos/display/snow.webp" x={phone ? 0 : 210} y={phone ? -40 : -142}
-            width={phone ? 788 : 1250} height={phone ? 590 : 937} preserveAspectRatio="xMidYMid slice" />
+          <MapPhoto name="snow" x={phone ? 0 : 210} y={phone ? -40 : -142}
+            width={phone ? 788 : 1250} height={phone ? 590 : 937} />
         </g>
       </g>
       <g clipPath={paint("city")}>
@@ -84,8 +104,7 @@ function Panorama({ phone = false }: { phone?: boolean }) {
             <foreignObject {...dusk}><div className={styles.photo} /></foreignObject>
           </g>
         </g>
-        <image clipPath={paint("rail")} href="/photos/display/train.webp"
-          {...train} preserveAspectRatio="xMidYMid slice" />
+        <g clipPath={paint("rail")}><MapPhoto name="train" {...train} /></g>
       </g>
       <use href={"#" + id + "-branch"} stroke="white" strokeWidth="10" />
       <use className={styles.ink} href={"#" + id + "-branch"} stroke="#007ece" strokeWidth="5.5" />
@@ -113,9 +132,9 @@ export function PhotoRoute() {
     if (!node || (resolvedTheme !== "light" && resolvedTheme !== "dark")) return;
     if (!node.dataset.station) node.dataset.station = resolvedTheme;
     if (node.dataset.station === resolvedTheme) return;
-    const image = new Image();
+    const image = new window.Image();
     image.onload = () => { node.dataset.station = resolvedTheme; };
-    image.src = stations[resolvedTheme];
+    image.src = station(resolvedTheme, window.matchMedia(smallScreen).matches);
     return () => { image.onload = null; };
   }, [resolvedTheme]);
 

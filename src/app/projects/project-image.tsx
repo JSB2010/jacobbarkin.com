@@ -23,10 +23,15 @@ function Unavailable({ alt }: { alt: string }) {
   );
 }
 
-export function ProjectThumbnail({ src, alt, loading }: Pick<Screenshot, "src" | "alt"> & { loading: "lazy" | "eager" }) {
+export function ProjectThumbnail({ slug, alt, lead }: { slug: string; alt: string; lead: boolean }) {
   const [failed, setFailed] = useState(false);
   return failed ? <Unavailable alt={alt} /> : (
-    <Image src={src} alt={alt} fill unoptimized loading={loading} onError={() => setFailed(true)} />
+    <picture>
+      <source media="(max-width: 34rem)" srcSet={`/projects/cards/mobile/${slug}.webp`} />
+      <Image src={`/projects/cards/${slug}.webp`} alt={alt} fill unoptimized
+        loading={lead ? "eager" : "lazy"} fetchPriority={lead ? "high" : "auto"}
+        onError={() => setFailed(true)} />
+    </picture>
   );
 }
 

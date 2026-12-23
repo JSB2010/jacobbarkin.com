@@ -25,6 +25,8 @@ export const metadata: Metadata = {
   creator: "Jacob Barkin",
   applicationName: "Jacob Barkin",
   manifest: "/manifest.webmanifest",
+  // Share the manifest's exact URL so the browser can reuse the same PNG.
+  icons: { icon: { url: "/icon.png", sizes: "512x512", type: "image/png" } },
   referrer: "origin-when-cross-origin",
 };
 

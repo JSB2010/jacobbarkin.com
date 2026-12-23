@@ -31,7 +31,8 @@ const interests = [
 export default function Home() {
   return (
     <>
-      <link rel="preload" as="image" href="/photos/display/snow.webp" fetchPriority="high" />
+      <link rel="preload" as="image" media="(max-width: 34rem)" href="/photos/display/mobile/snow.webp" fetchPriority="high" />
+      <link rel="preload" as="image" media="(width > 34rem)" href="/photos/display/snow.webp" fetchPriority="high" />
       <section className={styles.hero} aria-labelledby="hello">
         <PhotoRoute />
         <div className={`wrap ${styles.intro}`}>
@@ -44,8 +45,11 @@ export default function Home() {
       </section>
 
       <section className={`wrap ${styles.story}`} aria-labelledby="story">
-        <Image src="/photos/display/jacob.webp" alt="Jacob Barkin in the mountains at Boreas Pass"
-          width={960} height={1707} unoptimized />
+        <picture>
+          <source media="(max-width: 34rem)" srcSet="/photos/display/mobile/jacob.webp" />
+          <Image src="/photos/display/jacob.webp" alt="Jacob Barkin in the mountains at Boreas Pass"
+            width={768} height={1366} unoptimized loading="eager" fetchPriority="low" />
+        </picture>
         <div>
           <h2 id="story">My story</h2>
           <p>

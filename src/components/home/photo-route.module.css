@@ -9,11 +9,17 @@
 .wide, .phone { width: 100%; height: 100%; display: block; }
 .ink { transform-box: fill-box; }
 .phone { display: none; }
-:global(.dark) .scene image { filter: brightness(.78) saturate(.85); }
+.scene picture, .scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Filter the SVG node. A composited HTML child escapes its mask in WebKit. */
+:global(.dark) .mapPhoto { filter: brightness(.78) saturate(.85); }
 
 /* Hidden SVG images still download. Resolve one CSS background for both crops. */
+.scene {
+  --light-station: var(--day-photo);
+  --dark-station: var(--night-photo);
+}
 :global(.dark) .scene:not([data-station]), .scene[data-station="dark"] {
-  --station-photo: var(--night-photo);
+  --station-photo: var(--dark-station);
   --show-day: none;
   --show-night: block;
 }
@@ -22,7 +28,13 @@
 .photo {
   width: 100%;
   height: 100%;
-  background: var(--station-photo, var(--day-photo)) center top / cover no-repeat;
+  background: var(--station-photo, var(--light-station)) center top / cover no-repeat;
+}
+@media (max-width: 34rem) {
+  .scene {
+    --light-station: var(--small-day);
+    --dark-station: var(--small-night);
+  }
 }
 @media (max-width: 48rem) {
   .scene { aspect-ratio: 720 / 530; }
