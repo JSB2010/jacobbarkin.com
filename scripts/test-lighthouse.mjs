@@ -17,6 +17,11 @@ function measure(path, mode, run) {
   ], { stdio: "inherit", timeout: 120_000 });
   const report = JSON.parse(readFileSync(file, "utf8"));
   if (report.runtimeError) throw new Error(report.runtimeError.message);
+  const issues = report.audits["inspector-issues"]?.details?.items ?? [];
+  if (issues.some(issue => issue.issueType === "Content security policy")) {
+    console.error(path, mode, "triggered a browser content security policy violation");
+    process.exitCode = 1;
+  }
   for (const [category, min] of Object.entries(budgets)) {
     const score = report.categories[category].score;
     if (!Number.isFinite(score)) throw new Error("Missing score for " + category);

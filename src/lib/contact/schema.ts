@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// Skip Zod's dynamic Function probe under the production browser CSP.
+if (typeof window !== "undefined") z.config({ jitless: true });
+
 // Keep the interactive form and the server's admission checks in sync.
 export const contactFormSchema = z.object({
   name: z.string().trim().min(2, "Enter at least 2 characters for your name.")
