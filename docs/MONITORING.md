@@ -14,6 +14,18 @@ The health endpoint reports the Cloudflare version ID from `CF_VERSION_METADATA`
 
 [The health route](../src/app/api/healthz/route.ts) runs `SELECT 1` on D1. A healthy response has HTTP 200 and `checks.database.status` set to `ok`. HTTP 503 indicates an unhealthy service. GET returns diagnostics, HEAD returns the status, and OPTIONS checks CORS. This probe cannot verify the schema, login, scheduled work or mail delivery.
 
+## Contact delivery
+
+The admin dashboard counts all submissions in D1. Select **Only show admin emails that need attention** to find failures, delayed mail, bounces, suppressions, complaints, retries, expired leases and acceptances with no delivery confirmation after 24 hours. An accepted message has a Resend ID. Delivered means the recipient's mail server accepted it. Verify inbox placement separately.
+
+Each new submission and its first send reservation are written in one D1 batch. The 15-minute Worker schedule claims up to ten due notifications per run. Retry delays are 15 minutes, one hour, four hours and twelve hours. Each attempt reuses the [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) for that submission. After five attempts or 23 hours, review the record manually. Never resend solely because an acceptance lacks a delivery confirmation.
+
+The [signed webhook](../src/app/api/webhooks/resend/route.ts) checks the original payload, timestamp and Svix signature before updating a matching notification. Production uses `RESEND_WEBHOOK_KEY` in Secrets Store. Local fixtures use `RESEND_WEBHOOK_SECRET`. Cloudflare Access protects staging, so real callbacks go only to the enabled production endpoint. Run `bun run test:contact` for signed fixtures, delayed callbacks, races, retries, pre-migration behavior and provider failures.
+
+## Public page performance
+
+Filter Workers Logs by the structured field `type = web_vital`. Group by `metric`, `viewport` and `page`, and compare the 75th percentile of `value` over a rolling 28 days. Aim for LCP at or under 2,500 ms, INP at or under 200 ms and CLS at or under 0.1. Reports are sampled with the Worker logs, so inspect sample counts before drawing conclusions. Low traffic can require a longer window or a lab comparison. The first-party reporter skips admin pages, version URLs, Do Not Track and Global Privacy Control. It submits fixed page groups and rounded numbers without visitor identifiers.
+
 ## Investigate a regression
 
 The `uptime` field counts milliseconds since the first health probe in the responding Worker isolate. It resets on a cold start and can vary between requests. Measure site availability with external probes over time.

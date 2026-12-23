@@ -1,5 +1,6 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse, type NextMiddleware } from "next/server";
+import { isConfiguredAdmin } from "@/lib/admin/auth";
 
 function isPublicEmbedRuntimeRoute(req: Request) {
   const url = new URL(req.url);
@@ -16,8 +17,11 @@ function isPublicEmbedRuntimeRoute(req: Request) {
 
 const protect = clerkMiddleware(async (auth) => {
   const { userId } = await auth.protect();
-  if (process.env.DEPLOYMENT_ENV === "staging" && (!userId || userId !== process.env.STAGING_ADMIN_ID)) {
-    return new NextResponse("This account cannot access staging.", { status: 403 });
+  if (!isConfiguredAdmin(userId)) {
+    return new NextResponse("This account cannot access the admin dashboard.", {
+      status: 403,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   }
 }, () => ({
   publishableKey: process.env.CLERK_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,

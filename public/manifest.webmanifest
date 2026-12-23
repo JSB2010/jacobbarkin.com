@@ -8,9 +8,9 @@
   "theme_color": "#0676b6",
   "icons": [
     {
-      "src": "/images/optimized/Updated%20logo.webp",
-      "sizes": "1024x1024",
-      "type": "image/webp",
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ],

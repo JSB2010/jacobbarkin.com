@@ -11,21 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertTriangle, ArrowLeft, Clock, Loader2, Mail, Save, Trash } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { AdminShell } from '@/components/admin/admin-shell';
-
-
-
-// Submission type for this page
-interface Submission {
-  $id: string;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  timestamp?: string;
-  status?: 'new' | 'read' | 'replied' | 'archived';
-  priority?: number;
-  tags?: string[];
-}
+import type { Submission } from '@/lib/api/submissions';
+import { NotificationStatusText } from '@/components/admin/notification-status';
 
 export default function SubmissionDetailPage({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -68,19 +55,7 @@ export default function SubmissionDetailPage({ params }: { params: { id: string 
 
       const result = await response.json();
       if (result.submissions && result.submissions.length > 0) {
-        const sub = result.submissions[0];
-        // Map D1 fields to component fields
-        setSubmission({
-          $id: sub.id,
-          name: sub.name,
-          email: sub.email,
-          subject: sub.subject,
-          message: sub.message,
-          timestamp: sub.created_at,
-          status: sub.status,
-          priority: sub.priority,
-          tags: [],
-        });
+        setSubmission(result.submissions[0]);
       } else {
         setError('Submission not found');
       }
@@ -104,7 +79,7 @@ export default function SubmissionDetailPage({ params }: { params: { id: string 
     if (submission) {
       setStatus(submission.status || 'new');
       setPriority(submission.priority || 3);
-      setTags(submission.tags || []);
+      setTags([]);
     }
   }, [submission]);
 
@@ -205,7 +180,7 @@ export default function SubmissionDetailPage({ params }: { params: { id: string 
 
     // Create mailto link
     const subject = `Re: ${submission.subject}`;
-    const body = `\n\n-------- Original Message --------\nFrom: ${submission.name}\nEmail: ${submission.email}\nDate: ${formatDate(submission.timestamp || '')}\nSubject: ${submission.subject}\n\n${submission.message}`;
+    const body = `\n\n-------- Original Message --------\nFrom: ${submission.name}\nEmail: ${submission.email}\nDate: ${formatDate(submission.created_at)}\nSubject: ${submission.subject}\n\n${submission.message}`;
 
     window.location.href = `mailto:${submission.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
@@ -393,10 +368,11 @@ export default function SubmissionDetailPage({ params }: { params: { id: string 
 
                   {/* Metadata */}
                   <div className="space-y-2 pt-4 border-t">
+                    <NotificationStatusText submission={submission} details />
                     <div className="flex items-center gap-2 text-sm">
                       <Clock className="h-4 w-4 text-muted-foreground" />
                       <span className="text-muted-foreground">Submitted:</span>
-                      <span>{formatDate(submission.timestamp || '')}</span>
+                      <span>{formatDate(submission.created_at)}</span>
                     </div>
                   </div>
 

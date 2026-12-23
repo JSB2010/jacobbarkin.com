@@ -1,3 +1,4 @@
+import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { NextRequest } from "next/server";
 
@@ -22,6 +23,7 @@ mock.module("resend", () => ({ Resend: class {
   emails = { send };
 } }));
 const { POST } = await import("../src/app/api/contact/route");
+const { retryContactNotifications } = await import("../src/lib/contact/delivery");
 
 const message = {
   name: "Test Sender",
@@ -45,11 +47,14 @@ beforeEach(() => {
   process.env.RESEND_API_KEY = "re_test";
   process.env.ADMIN_EMAIL = "owner@example.com";
   send.mockClear().mockResolvedValue({ data: { id: messageId }, error: null });
+  spyOn(console, "warn").mockImplementation(() => {});
   spyOn(console, "info").mockImplementation(() => {});
   spyOn(console, "error").mockImplementation(() => {});
 });
 
 afterEach(() => {
+  sqlite?.close();
+  sqlite = undefined;
   mock.restore();
   for (const [key, value] of originalEnv) {
     if (value === undefined) delete process.env[key];
@@ -212,3 +217,141 @@ for (const [scenario, response, code] of [
     expect(output).not.toContain(message.name);
   });
 }
+
+// Exercise the actual migration, selection and ownership predicates with SQLite.
+// No developer database, email provider or Worker credentials are used.
+const schema = await Bun.file("src/lib/db/schema.sql").text();
+const migration = await Bun.file("migrations/2026-12-23-contact-notifications.sql").text();
+const retryBindings = { RESEND_API_KEY: "re_test", ADMIN_EMAIL: "owner@example.com" };
+let sqlite;
+
+function setupD1({ legacy = false } = {}) {
+  sqlite = new Database(":memory:");
+  sqlite.exec("PRAGMA foreign_keys=ON");
+  sqlite.exec(schema.replace(migration.trim(), ""));
+  if (!legacy) sqlite.exec(migration);
+
+  const db = {
+    prepare(query) {
+      const statement = sqlite.query(query);
+      return {
+        bind(...args) {
+          return {
+            run: () => ({ meta: statement.run(...args) }),
+            all: () => ({ results: statement.all(...args) }),
+          };
+        },
+      };
+    },
+    batch: sqlite.transaction(statements => statements.map(statement => statement.run())),
+  };
+  getD1Database.mockResolvedValue(db);
+  return db;
+}
+
+function state() {
+  return sqlite.query("SELECT * FROM contact_notifications").get();
+}
+
+function makeDue() {
+  sqlite.run("UPDATE contact_notifications SET next_attempt_at = '2000-01-01T00:00:00.000Z'");
+}
+
+test("unmigrated D1 accepts direct delivery and never backfills historical messages", async () => {
+  const db = setupD1({ legacy: true });
+  const result = await submit();
+  expect(result.status).toBe(200);
+  expect(sqlite.query("SELECT id FROM contact_submissions").get().id).toBe(result.data.id);
+  await retryContactNotifications(db, retryBindings);
+  sqlite.exec(migration);
+  sqlite.exec(migration);
+  await retryContactNotifications(db, retryBindings);
+  expect(state()).toBeNull();
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+test("reserves the first send atomically and retires accepted mail", async () => {
+  const db = setupD1();
+  send.mockImplementationOnce(async () => {
+    expect(state()).toMatchObject({ status: "sending", attempts: 1 });
+    return { data: { id: messageId }, error: null };
+  });
+  const result = await submit();
+  expect(state()).toMatchObject({
+    submission_id: result.data.id, status: "accepted", attempts: 1,
+    last_error: null, next_attempt_at: null, message_id: messageId,
+  });
+  expect(send.mock.calls[0][0].tags).toEqual([{ name: "submission_id", value: result.data.id }]);
+  expect(send.mock.calls[0][1].idempotencyKey).toBe("contact/" + result.data.id);
+  await retryContactNotifications(db, retryBindings);
+  expect(send).toHaveBeenCalledTimes(1);
+  sqlite.run("DELETE FROM contact_submissions");
+  expect(state()).toBeNull();
+});
+
+test("a timeout can only be claimed once and reuses the provider key and exact message", async () => {
+  const db = setupD1();
+  send.mockRejectedValueOnce(new Error("network interruption"));
+  expect((await submit()).status).toBe(200);
+  expect(state()).toMatchObject({ status: "retrying", attempts: 1, last_error: "send_exception" });
+  await retryContactNotifications(db, retryBindings);
+  expect(send).toHaveBeenCalledTimes(1);
+  makeDue();
+  const env = {
+    ...retryBindings,
+    CONTACT_MAIL_SOURCE: "secrets-store",
+    CONTACT_MAIL_KEY: { get: async () => "re_retry" },
+  };
+  await Promise.all([retryContactNotifications(db, env), retryContactNotifications(db, env)]);
+  expect(useKey.mock.calls).toEqual([["re_test"], ["re_retry"]]);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.calls[1][0]).toEqual(send.mock.calls[0][0]);
+  expect(send.mock.calls[1][1].idempotencyKey).toBe(send.mock.calls[0][1].idempotencyKey);
+  expect(state()).toMatchObject({ status: "accepted", attempts: 2, message_id: messageId });
+});
+
+test("does not overwrite a webhook confirmation that arrived before the provider response", async () => {
+  setupD1();
+  send.mockImplementationOnce(async () => {
+    sqlite.run("UPDATE contact_notifications SET status = 'delivered', message_id = ?, next_attempt_at = NULL", [messageId]);
+    return emailFailure;
+  });
+  await submit();
+  expect(state()).toMatchObject({ status: "delivered", message_id: messageId, next_attempt_at: null });
+});
+
+test("a lost response write is recovered from the expired lease", async () => {
+  const db = setupD1();
+  sqlite.exec("CREATE TRIGGER fail_update BEFORE UPDATE ON contact_notifications BEGIN SELECT RAISE(ABORT, 'outage'); END");
+  expect((await submit()).status).toBe(200);
+  expect(state().status).toBe("sending");
+  sqlite.exec("DROP TRIGGER fail_update");
+  makeDue();
+  await retryContactNotifications(db, retryBindings);
+  expect(state()).toMatchObject({ status: "accepted", message_id: messageId });
+  expect(send.mock.calls[1][1].idempotencyKey).toBe(send.mock.calls[0][1].idempotencyKey);
+});
+
+test("stops automatic retries at the attempt budget", async () => {
+  const db = setupD1();
+  send.mockResolvedValue(emailFailure);
+  await submit();
+  for (let i = 0; i < 4; i++) {
+    makeDue();
+    await retryContactNotifications(db, retryBindings);
+  }
+  expect(state()).toMatchObject({ status: "failed", last_error: "restricted_api_key", next_attempt_at: null });
+  await retryContactNotifications(db, retryBindings);
+  expect(send).toHaveBeenCalledTimes(5);
+});
+
+test("expires retries rather than sending outside the idempotency window", async () => {
+  const db = setupD1();
+  send.mockResolvedValue(emailFailure);
+  await submit();
+  sqlite.run("UPDATE contact_notifications SET created_at = '2000-01-01T00:00:00.000Z'");
+  makeDue();
+  await retryContactNotifications(db, retryBindings);
+  expect(state()).toMatchObject({ status: "failed", last_error: "retry_expired", next_attempt_at: null });
+  expect(send).toHaveBeenCalledTimes(1);
+});

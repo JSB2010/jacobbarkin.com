@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -43,10 +43,13 @@ import {
 } from "lucide-react";
 import {
   fetchSubmissions as apiFetchSubmissions,
+  fetchSubmissionStats,
+  type SubmissionStats,
+  type Submission as ContactSubmission,
   deleteSubmission as apiDeleteSubmission,
 } from "@/lib/api/submissions";
 import { UnauthorizedError } from "@/lib/api/submissions";
-import type { ContactSubmission } from "@/lib/db/submissions";
+import { NotificationStatusText } from "./notification-status";
 import { useToast } from "@/components/ui/use-toast";
 import { useFormPersistence } from "@/hooks/use-form-persistence";
 import { SubmissionRow } from "./submission-row";
@@ -59,7 +62,8 @@ export function SubmissionsDashboard() {
   const router = useRouter();
   const { toast } = useToast();
   const [submissions, setSubmissions] = useState<ContactSubmission[]>([]);
-  const [allSubmissions, setAllSubmissions] = useState<ContactSubmission[]>([]);
+  const [stats, setStats] = useState<SubmissionStats | null>(null);
+  const latestRequest = useRef(0);
   const [totalSubmissions, setTotalSubmissions] = useState(0);
   const [loading, setLoading] = useState(true);
   const [statsLoading, setStatsLoading] = useState(true);
@@ -71,6 +75,7 @@ export function SubmissionsDashboard() {
   // Initial form values for search and pagination
   const initialValues = {
     searchQuery: "",
+    attention: false,
     currentPage: 1,
     sortField: "created_at",
     sortDirection: "desc" as "asc" | "desc",
@@ -102,11 +107,8 @@ export function SubmissionsDashboard() {
   );
 
   // Destructure form values for easier access
-  const { searchQuery, currentPage, sortField, sortDirection, pageSize } = formData;
+  const { searchQuery, attention = false, currentPage, sortField, sortDirection, pageSize } = formData;
 
-  // Use pageSize state instead of fixed limit
-
-  // Fetch all submissions for statistics with useCallback
   const handleUnauthorized = useCallback(() => {
     toast({
       title: "Session expired",
@@ -116,26 +118,18 @@ export function SubmissionsDashboard() {
     router.push("/sign-in");
   }, [toast, router]);
 
-  const fetchAllSubmissionsForStats = useCallback(async () => {
+  const refreshStats = useCallback(async () => {
     setStatsLoading(true);
 
     try {
-      // Fetch all submissions with a large limit
-      const response = await apiFetchSubmissions({
-        limit: 1000,
-        offset: 0,
-        orderBy: 'created_at',
-        order: 'DESC'
-      });
-
-      setAllSubmissions(response.submissions as ContactSubmission[]);
+      setStats(await fetchSubmissionStats());
     } catch (err: unknown) {
       if (err instanceof UnauthorizedError) {
         handleUnauthorized();
         return;
       }
       console.error("Error fetching statistics:", err);
-      // Don't show error for stats loading
+      setStats(null);
     } finally {
       setStatsLoading(false);
     }
@@ -143,6 +137,7 @@ export function SubmissionsDashboard() {
 
   // Fetch submissions from D1 API with useCallback
   const fetchSubmissions = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     setError(null);
 
@@ -162,29 +157,35 @@ export function SubmissionsDashboard() {
         limit: pageSize,
         offset,
         search: searchQuery || undefined,
+        attention,
         orderBy,
         order: sortDirection.toUpperCase() as 'ASC' | 'DESC'
       });
 
-      setSubmissions(response.submissions as ContactSubmission[]);
+      if (requestId !== latestRequest.current) return;
+      setSubmissions(response.submissions);
       setTotalSubmissions(response.total);
     } catch (err: unknown) {
       if (err instanceof UnauthorizedError) {
         handleUnauthorized();
         return;
       }
+      if (requestId !== latestRequest.current) return;
       console.error("Error fetching submissions:", err);
       setError(err instanceof Error ? err.message : "Failed to fetch submissions");
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
-  }, [currentPage, pageSize, sortField, sortDirection, searchQuery, handleUnauthorized]);
+  }, [currentPage, pageSize, sortField, sortDirection, searchQuery, attention, handleUnauthorized]);
 
   // Fetch submissions and statistics on mount
   useEffect(() => {
     fetchSubmissions();
-    fetchAllSubmissionsForStats();
-  }, [fetchSubmissions, fetchAllSubmissionsForStats]);
+  }, [fetchSubmissions]);
+
+  useEffect(() => {
+    refreshStats();
+  }, [refreshStats]);
 
   // Handle sorting with useCallback
   const handleSort = useCallback((field: string) => {
@@ -208,8 +209,8 @@ export function SubmissionsDashboard() {
   // Handle search with useCallback
   const handleSearch = useCallback((e: React.FormEvent) => {
     e.preventDefault();
-    updateFormData({ currentPage: 1 }); // Reset to first page when searching
-    fetchSubmissions();
+    if (currentPage === 1) fetchSubmissions();
+    else updateFormData({ currentPage: 1 });
 
     // Save search settings
     toast({
@@ -217,11 +218,11 @@ export function SubmissionsDashboard() {
       description: "Your search settings will be remembered for 24 hours.",
       variant: "default",
     });
-  }, [updateFormData, fetchSubmissions, toast]);
+  }, [updateFormData, fetchSubmissions, currentPage, toast]);
 
   // Handle search input change with useCallback
   const handleSearchInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    updateFormData({ searchQuery: e.target.value });
+    updateFormData({ searchQuery: e.target.value, currentPage: 1 });
   }, [updateFormData]);
 
   // Handle page size change with useCallback
@@ -243,14 +244,13 @@ export function SubmissionsDashboard() {
   // Reset search form with useCallback
   const handleResetSearch = useCallback(() => {
     resetFormData();
-    fetchSubmissions();
 
     toast({
       title: "Search reset",
       description: "Search settings have been reset to defaults.",
       variant: "default",
     });
-  }, [resetFormData, fetchSubmissions, toast]);
+  }, [resetFormData, toast]);
 
   // Handle view submission with useCallback
   const handleViewSubmission = useCallback((submission: ContactSubmission) => {
@@ -287,7 +287,7 @@ export function SubmissionsDashboard() {
       // Refresh submissions
       fetchSubmissions();
       // Also refresh statistics
-      fetchAllSubmissionsForStats();
+      refreshStats();
     } catch (err: unknown) {
       if (err instanceof UnauthorizedError) {
         handleUnauthorized();
@@ -305,7 +305,7 @@ export function SubmissionsDashboard() {
     } finally {
       setIsDeleting(false);
     }
-  }, [toast, selectedSubmission, fetchSubmissions, fetchAllSubmissionsForStats, handleUnauthorized]);
+  }, [toast, selectedSubmission, fetchSubmissions, refreshStats, handleUnauthorized]);
 
   // Calculate total pages
   const totalPages = Math.ceil(totalSubmissions / pageSize);
@@ -373,35 +373,6 @@ export function SubmissionsDashboard() {
     }
   }, [submissions, toast]);
 
-  // Calculate statistics using all submissions with useMemo
-  const { todaySubmissions, thisWeekSubmissions, thisMonthSubmissions } = useMemo(() => {
-    const today = new Date();
-    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const todayCount = allSubmissions.filter(s => {
-      const submissionDate = new Date(s.created_at);
-      return submissionDate >= todayStart;
-    }).length;
-
-    const thisWeekStart = new Date(today);
-    thisWeekStart.setDate(today.getDate() - today.getDay());
-    const thisWeekCount = allSubmissions.filter(s => {
-      const submissionDate = new Date(s.created_at);
-      return submissionDate >= thisWeekStart;
-    }).length;
-
-    const thisMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-    const thisMonthCount = allSubmissions.filter(s => {
-      const submissionDate = new Date(s.created_at);
-      return submissionDate >= thisMonthStart;
-    }).length;
-
-    return {
-      todaySubmissions: todayCount,
-      thisWeekSubmissions: thisWeekCount,
-      thisMonthSubmissions: thisMonthCount
-    };
-  }, [allSubmissions]);
-
   return (
     <div className="space-y-6">
       {/* Stats Cards */}
@@ -410,7 +381,7 @@ export function SubmissionsDashboard() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={fetchAllSubmissionsForStats}
+            onClick={refreshStats}
             disabled={statsLoading}
             className="h-8 w-8"
             title="Refresh statistics"
@@ -419,36 +390,40 @@ export function SubmissionsDashboard() {
             <span className="sr-only">Refresh statistics</span>
           </Button>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <StatsCard
-            title="Total Submissions"
-            value={allSubmissions.length}
-            description="All time submissions"
-            icon={<MessageSquare className="h-4 w-4" />}
-            loading={statsLoading}
-          />
-          <StatsCard
-            title="Today"
-            value={todaySubmissions}
-            description="Submissions today"
-            icon={<Calendar className="h-4 w-4" />}
-            loading={statsLoading}
-          />
-          <StatsCard
-            title="This Week"
-            value={thisWeekSubmissions}
-            description="Submissions this week"
-            icon={<Calendar className="h-4 w-4" />}
-            loading={statsLoading}
-          />
-          <StatsCard
-            title="This Month"
-            value={thisMonthSubmissions}
-            description="Submissions this month"
-            icon={<Calendar className="h-4 w-4" />}
-            loading={statsLoading}
-          />
-        </div>
+        {!stats && !statsLoading ? (
+          <p role="status">Statistics unavailable. Refresh to try again.</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <StatsCard
+              title="Total Submissions"
+              value={stats?.total ?? 0}
+              description="All time submissions"
+              icon={<MessageSquare className="h-4 w-4" />}
+              loading={statsLoading}
+            />
+            <StatsCard
+              title="Today"
+              value={stats?.today ?? 0}
+              description="Submissions today"
+              icon={<Calendar className="h-4 w-4" />}
+              loading={statsLoading}
+            />
+            <StatsCard
+              title="This Week"
+              value={stats?.week ?? 0}
+              description="Submissions this week"
+              icon={<Calendar className="h-4 w-4" />}
+              loading={statsLoading}
+            />
+            <StatsCard
+              title="This Month"
+              value={stats?.month ?? 0}
+              description="Submissions this month"
+              icon={<Calendar className="h-4 w-4" />}
+              loading={statsLoading}
+            />
+          </div>
+        )}
       </div>
 
       <Card>
@@ -474,7 +449,7 @@ export function SubmissionsDashboard() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={fetchSubmissions}
+                onClick={() => { fetchSubmissions(); refreshStats(); }}
                 disabled={loading}
               >
                 <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
@@ -495,6 +470,22 @@ export function SubmissionsDashboard() {
             lastSaved={lastSaved}
             getTimeRemaining={getTimeRemaining}
           />
+
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={attention}
+                onChange={event => updateFormData({ attention: event.target.checked, currentPage: 1 })}
+              />
+              Only show admin emails that need attention
+            </label>
+            {stats && (
+              <p className="text-muted-foreground" role="status">
+                All emails · {stats.attention} need attention · {stats.accepted} awaiting confirmation · {stats.delivered} delivered
+              </p>
+            )}
+          </div>
 
           {/* Error message */}
           {error && (
@@ -604,7 +595,7 @@ export function SubmissionsDashboard() {
 
       {/* Submission details dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere]">
           {selectedSubmission && (
             <>
               <DialogHeader>
@@ -641,6 +632,8 @@ export function SubmissionsDashboard() {
                   </div>
                   <div>{formatDate(selectedSubmission.created_at)}</div>
                 </div>
+
+                <NotificationStatusText submission={selectedSubmission} details />
 
                 <div>
                   <h4 className="text-sm font-medium mb-2">Message:</h4>

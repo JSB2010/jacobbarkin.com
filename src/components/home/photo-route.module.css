@@ -8,11 +8,22 @@
 }
 .wide, .phone { width: 100%; height: 100%; display: block; }
 .ink { transform-box: fill-box; }
-.night, .phone { display: none; }
-:global(.dark) .night { display: block; }
-:global(.dark) .day { display: none; }
+.phone { display: none; }
 :global(.dark) .scene image { filter: brightness(.78) saturate(.85); }
-:global(.dark) .scene .night { filter: none; }
+
+/* Hidden SVG images still download. Resolve one CSS background for both crops. */
+:global(.dark) .scene:not([data-station]), .scene[data-station="dark"] {
+  --station-photo: var(--night-photo);
+  --show-day: none;
+  --show-night: block;
+}
+.day { display: var(--show-day, block); }
+.night { display: var(--show-night, none); }
+.photo {
+  width: 100%;
+  height: 100%;
+  background: var(--station-photo, var(--day-photo)) center top / cover no-repeat;
+}
 @media (max-width: 48rem) {
   .scene { aspect-ratio: 720 / 530; }
   .wide { display: none; }

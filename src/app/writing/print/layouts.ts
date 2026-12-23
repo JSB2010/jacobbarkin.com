@@ -1,3 +1,5 @@
+import type { StaticImageData } from "next/image";
+import type { ArticleSlug } from "../reporting";
 import ai from "../ai-and-kds.webp";
 import jones from "../mr-jones.webp";
 import seminar from "./college-seminar.webp";
@@ -12,12 +14,11 @@ export const previews = {
   "mock-trial": mockTrial,
   "mr-ates": ates,
   "new-journalism-course": journalism,
-};
+} satisfies Record<ArticleSlug, StaticImageData>;
 
-export function getPrintLayout(slug: string, pageRange: string) {
-  if (!Object.hasOwn(previews, slug)) return null;
+export function getPrintLayout(slug: ArticleSlug, pageRange: string) {
   const [first, last] = pageRange.split("–");
   const pages = [{ number: first, src: `/writing/advocate/${slug}.webp` }];
   if (last) pages.push({ number: last, src: `/writing/advocate/${slug}-continued.webp` });
-  return { preview: previews[slug as keyof typeof previews], pages };
+  return { preview: previews[slug], pages };
 }

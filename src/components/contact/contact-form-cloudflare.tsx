@@ -2,7 +2,6 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, CheckCircle, Mail } from "lucide-react";
@@ -10,16 +9,8 @@ import { AlertCircle, CheckCircle, Mail } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { contactFormSchema, type ContactFormValues } from "@/lib/contact/schema";
 import styles from "@/app/contact/contact.module.css";
-
-const formSchema = z.object({
-  name: z.string().trim().min(2, "Enter at least 2 characters for your name."),
-  email: z.string().trim().email("Enter a valid email address."),
-  subject: z.string().trim().min(2, "Enter a subject of at least 2 characters."),
-  message: z.string().trim().min(10, "Write a message of at least 10 characters."),
-});
-
-type FormValues = z.infer<typeof formSchema>;
 
 const fields = [
   { id: "name", label: "Name", autoComplete: "name" },
@@ -40,8 +31,8 @@ export function ContactFormCloudflare() {
     reset,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+  } = useForm<ContactFormValues>({
+    resolver: zodResolver(contactFormSchema),
   });
 
   const submit = handleSubmit(async (data) => {
@@ -59,13 +50,17 @@ export function ContactFormCloudflare() {
         signal: controller.signal,
         body: JSON.stringify({
           ...data,
-          userAgent: navigator.userAgent,
+          userAgent: navigator.userAgent.slice(0, 1024),
           source: "website_contact_form_cloudflare",
         }),
       });
 
       if (response.status === 429) {
-        setError("root", { message: "Too many attempts. Please wait a few minutes before trying again." });
+        setError("root", { message: "Too many attempts. Please wait one minute and try again." });
+        return;
+      }
+      if (response.status === 413) {
+        setError("root", { message: "Your message is too long. Please shorten it and try again." });
         return;
       }
 
@@ -122,6 +117,12 @@ export function ContactFormCloudflare() {
       <noscript>
         Please <a href={contactEmail}>email me directly</a> or enable JavaScript to send this form.
       </noscript>
+      <div hidden inert>
+        <label>
+          Leave this field blank
+          <input type="text" {...register("website")} autoComplete="off" tabIndex={-1} />
+        </label>
+      </div>
       <div className={styles.fields}>
         {fields.map(({ id, label, autoComplete }) => {
           const error = errors[id];
@@ -161,6 +162,9 @@ export function ContactFormCloudflare() {
           className={`cta ${styles.submit}`}
           aria-disabled={!ready || isSubmitting}
           aria-describedby={errors.root ? "submission-error" : undefined}
+          onClick={event => {
+            if (pending.current || isSubmitting) event.preventDefault();
+          }}
         >
           <Mail className="size-5" aria-hidden />
           {!ready ? "Loading form…" : isSubmitting ? "Sending…" : "Send message"}

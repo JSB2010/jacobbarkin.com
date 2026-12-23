@@ -29,13 +29,13 @@ Check the GitHub connection and both branch rules in the Workerâ€™s **Settings â
 | Publish the built production Worker from main | `npx wrangler deploy` |
 | Upload a built preview version without assigning traffic | `npx wrangler versions upload` |
 
-The one-step alternatives `bun run deploy` and `bun run upload` each include a build. Only use those when there is no separate build step. Do not configure another publisher in GitHub Actions. Keep dependency installation and build caching enabled. If overriding the build image's Node or Bun versions, keep overrides in sync with this repository.
+The one-step alternatives `bun run deploy` and `bun run upload` each include a build. Only use those when there is no separate build step. Workers Builds is the sole publisher for production. GitHub Actions publishes the isolated staging Worker. Keep dependency installation and build caching enabled. If overriding the build image's Node or Bun versions, keep overrides in sync with this repository.
 
 ### Configuration and secrets
 
 - Keep only public configuration in Wrangler variables. Provide `CLERK_SECRET_KEY` as a Worker secret. An optional read-only `GITHUB_TOKEN` raises the public repository rate limit. `GEMINI_API_KEY` enables the optional admin AI editor. Confirm Worker secret names with `bunx wrangler secret list`.
 - Production reads a domain-restricted, send-only Resend key through the [Secrets Store](https://developers.cloudflare.com/secrets-store/integrations/workers/) binding `CONTACT_MAIL_KEY` when `CONTACT_MAIL_SOURCE=secrets-store`. Check the binding on the uploaded version. Leave legacy credentials intact for rollback. Staging and local development use their own `RESEND_API_KEY` without this flag.
-- Check [Clerk enrollment restrictions](./security-guide.md) before inviting anyone. Production grants admin access to every signed-in Clerk user. Staging also checks the configured user ID.
+- Keep [Clerk enrollment](./security-guide.md) invite-only. Bind the exact production owner ID as `ADMIN_USER_ID` and verify the binding on the uploaded version. The development identity belongs only on staging. An absent or mismatched ID denies admin access.
 - Workers Builds version URLs share production bindings. [The preview guard](../worker/preview.mjs) blocks write methods and sends contact and sign-in flows to staging without passing query strings. Use the dedicated staging URL for any interactive test.
 - Review schema changes separately using the [D1 guide](./architecture/DATABASE.md). Builds and uploads never run remote migrations.
 
@@ -44,9 +44,16 @@ The one-step alternatives `bun run deploy` and `bun run upload` each include a b
 [OpenNext staging](https://jacobbarkin-staging.jacobbarkin.workers.dev) runs a separate Worker with its own D1 database, self-reference and scheduled rollup. [Its config](../wrangler.staging.json) has no custom routes or version previews. Initialize a new staging database from `src/lib/db/schema.sql`, never from a production snapshot. Always specify `--config wrangler.staging.json` for staging operations.
 
 1. Keep the entire workers.dev hostname behind owner-only Cloudflare Access. Provision the development Clerk instance's `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, its owner's `STAGING_ADMIN_ID` and a dedicated send-only `RESEND_API_KEY` as secrets on this Worker.
-2. From the reviewed branch, run `bun run deploy:staging`. This manual command verifies the app, builds and tests the Worker, and checks for the Access redirect before and after deployment. Branch pushes alone do not update this environment.
+2. Push changes to `redesign/personal-site`. The [protected staging workflow](../.github/workflows/staging.yml) builds, tests and publishes the current head of this branch. The GitHub environment named `staging` permits this branch only. Keep the environment policy, workflow branch filter, ref condition and head check in sync when changing branches. Use `bun run deploy:staging` for a manual recovery from a known-good checkout. Avoid competing publishes while Actions is running.
 3. Use an Access email code for the approved address. Check the version and database at `/api/healthz` and the live repository list at `/projects`. Sign in with the development Clerk account at `/admin/dashboard`. Confirm the staging banner and hostname, then sign out and verify a fresh login is required.
 4. Send one labeled test from `/contact` with an owner-controlled reply address. The notification goes to the owner's real mailbox. Match its ID in staging D1 with the `contact_submission` event. Verify Resend delivery and mailbox placement independently. The form succeeds if either D1 saves the record or Resend accepts the notification. A successful response alone cannot confirm delivery.
+
+## First release with delivery tracking
+
+1. Follow the [database guide](./architecture/DATABASE.md) to verify the production target, capture a recovery checkpoint and apply only [the notification migration](../migrations/2026-12-23-contact-notifications.sql) during the approved release. Confirm the new table is empty. This step is separate from build and deployment. Older submissions stay untracked. If the table is missing, the inbox and initial notification still work, but retries and delivery tracking require the migration.
+2. Verify the release version has `ADMIN_USER_ID`, `CLERK_SECRET_KEY`, both Clerk publishable key bindings, `CONTACT_RATE_LIMITER`, `CONTACT_MAIL_KEY` and `RESEND_WEBHOOK_KEY`. The last two are separate Workers-scoped Secrets Store bindings. Keep the previous version available.
+3. After the approved production deploy, confirm `/api/healthz` returns the new version and an unsigned POST to `/api/webhooks/resend` returns 401. Enable the prepared Resend endpoint for `https://jacobbarkin.com/api/webhooks/resend` only after that route and the new table exist. Its seven email events cover sent, delivered, delivery_delayed, failed, bounced, complained and suppressed. Never print its signing secret. Disable this endpoint before rolling back to a version without the handler.
+4. Sign in as the production owner. Send one labeled contact test. Confirm the D1 row, provider acceptance, signed delivery update, inbox placement and sign-out. See [monitoring](./MONITORING.md) for what each signal means.
 
 ## Release and rollback
 

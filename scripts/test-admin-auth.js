@@ -49,8 +49,8 @@ assert(!adminShell.includes("useClerk"), "Admin shell should not keep custom use
 assert(!adminShell.includes("useUser"), "Admin shell should not duplicate Clerk's account chip state");
 assert(!adminShell.includes("UserRound"), "Admin shell should not render a custom account chip icon");
 assert(!adminAuth.includes("ADMIN_EMAIL"), "Admin auth helper must not depend on ADMIN_EMAIL");
-assert(!adminAuth.includes("currentUser"), "Admin auth helper should treat signed-in Clerk users as admins");
-assert(adminLayout.includes("getAdminAuth") && !adminLayout.includes("notFound"), "Admin layout must only require a signed-in Clerk user");
+assert(!adminAuth.includes("currentUser"), "Admin auth should use the verified session ID without fetching a user profile");
+assert(adminLayout.includes("getAdminAuth") && adminLayout.includes("!admin.isAdmin"), "Admin layout must check administrator authorization");
 assert(packageJson.includes("test:admin-auth"), "Package scripts must expose the admin auth regression check");
 assert(!packageJson.includes("test:admin-account-access"), "Old embedded account regression script should be removed");
 assert(scriptSources.has("https://clerk.jacobbarkin.com"), "CSP must allow the production Clerk FAPI domain");

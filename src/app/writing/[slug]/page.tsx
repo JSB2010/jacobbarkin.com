@@ -3,7 +3,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageMetadata } from "@/lib/page-metadata";
-import { articles, masthead, papers } from "../collection";
+import { articles, masthead, papers, type PaperSlug } from "../collection";
 import { getPrintLayout } from "../print/layouts";
 import { PrintReader } from "../print/print-reader";
 import { PaperPhoto } from "../paper-photo";
@@ -12,7 +12,10 @@ import styles from "./article.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
 const pieces = [...articles, ...papers];
-const paperBodies = { "postwar-gaza": <GazaPaper />, "airline-deregulation": <AirlinePaper /> };
+const paperBodies = {
+  "postwar-gaza": <GazaPaper />,
+  "airline-deregulation": <AirlinePaper />,
+} satisfies Record<PaperSlug, React.ReactElement>;
 
 export const dynamicParams = false;
 

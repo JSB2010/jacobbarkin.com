@@ -1,12 +1,19 @@
 # Access and data handling
 
-## Who can sign in
+## Who can administer the site
 
-**Every signed-in Clerk account has administrator access.** [The authorization helper](../src/lib/admin/auth.ts) checks for a user ID. Keep the Clerk instance restricted to trusted administrators, disable public enrollment and review existing accounts and invitations before granting access to live data. Adding visitor accounts would require a separate authorization check.
+The [authorization helper](../src/lib/admin/auth.ts) compares the verified Clerk session’s user ID with one configured administrator. Copy the exact user ID from the matching Clerk instance into the Worker’s server-side secrets. Keep enrollment restricted and review existing accounts and invitations.
+
+| Environment | `DEPLOYMENT_ENV` | Required administrator ID |
+| --- | --- | --- |
+| Production | Unset or `production` | `ADMIN_USER_ID` from the production Clerk instance |
+| Staging | `staging` | `STAGING_ADMIN_ID` from the development Clerk instance |
+
+For local sign-in, set `DEPLOYMENT_ENV=staging` in the ignored `.env.local` alongside development Clerk credentials and the corresponding `STAGING_ADMIN_ID`. Missing or empty IDs, unknown deployment modes and mismatched accounts deny access. Neither environment falls back to the other’s ID. Public pages require no administrator ID.
 
 [Middleware](../src/middleware.ts) protects the dashboard and management APIs. The public credit script needs access to rule evaluation, event and heartbeat ingestion, and individual content lookups. Keep public exceptions narrow. Test any new management API while signed out and with an authorized development account.
 
-Run `bun run test:admin-auth` to check the application wiring and `bun run test:worker` after building to exercise anonymous access. Verify enrollment settings and the signed-in flow separately in Clerk.
+Run `bun run test:admin-auth` to check the account menu, deployment-specific access, dashboard layout and protected API methods with simulated sessions. After building, run `bun run test:worker` to exercise anonymous access. Verify a real sign-in separately on the [isolated staging Worker](./DEPLOYMENT.md#isolated-staging).
 
 ## Keep private data out of builds
 

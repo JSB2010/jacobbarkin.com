@@ -10,7 +10,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { ChevronLeft, ChevronRight, Edit, Eye, Loader2, MessageSquare, RefreshCw, Search } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
-import type { ContactSubmission } from '@/lib/db/submissions';
+import type { Submission } from '@/lib/api/submissions';
+import { NotificationStatusText } from '@/components/admin/notification-status';
 import { AdminShell } from '@/components/admin/admin-shell';
 
 // Status badge colors
@@ -38,9 +39,6 @@ const priorityLabels: Record<number, string> = {
   4: 'Low',
   5: 'Lowest'
 };
-
-// Use ContactSubmission as Submission for this page
-type Submission = ContactSubmission;
 
 export default function AdminSubmissionsPage() {
   const router = useRouter();
@@ -199,7 +197,7 @@ export default function AdminSubmissionsPage() {
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Statuses</SelectItem>
+                  <SelectItem value="all">All Statuses</SelectItem>
                   <SelectItem value="new">New</SelectItem>
                   <SelectItem value="read">Read</SelectItem>
                   <SelectItem value="replied">Replied</SelectItem>
@@ -215,7 +213,7 @@ export default function AdminSubmissionsPage() {
                   <SelectValue placeholder="Priority" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Priorities</SelectItem>
+                  <SelectItem value="all">All Priorities</SelectItem>
                   <SelectItem value="1">Highest</SelectItem>
                   <SelectItem value="2">High</SelectItem>
                   <SelectItem value="3">Medium</SelectItem>
@@ -272,6 +270,7 @@ export default function AdminSubmissionsPage() {
                       </TableCell>
                       <TableCell>
                         {submission.subject}
+                        <NotificationStatusText submission={submission} />
                       </TableCell>
                       <TableCell>
                         {renderStatusBadge(submission.status)}

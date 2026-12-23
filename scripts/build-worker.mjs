@@ -25,7 +25,7 @@ try {
 
   // Bun also reads local dotenv files before starting package scripts.
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-    !/(?:SECRET|TOKEN|PASSWORD|PRIVATE_KEY|API_KEY|^NEXT_DEV_|^LOCAL_D1_)/i.test(key)));
+    !/(?:SECRET|TOKEN|PASSWORD|PRIVATE_KEY|API_KEY|^NEXT_DEV_|^LOCAL_D1_|^(?:DEPLOYMENT_ENV|ADMIN_USER_ID|STAGING_ADMIN_ID|CONTACT_MAIL_SOURCE|ADMIN_EMAIL|SITE_URL|CLERK_PUBLISHABLE_KEY|NEXT_PUBLIC_CLERK_.*)$)/i.test(key)));
   env.NODE_ENV = "production";
   env.PWD = cwd;
   if (isolate) {

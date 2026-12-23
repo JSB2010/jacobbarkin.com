@@ -1,77 +1,52 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { sendAdminNotification } from "@/lib/resend";
-import { getD1Database } from "@/lib/db/d1";
-
-// Contact form validation schema
-const contactSchema = z.object({
-  name: z.string().trim().min(2, "Name must be at least 2 characters"),
-  email: z.string().trim().email("Invalid email address"),
-  subject: z.string().trim().min(2, "Subject must be at least 2 characters")
-    .regex(/^[^\r\n]+$/, "Subject must fit on one line"),
-  message: z.string().trim().min(10, "Message must be at least 10 characters"),
-  userAgent: z.string().optional(),
-  source: z.string().optional(),
-});
+import { parseContactRequest } from "@/lib/contact/guard";
+import { notify, recordSubmission } from "@/lib/contact/delivery";
+import { getD1Database, type D1Database } from "@/lib/db/d1";
+import type { MailBindings } from "@/lib/resend";
 
 export async function POST(request: NextRequest) {
   try {
-    // Parse request body
-    const body = await request.json().catch(() => null);
+    const parsed = await parseContactRequest(request);
+    if ("response" in parsed) return parsed.response;
+    const { name, email, subject, message, userAgent, source } = parsed.data;
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
 
-    // Validate input
-    const validationResult = contactSchema.safeParse(body);
-    if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Validation failed",
-          details: validationResult.error.flatten().fieldErrors,
-        },
-        { status: 400 }
-      );
-    }
-
-    const { name, email, subject, message, userAgent, source } = validationResult.data;
-
-    // Get client IP
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] ||
-               request.headers.get("x-real-ip") ||
-               "unknown";
-
-    // Generate a unique ID for this submission
     const submissionId = crypto.randomUUID();
     const timestamp = new Date().toISOString();
-
-    // Save to D1 database
+    const notification = { submissionId, name, email, subject, message, timestamp };
     let recorded = false;
+    let queue: D1Database | null = null;
     try {
       const db = await getD1Database();
       if (db) {
-        const result = await db.prepare(`
+        const insert = db.prepare(`
           INSERT INTO contact_submissions (id, name, email, subject, message, status, priority, created_at, updated_at, ip_address, user_agent, source)
           VALUES (?, ?, ?, ?, ?, 'new', 1, ?, ?, ?, ?, ?)
         `).bind(
-          submissionId,
-          name,
-          email,
-          subject,
-          message,
-          timestamp,
-          timestamp,
-          ip,
-          userAgent || "unknown",
-          source || "website_contact_form"
-        ).run();
-        recorded = result.meta.changes > 0;
+          submissionId, name, email, subject, message, timestamp, timestamp,
+          ip, userAgent || "unknown", source || "website_contact_form"
+        );
+        const result = await recordSubmission(db, insert, notification);
+        recorded = result.recorded;
+        if (result.tracked) queue = db;
       }
     } catch {
       // An insert error can contain the form payload. Report only the outcome below.
       recorded = false;
     }
 
-    // Send email notification
-    const mail = await sendAdminNotification({ name, email, subject, message, timestamp });
+    const bindings: MailBindings = {
+      ADMIN_EMAIL: process.env.ADMIN_EMAIL,
+      CONTACT_MAIL_SOURCE: process.env.CONTACT_MAIL_SOURCE,
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+    };
+    if (bindings.CONTACT_MAIL_SOURCE === "secrets-store") {
+      const context = await getCloudflareContext({ async: true }).catch(() => null);
+      bindings.CONTACT_MAIL_KEY = (context?.env as MailBindings | undefined)?.CONTACT_MAIL_KEY;
+    }
+
+    const mail = await notify(notification, bindings, queue);
     const event = {
       type: "contact_submission",
       submissionId,
@@ -105,16 +80,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-// Handle OPTIONS for CORS
-export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 204,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-    },
-  });
 }

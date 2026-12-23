@@ -32,6 +32,7 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run lint && bun run test:app
+      - run: bun run test:recovery
       # Next runs the TypeScript check during the production build.
       - run: bun run build:worker
       - name: Check generated embed files

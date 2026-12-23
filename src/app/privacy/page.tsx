@@ -20,7 +20,7 @@ const shortcuts = [
   ["contact", "Contact"],
 ] as const;
 
-const lastUpdated = "May 25, 2026";
+const lastUpdated = "December 23, 2026";
 
 const collectedData = [
   {
@@ -30,6 +30,10 @@ const collectedData = [
   {
     title: "Embed telemetry",
     body: "Page URL, host, path, title, referrer, UTM parameters, viewport size, device type, language, timezone offset, connection type, embed configuration, event type, session ID, page-view ID, and a daily session fingerprint derived from IP address, user agent, and page host.",
+  },
+  {
+    title: "Website performance",
+    body: "On public pages, the site measures loading time, responsiveness and layout shifts. Each measurement includes the page section and a small or large screen category. These reports omit full URLs and visitor identifiers and are disabled when Global Privacy Control or Do Not Track is on.",
   },
   {
     title: "Operations data",
@@ -51,7 +55,7 @@ export default function PrivacyPage() {
       <header className={styles.intro}>
         <p className="eyebrow flex items-center gap-2.5">
           <ShieldCheck size={21} aria-hidden />
-          <span>Last updated <time dateTime="2026-05-25">{lastUpdated}</time></span>
+          <span>Last updated <time dateTime="2026-12-23">{lastUpdated}</time></span>
         </p>
         <h1 className="display">Privacy Policy</h1>
         <p className="lead">

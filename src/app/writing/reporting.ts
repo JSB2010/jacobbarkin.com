@@ -1,6 +1,6 @@
 // Preserve the print wording of Jacob’s articles for The Sun Devils’ Advocate.
 // Credits refer to the original print editions.
-export const reporting: Record<string, {
+interface Article {
   title: string;
   issueMonth: string;
   section: string;
@@ -8,7 +8,9 @@ export const reporting: Record<string, {
   credit: string;
   summary: string;
   paragraphs: string[];
-}> = {
+}
+
+export const reporting = {
   "ai-and-kds": {
     title: "AI & KDS",
     issueMonth: "2025-09",
@@ -148,4 +150,6 @@ export const reporting: Record<string, {
       "“I’m excited to meet everyone,” Mr. Ates said, “and I invite them to please swing by my office and Anschutz and say hi!”",
     ],
   },
-};
+} satisfies Record<string, Article>;
+
+export type ArticleSlug = keyof typeof reporting;

@@ -11,6 +11,9 @@ assert.equal(config.vars.SITE_URL, origin);
 assert.equal(config.vars.DEPLOYMENT_ENV, "staging");
 assert.equal(config.preview_urls, false);
 assert.equal(config.workers_dev, true);
+assert.deepEqual(config.ratelimits, [{
+  name: "CONTACT_RATE_LIMITER", namespace_id: "2843102", simple: { limit: 6, period: 60 },
+}]);
 assert(!config.routes && !config.route && !config.env);
 assert.deepEqual(config.services, [{ binding: "WORKER_SELF_REFERENCE", service: config.name }]);
 assert.deepEqual(config.d1_databases, [{

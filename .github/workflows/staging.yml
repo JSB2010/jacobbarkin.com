@@ -37,6 +37,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun audit
       - run: bun run lint && bun run test:app
+      - run: bun run test:recovery
       - run: bun run build:worker
       - run: bun run test:worker && node scripts/test-embed-credit.js
       - name: Validate isolated deployment and require Cloudflare Access

@@ -2,19 +2,40 @@
 
 Keep the homepage about Jacob. Include project detail on the individual case study pages. The [source map](../README.md#where-to-edit) covers each section.
 
+Edit the files below on a review branch. These pages are built from the repository. They need no database export or live credentials. Keep published slugs stable because other pages link to them.
+
+## Update the school timeline
+
+1. Edit [school-years.tsx](../src/app/about/school-years.tsx). Add entries in school order. Each entry has a numeric `startYear`, a `grade` such as `"Junior"`, a `story` containing paragraphs, and a `courses` list. The page calculates the end of the academic year and supplies the class disclosure. The graduation label uses `classOf`.
+2. Add a course as `{ name: "Spanish V Honors" }`. To link a paper, use the matching slug from [the writing collection](../src/app/writing/collection.ts) and a short label. The page supplies the words “including my” before the link.
+
+   ```tsx
+   {
+     name: "Global History of the Modern World",
+     paper: { slug: "airline-deregulation", label: "paper on airline deregulation" },
+   }
+   ```
+
+3. Keep the introduction, personal story and outdoor gallery in [the About page](../src/app/about/page.tsx). Update `newsroomRoles` in [collection.ts](../src/app/writing/collection.ts) when a newspaper role changes. Use the spring semester’s year, such as `"2027"` for 2026–27. Check role labels on a narrow screen.
+
 ## Add a newspaper story
 
-1. Add a unique slug to [`reporting.ts`](../src/app/writing/reporting.ts) with the original article text, issue month, page numbers and credits. The writing collection sorts stories by issue month.
-2. Import a small preview into [`print/layouts.ts`](../src/app/writing/print/layouts.ts) and register the same slug. Put the full scan in `public/writing/advocate/<slug>.webp`. A two-page spread uses an en dash in its page range and a second file named `<slug>-continued.webp`.
-3. Check both the text and the print reader. Verify page numbers, image credits, zoom, keyboard navigation, the continuation page and the return to article text.
+1. In [reporting.ts](../src/app/writing/reporting.ts), copy one entry and give it a unique lowercase, hyphenated key. Supply the original title, `issueMonth` in `YYYY-MM` format, section, page numbers, print credit, short summary and an array of paragraphs. Use a single page such as `"9"` or a two-page range such as `"4–5"` with an en dash.
+2. Put the small preview in `src/app/writing/print/<slug>.webp`. Import it in [layouts.ts](../src/app/writing/print/layouts.ts) and add it to `previews` under the same key. Put the full scan in `public/writing/advocate/<slug>.webp`. For a two-page spread add `public/writing/advocate/<slug>-continued.webp`.
+3. Articles sort newest first. The first entry in the newest issue gets the lead position and its own print image. The three decorative scans at the top are chosen separately in [the Writing page](../src/app/writing/page.tsx).
+4. Open `/writing/<slug>`. Compare the text with the original. Check page numbers, credits, keyboard navigation, zoom, both pages where applicable and the return to article text.
 
 ## Add a research paper
 
-Add the paper metadata to [the writing collection](../src/app/writing/collection.ts) and a readable HTML version to [the paper components](../src/app/writing/papers/index.tsx). Register the component in the `paperBodies` mapping in `src/app/writing/[slug]/page.tsx`. Add the original PDF to `public/writing/<slug>.pdf`. Check the title, file size, page count, links, citations and reading order.
+1. Add an entry to `paperEntries` in [collection.ts](../src/app/writing/collection.ts). Include a unique slug, title, course, `isoDate` in `YYYY-MM-DD` format, summary, photo path, alt text and `pdfDetails`. The displayed date and research order come from `isoDate`. The transit capstone has its own page and a separate entry in that file.
+2. Save the original as `public/writing/<slug>.pdf`. For `pdfDetails`, use the page count and file size in decimal KB rounded to the nearest whole number, such as `"9 pages, 243 KB"`.
+3. Add a readable HTML version to [the paper components](../src/app/writing/papers/index.tsx). Import it and add its slug to `paperBodies` in [the detail page](../src/app/writing/%5Bslug%5D/page.tsx). Check citations, reading order, page count and the PDF download. The detail route and sitemap both use the collection.
 
 ## Add a project
 
-Add a [project entry](../src/app/projects/projects.ts) and a matching `src/app/projects/<slug>/page.tsx`. Use the shared [project frame](../src/app/projects/project-frame.tsx) and [screenshot viewer](../src/app/projects/project-image.tsx). Show the user’s task, the implementation and the result. Check that the live link appears on the carousel and case study. Update the expected project slugs in [the project test](../scripts/test-projects-github.js).
+1. Add the slug, title, HTTPS website URL, description and card image alt text to [projects.ts](../src/app/projects/projects.ts). The array order controls both the carousel and the next-project link.
+2. Create `src/app/projects/<slug>/page.tsx`. Use the same slug in `projectMetadata` and the [project frame](../src/app/projects/project-frame.tsx). Design the body around the user’s task, implementation and outcome. Use the shared [screenshot viewer](../src/app/projects/project-image.tsx).
+3. Save a sanitized screenshot in `public/projects/<slug>/preview.webp`. Map the slug to `"preview"` in the image script’s `cards` object and regenerate the cards. Check that the live link works on the carousel and case study. Update the expected slugs in [the project test](../scripts/test-projects-github.js).
 
 ## Prepare images
 
@@ -23,4 +44,14 @@ Add a [project entry](../src/app/projects/projects.ts) and a matching `src/app/p
 - Add source dimensions or the card’s source filename to [the image script](../scripts/optimize-images.js). Run `bun run optimize-images` to generate the display WebPs and `bun run test:images` to check them. Review crops on mobile and desktop. Keep the larger screenshots available to the viewer.
 - Give informative images a short description of what matters in context. Keep purely decorative images out of the reading order. Make essential text and data available outside images.
 
-Run [the verification sequence](../DEVELOPMENT.md#validate-a-production-build) and check the new route in the sitemap and the local Worker.
+## Check the changes
+
+Run these commands from the repository root with dependencies installed.
+
+```sh
+bun --no-env-file scripts/test-content.ts
+bun run test:images
+bun run test:projects-github
+```
+
+The [content check](../scripts/test-content.ts) checks timeline order and course links, writing slugs and dates, scans, PDF sizes, research photos, project cards and sitemap entries. It runs locally and does not request external sites. Review the text, credits, private details and links yourself. Run [the verification sequence](../DEVELOPMENT.md#validate-a-production-build) before publishing and check the changed pages in the local Worker.

@@ -1,9 +1,17 @@
-import "server-only";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { Resend } from "resend";
 import { z } from "zod";
 
-interface Notification {
+// The request route and the scheduled Worker pass their own bindings. The
+// scheduled handler runs outside Next's request context.
+export interface MailBindings {
+  ADMIN_EMAIL?: string;
+  RESEND_API_KEY?: string;
+  CONTACT_MAIL_SOURCE?: string;
+  CONTACT_MAIL_KEY?: { get(): Promise<string> };
+}
+
+export interface Notification {
+  submissionId: string;
   name: string;
   email: string;
   subject: string;
@@ -22,29 +30,22 @@ const providerCode = z.enum([
   "suspended_api_key", "invalid_permission", "invalid_access", "invalid_from_address",
   "email_above_quota", "monthly_quota_exceeded", "daily_quota_exceeded",
   "rate_limit_exceeded", "application_error", "service_unavailable", "internal_server_error",
-  "provider_error",
+  "invalid_idempotent_request", "concurrent_idempotent_requests", "provider_error",
 ]).catch("provider_error");
 const providerStatus = z.number().int().min(400).max(599).optional().catch(undefined);
 
-async function getMailKey() {
-  if (process.env.CONTACT_MAIL_SOURCE !== "secrets-store") {
-    return process.env.RESEND_API_KEY?.trim();
-  }
-  // The release has a dedicated secret. Never retry a send with the legacy key.
-  const { env } = await getCloudflareContext({ async: true });
-  const { CONTACT_MAIL_KEY } = env as { CONTACT_MAIL_KEY?: { get(): Promise<string> } };
-  return (await CONTACT_MAIL_KEY?.get())?.trim();
-}
-
-export async function sendAdminNotification(data: Notification): Promise<Outcome> {
+export async function sendAdminNotification(data: Notification, env: MailBindings): Promise<Outcome> {
   let key;
   try {
-    key = await getMailKey();
+    // Never retry release mail with the legacy credential.
+    key = env.CONTACT_MAIL_SOURCE === "secrets-store"
+      ? (await env.CONTACT_MAIL_KEY?.get())?.trim()
+      : env.RESEND_API_KEY?.trim();
   } catch {
     return { success: false, code: "credential_unavailable" };
   }
   if (!key) return { success: false, code: "missing_api_key" };
-  const to = z.email().safeParse(process.env.ADMIN_EMAIL?.trim() ?? "jacobsamuelbarkin@gmail.com");
+  const to = z.email().safeParse(env.ADMIN_EMAIL?.trim() ?? "jacobsamuelbarkin@gmail.com");
   if (!to.success) return { success: false, code: "invalid_admin_email" };
 
   // Leave time for the form to acknowledge a saved submission if Resend stalls.
@@ -54,10 +55,11 @@ export async function sendAdminNotification(data: Notification): Promise<Outcome
       from: "Jacob Barkin <contact@jacobbarkin.com>",
       to: to.data,
       replyTo: data.email,
+      tags: [{ name: "submission_id", value: data.submissionId }],
       subject: "New Contact Form Submission: " + data.subject,
       html: getAdminNotificationHtml(data),
       text: getAdminNotificationText(data),
-    }, { signal });
+    }, { signal, idempotencyKey: "contact/" + data.submissionId });
 
     if (signal.aborted) return { success: false, code: "timeout" };
     if (error) {
@@ -90,6 +92,7 @@ function getAdminNotificationHtml(data: Notification): string {
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'UTC',
     timeZoneName: 'short'
   });
 

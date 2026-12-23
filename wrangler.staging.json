@@ -12,6 +12,9 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "jacobbarkin-staging" }],
   "images": { "binding": "IMAGES" },
+  "ratelimits": [
+    { "name": "CONTACT_RATE_LIMITER", "namespace_id": "2843102", "simple": { "limit": 6, "period": 60 } }
+  ],
   "d1_databases": [{
     "binding": "DB",
     "database_name": "jacobbarkin-staging-db",

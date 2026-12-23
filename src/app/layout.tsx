@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import JsonLd from "@/components/json-ld";
+import SiteVitals from "@/components/site-vitals";
 import { siteDescription, siteUrl } from "@/lib/page-metadata";
 
 export { viewport } from "./viewport";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <main id="main" tabIndex={-1}>{children}</main>
           <Footer />
           <JsonLd />
+          <SiteVitals />
         </ThemeProvider>
       </body>
     </html>

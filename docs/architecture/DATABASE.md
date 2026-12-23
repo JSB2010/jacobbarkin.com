@@ -8,16 +8,18 @@ The Worker uses the `DB` binding declared in [`wrangler.jsonc`](../../wrangler.j
 | --- | --- |
 | `bun run dev:no-pull` | Development SQLite file at `.wrangler/local-d1.sqlite`, overridable with `LOCAL_D1_PATH`. Initialized from the SQL schema. |
 | `bun run test:worker` | New local D1 database for the duration of the test. The `--serve` option keeps this test instance available until shutdown. |
+| `node scripts/test-d1-recovery.mjs` | Two disposable local D1 databases seeded with synthetic records. No accounts, snapshots or credentials are required. |
 | `bun run d1:migrate:local` | Wrangler’s persistent local D1 state. Separate from both databases above. |
 | Deployed Worker | The D1 database selected by its runtime binding. Check the target before any write, including a preview. |
 
-The optional `bun run d1:pull` exports remote records and replaces the development SQLite file. Treat both the SQL export and database as sensitive. Routine development and Worker tests need no remote records.
+The optional `bun run d1:pull` exports remote records and replaces the development SQLite file. It omits the original schema, so it cannot substitute for a full backup. Treat both the export and database as sensitive. Routine development and Worker tests need no remote records.
 
 ## Table responsibilities
 
 | Tables | Purpose |
 | --- | --- |
 | `contact_submissions` | Private messages and their status, priority, timestamps and request metadata. |
+| `contact_notifications` | Delivery attempts, retry schedule, provider message IDs and outcomes. Deleting the parent submission also deletes its notification row. |
 | `embed_events`, `embed_installations`, `embed_daily_metrics` | Event history, current installation summaries and scheduled reporting aggregates. |
 | `embed_sites`, `embed_templates`, `embed_rules`, `embed_custom_content` | Per-site settings, reusable content and rules evaluated for embed requests. |
 | `embed_analytics`, `embed_heartbeat` | Historical records read by the upgrade script when backfilling the current tables. |
@@ -27,3 +29,85 @@ The optional `bun run d1:pull` exports remote records and replaces the developme
 Update the fresh-database schema and record migration SQL under [`migrations/`](../../migrations/). Review [`scripts/migrate-d1.mjs`](../../scripts/migrate-d1.mjs) too. It applies the schema, adds specific missing columns, backfills events and rebuilds aggregates. It does not automatically execute every file in the migrations directory.
 
 Run `bun run d1:migrate:local` on representative local state. Check that existing data survives and that a second run produces the expected counts. Run the Worker test suite separately to check a fresh database. Treat production migration as a separate operation and follow the [deployment guide](../DEPLOYMENT.md).
+
+## Rehearse recovery locally
+
+After installing the locked dependencies, run the following command at the repository root.
+
+```sh
+node scripts/test-d1-recovery.mjs
+```
+
+The [drill](../../scripts/test-d1-recovery.mjs) checks the two configured targets offline. It creates a private temporary directory with its own Wrangler configuration and random database IDs. All database commands use `--local`. The emulator needs permission to listen on loopback. The test takes no target or file arguments.
+
+1. Load the checked-in schema and populate every application table, including pending and delivered notifications.
+2. Export schema and data to SQL. Delete a synthetic submission and verify the corresponding notification disappears.
+3. Import the backup into the second empty database. Compare table definitions, indexes and all row values against the checkpoint. Run `PRAGMA quick_check` and `PRAGMA foreign_key_check`. Verify the original database still reflects the deletion.
+
+The test removes its private state on success or failure. Add a fixture when adding a table. This exercises SQL recovery locally. Hosted Time Travel, access to the actual backups and production recovery duration require separate verification.
+
+## Prepare a hosted backup
+
+These are manual operations for an authorized operator. Run them in a private Bash session from the repository root, outside CI. Use an account with the required D1 permissions. Disable shell tracing and keep tokens in the credential manager. Never attach snapshots, signed download URLs, contact records or Wrangler logs to a pull request, CI artifact or support ticket.
+
+### Confirm the target
+
+Start with the intended environment. Change `target` deliberately for production. The [target check](../../scripts/check-d1-target.mjs) pins the account, Worker, binding, database name and UUID independently of the Wrangler files. The first check is offline. The second compares the same target with Cloudflare's read-only database metadata. Stop on any discrepancy.
+
+```bash
+set -euo pipefail
+set +x
+umask 077
+target=staging
+case "$target" in
+  staging) config=wrangler.staging.json ;;
+  production) config=wrangler.jsonc ;;
+  *) exit 1 ;;
+esac
+wrangler=./node_modules/.bin/wrangler
+node scripts/check-d1-target.mjs "$target"
+verify_target() {
+  "$wrangler" d1 info DB --config "$config" --json |
+    node scripts/check-d1-target.mjs "$target" --info-stdin
+}
+verify_target
+```
+
+Confirm the live Worker's `DB` binding and deployment version in Cloudflare. Record the UTC time, version, database UUID and incident or release reference in the private change record. If the binding was intentionally replaced, review the new UUID independently before updating the pins.
+
+### Capture a checkpoint
+
+Schedule a maintenance window. A remote SQL export can interrupt database queries. Pause inbound writes and scheduled jobs, including contact retries and embed rollups. Account for in-flight mail and webhook retries. Record baseline table and row counts. Use an existing access-controlled encrypted directory outside the checkout for `D1_BACKUP_ROOT`. Wrangler can print a temporary signed URL during export. Keep the terminal private.
+
+```bash
+verify_target
+backup=$(mktemp -d "${D1_BACKUP_ROOT:?Select private encrypted backup storage}/${target}-XXXXXXXX")
+"$wrangler" d1 time-travel info DB --config "$config" --json > "$backup/bookmark.json"
+"$wrangler" d1 export DB --config "$config" --remote --output "$backup/full.sql"
+test -s "$backup/full.sql"
+(cd "$backup" && shasum -a 256 full.sql bookmark.json > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+```
+
+Keep the bookmark and checksum with the protected backup and record their location privately. Check the [Time Travel retention window](https://developers.cloudflare.com/d1/reference/time-travel/) for the account before relying on the bookmark. Verify the export by restoring it in an approved, isolated recovery environment. Keep real data out of regular staging, development and CI. Apply the same retention and access controls to the recovery copy and securely remove it after verification.
+
+## Restore and verify
+
+1. **Choose the scope.** A code rollback leaves D1 records untouched. For a few missing rows, prefer a reviewed, selective repair from an isolated recovery copy. For a whole-database incident, identify the last known good checkpoint and the writes that would be lost. Obtain approval for the specific target and recovery point.
+2. **Preserve the current state.** Pause writers and scheduled jobs, confirm the target again, and take a separate pre-restore backup and bookmark. Keep the earlier good checkpoint intact. Select a Worker version compatible with the restored schema.
+3. **Choose one recovery method.** Within retention, use the approved bookmark below. This operation overwrites the selected database and interrupts running queries. Record the previous bookmark returned by Cloudflare for reversal. For a SQL backup, first verify its checksum with `shasum -a 256 -c SHA256SUMS` inside the backup directory. Use [D1 import](https://developers.cloudflare.com/d1/best-practices/import-export-data/) into a new empty isolated recovery database. Verify its UUID and absence of live bindings before import. Never import a full dump over the live database. Review any eventual binding switch separately.
+
+```bash
+verify_target
+"$wrangler" d1 time-travel restore DB --config "$config" --bookmark="${RECOVERY_BOOKMARK:?Supply the approved known-good bookmark}"
+```
+
+4. **Validate before resuming writes.** Confirm the restored UUID, timestamp, schema and counts against the selected checkpoint. The example below targets an in-place restore. For a separate recovery copy, run the same SQL against the verified recovery database directly. The first check should return `ok` and the second should return no violations. Compare submission and queue counts by status, event totals by date, active rules and template counts. On a checkpoint from before the [notification migration](../../migrations/2026-12-23-contact-notifications.sql), expect the queue table to be absent.
+
+```bash
+verify_target
+"$wrangler" d1 execute DB --config "$config" --remote --command \
+  "PRAGMA quick_check; PRAGMA foreign_key_check; SELECT status, COUNT(*) FROM contact_submissions GROUP BY status;"
+```
+
+5. **Reconcile delivery before restarting cron.** Compare restored queue entries with provider records, including sends and delivery events after the checkpoint. Resolve uncertain attempts before allowing retries. Preserve submission IDs and confirmed outcomes. Do not enqueue historical messages or replay real email as a test.
+6. **Resume and monitor.** Verify the serving Worker version, `/api/healthz` database status, admin access and an embed rule lookup. Resume writes and schedules only after reconciliation. Follow [monitoring](../MONITORING.md) through the next rollup and notification run. Record downtime and residual data loss. For a failed verification, keep writers paused, retain the evidence and reassess the pre-restore bookmark with the owner.

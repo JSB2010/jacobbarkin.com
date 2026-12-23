@@ -34,6 +34,9 @@
 	"images": {
 		"binding": "IMAGES"
 	},
+	"ratelimits": [
+		{ "name": "CONTACT_RATE_LIMITER", "namespace_id": "2843101", "simple": { "limit": 6, "period": 60 } }
+	],
 	// D1 Database binding
 	"d1_databases": [
 		{
@@ -48,9 +51,14 @@
 		"binding": "CONTACT_MAIL_KEY",
 		"store_id": "75a0b03e3a83444695dbd3e06e109c45",
 		"secret_name": "jacobbarkin-portfolio-contact-release"
+	}, {
+		"binding": "RESEND_WEBHOOK_KEY",
+		"store_id": "75a0b03e3a83444695dbd3e06e109c45",
+		"secret_name": "jacobbarkin-portfolio-webhook-release"
 	}],
 	// Public configuration only.
 	"vars": {
+		"DEPLOYMENT_ENV": "production",
 		"CONTACT_MAIL_SOURCE": "secrets-store",
 		"SITE_URL": "https://jacobbarkin.com",
 		"ADMIN_EMAIL": "jacobsamuelbarkin@gmail.com",
@@ -65,6 +73,7 @@
 	//   wrangler secret put VARIABLE_NAME
 	// Required secrets:
 	//   - CLERK_SECRET_KEY
+	//   - ADMIN_USER_ID (exact production Clerk user ID)
 	// Staging uses a separate RESEND_API_KEY and Clerk development identity.
 	// Observability configuration
   "observability": {

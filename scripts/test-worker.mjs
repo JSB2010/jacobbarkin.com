@@ -23,7 +23,7 @@ assert(existsSync(join(root, ".open-next/worker.js")), "Run bun run build:worker
 const bundledEnv = await import("../.open-next/cloudflare/next-env.mjs");
 for (const vars of Object.values(bundledEnv)) {
   for (const [name, value] of Object.entries(vars)) {
-    assert(!value || !/(SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)/i.test(name),
+    assert(!value || !/(SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY|STAGING_ADMIN_ID|ADMIN_USER_ID)/i.test(name),
       `Unexpected credential in packaged environment: ${name}. Rebuild without local secrets.`);
   }
 }
@@ -51,6 +51,18 @@ async function checkWorker(port) {
   // Invalid input stops before email or storage. The rules lookup exercises
   // actual D1 tables in addition to the health endpoint's connection check.
   await check("/api/contact", 400, json({}));
+  await check("/api/contact", 415, { method: "POST", body: "no form" });
+  await check("/api/contact", 413, json({ message: "x".repeat(33_000) }));
+  await check("/api/webhooks/resend", 401, json({}));
+  const report = json({ page: "home", viewport: "small", metric: "LCP", value: 1500 });
+  await check("/api/vitals", 403, report);
+  report.headers.Origin = origin;
+  report.headers["Sec-Fetch-Site"] = "cross-site";
+  await check("/api/vitals", 403, report);
+  report.headers["Sec-Fetch-Site"] = "same-origin";
+  await check("/api/vitals", 204, report);
+  await check("/api/vitals", 400, { ...report, body: JSON.stringify({ ...JSON.parse(report.body), url: "private" }) });
+  await check("/api/vitals", 204, { ...report, headers: { ...report.headers, "Sec-GPC": "1" }, body: "invalid" });
   const cors = await check("/api/embed-analytics", 204, { method: "OPTIONS" });
   assert.equal(cors.headers.get("access-control-allow-origin"), "*");
   await check("/api/embed-analytics", 200, json({
@@ -68,9 +80,12 @@ async function checkWorker(port) {
     assert(pages.has(path), `Missing sitemap entry for ${path}`);
   }
   for (const path of pages) {
-    const { body: html } = await check(path);
+    const { body: html, headers } = await check(path);
     assert(/<h1\b/.test(html) && html.includes("<main"), `Missing page content for ${path}`);
     if (path === "/") {
+      const policy = headers.get("content-security-policy") || "";
+      assert.match(policy, /frame-ancestors 'self'/);
+      assert.doesNotMatch(policy, /'unsafe-eval'|unpkg\.com|cdn\.jsdelivr\.net/);
       for (const ext of ["css", "js"]) {
         const asset = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)]
           .find(match => match[1].split("?")[0].endsWith("." + ext));

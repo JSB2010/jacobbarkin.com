@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Toaster } from "@/components/ui/toaster";
 import { getAdminAuth } from "@/lib/admin/auth";
 import { AuthProvider } from "@/components/auth-provider";
@@ -21,10 +21,8 @@ export default async function AdminLayout({
 }>) {
   const admin = await getAdminAuth();
 
-  // Redirect to sign-in if not authenticated
-  if (!admin.userId) {
-    redirect("/sign-in");
-  }
+  if (admin.status === 401) redirect("/sign-in");
+  if (!admin.isAdmin) notFound();
 
   return (
     <AuthProvider>

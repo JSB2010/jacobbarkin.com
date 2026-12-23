@@ -4,6 +4,7 @@ import appWorker, {
   DOShardedTagCache,
 } from "../.open-next/worker.js";
 import { guardPreview } from "./preview.mjs";
+import { retryContactNotifications } from "../src/lib/contact/delivery.ts";
 import { rebuildEmbedDailyMetrics } from "../src/lib/embed/rollups.ts";
 
 export { BucketCachePurge, DOQueueHandler, DOShardedTagCache };
@@ -16,6 +17,12 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
+    ctx.waitUntil(
+      retryContactNotifications(env.DB, env).catch(() => {
+        console.error({ type: "contact_retry_error" });
+      })
+    );
+
     const parsedLookback = Number.parseInt(env.EMBED_ROLLUP_LOOKBACK_HOURS || "96", 10);
     const lookbackHours = Number.isFinite(parsedLookback) ? parsedLookback : 96;
 

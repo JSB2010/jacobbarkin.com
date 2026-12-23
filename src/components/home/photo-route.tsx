@@ -1,7 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { useTheme } from "next-themes";
 import styles from "./photo-route.module.css";
+
+const stations = {
+  light: "/photos/display/station.webp",
+  dark: "/photos/display/dusk.webp",
+};
+const sources = {
+  "--day-photo": `url("${stations.light}")`,
+  "--night-photo": `url("${stations.dark}")`,
+} as CSSProperties;
 
 // Each line also defines a clip boundary so the photos meet exactly at the rails.
 // The two compositions preserve the landmarks when the screen gets narrow.
@@ -67,10 +77,12 @@ function Panorama({ phone = false }: { phone?: boolean }) {
       </g>
       <g clipPath={paint("city")}>
         <g mask={paint("cityEdge")}>
-          <image className={styles.day} mask={paint("roof")} href="/photos/display/station.webp"
-            {...day} preserveAspectRatio="xMidYMin slice" />
-          <image className={styles.night} mask={paint("twilight")} href="/photos/display/dusk.webp"
-            {...dusk} preserveAspectRatio="xMidYMin slice" />
+          <g className={styles.day} mask={paint("roof")}>
+            <foreignObject {...day}><div className={styles.photo} /></foreignObject>
+          </g>
+          <g className={styles.night} mask={paint("twilight")}>
+            <foreignObject {...dusk}><div className={styles.photo} /></foreignObject>
+          </g>
         </g>
         <image clipPath={paint("rail")} href="/photos/display/train.webp"
           {...train} preserveAspectRatio="xMidYMid slice" />
@@ -92,6 +104,20 @@ function Panorama({ phone = false }: { phone?: boolean }) {
 
 export function PhotoRoute() {
   const scene = useRef<HTMLDivElement>(null);
+  const { resolvedTheme } = useTheme();
+
+  // CSS selects the initial station before hydration. On a theme change,
+  // keep it visible until the replacement is ready, even on a slow connection.
+  useEffect(() => {
+    const node = scene.current;
+    if (!node || (resolvedTheme !== "light" && resolvedTheme !== "dark")) return;
+    if (!node.dataset.station) node.dataset.station = resolvedTheme;
+    if (node.dataset.station === resolvedTheme) return;
+    const image = new Image();
+    image.onload = () => { node.dataset.station = resolvedTheme; };
+    image.src = stations[resolvedTheme];
+    return () => { image.onload = null; };
+  }, [resolvedTheme]);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -115,7 +141,7 @@ export function PhotoRoute() {
   }, []);
 
   return (
-    <div className={styles.scene} ref={scene} aria-hidden="true">
+    <div className={styles.scene} style={sources} ref={scene} aria-hidden="true">
       <Panorama />
       <Panorama phone />
     </div>
