@@ -117,7 +117,8 @@ const nextConfig = {
     removeConsole:
       process.env.NODE_ENV === "production"
         ? {
-            exclude: ["error", "warn"],
+            // The server emits structured delivery outcomes and Web Vitals at info.
+            exclude: ["error", "warn", "info"],
           }
         : false,
   },

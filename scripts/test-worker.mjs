@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, fork } from "node:child_process";
 import { once } from "node:events";
-import { copyFileSync, existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -17,6 +17,9 @@ const requestedPort = serve ? Number(process.env.PORT ?? 8793) : 0;
 assert(!serve || (Number.isInteger(requestedPort) && requestedPort > 0 && requestedPort <= 65535),
   "PORT must be an integer from 1 to 65535.");
 assert(existsSync(join(root, ".open-next/worker.js")), "Run bun run build:worker first.");
+// A 204 alone can't tell us if the Next compiler removed the server's info logs.
+const handler = readFileSync(join(root, ".open-next/server-functions/default/handler.mjs"), "utf8");
+assert(handler.includes("web_vital"), "Missing Web Vitals logging in the packaged Worker");
 
 // A Worker built with local .env files may already contain credentials, even
 // when Wrangler runs with a clean environment. Reject it before spinning up.
