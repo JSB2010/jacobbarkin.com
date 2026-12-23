@@ -1,53 +1,25 @@
-# Performance Guide
+# Performance and accessibility checks
 
-This document outlines the performance strategy for the Jacob Barkin Portfolio. The site is designed for speed using a combination of Next.js best practices, edge rendering, and diligent asset optimization.
+Use the packaged Worker so the test exercises the same assets and request handling used for deployment.
 
-## Core Strategy
-
-### 1. Edge Architectures
--   **Cloudflare Workers**: The application runs on the edge, minimizing Time to First Byte (TTFB).
--   **OpenNext**: Adapts Next.js to the Worker environment, ensuring efficient request handling.
-
-### 2. Rendering & Caching
--   **Static Assets**: Images (`/public/images`) are cached immutably (1 year).
--   **Server Components**: We lean heavily on React Server Components (RSC) to reduce client-side bundle size.
--   **Lazy Loading**:
-    -   Images below the fold use `loading="lazy"`.
-    -   Heavy components (like the contact form or large visualizations) are lazy-loaded via `next/dynamic`.
-
-### 3. Image Optimization
--   **Next.js Image**: All images use `<Image />` for automatic format selection (WebP/AVIF) and resizing.
--   **Script**: Run `npm run optimize-images` to bulk-optimize assets in `public/images`.
-
-## Monitoring
-
-### Lighthouse CI
-Performance is guarded by CI/CD.
--   **Workflow**: `.github/workflows/lighthouse.yml` runs audit on every PR.
--   **Thresholds**: We aim for 90+ in Performance, Accessibility, Best Practices, and SEO.
-
-### Manual Testing
-To audit performance locally:
-```bash
-# 1. Build the worker
-npm run build:worker
-
-# 2. Preview locally
-npm run preview
-
-# 3. Run Lighthouse in Chrome DevTools against localhost
+```sh
+bun run build:worker
+bun run test:worker --serve
 ```
 
-## Optimization Techniques Implemented
+In a second terminal, run `bun run test:lighthouse`. The [Lighthouse script](../scripts/test-lighthouse.mjs) checks Home, Projects, Writing and Contact on mobile and desktop. It writes JSON reports to `.lighthouseci/` and fails when a score falls below its threshold. Use the same `PORT` in both terminals if you changed the default.
 
-### Memoization
-Critical UI components (Admin Dashboard tables) use `React.memo` and `useCallback` to prevent unnecessary re-renders during state updates (e.g., typing in a search box).
+For other routes, use Chrome DevTools against [the local Worker](http://127.0.0.1:8793/). Compare mobile and desktop profiles under the same conditions. For a meaningful before-and-after comparison, use the median of several runs and record the commit, route, browser version and device profile.
 
-### Code Splitting
-Next.js handles route-based code splitting automatically. We manually split:
--   `framer-motion` (only loaded where animations occur).
--   Admin dashboard charts (heavy libraries loaded on demand).
+## What to inspect
 
-### Font Loading
--   **Self-hosted**: Fonts are loaded via `next/font/local` to avoid layout shifts (CLS) and external requests to Google Fonts.
--   **Preloading**: Critical subsets are preloaded.
+- **Home.** Check the network waterfall for the first visible photograph. Compare bytes transferred and Largest Contentful Paint. Check the gradient name against the actual sky at wide desktop sizes and with text enlarged.
+- **Projects.** Verify that carousel cards load display images and the viewer can access the full screenshot. Test swipe, keyboard navigation, zoom and closing the dialog. Slow the GitHub request and check that saved results stay readable.
+- **Writing.** Confirm the text is readable while print images load. Block one scan and check both retry and the link back to text. Check the PDF download separately.
+- **Contact.** Use `bun run test:contact` for submission outcomes. Verify error messages, keyboard focus and the direct email link in the browser.
+
+Run `bun run check-a11y-all http://127.0.0.1:8793` from another terminal. Also check at 320 CSS pixels, in landscape and on wide screens. Try both themes, 200% text, reduced motion and keyboard-only input. Verify the reading order and announcements with assistive technology.
+
+Record lab measurements separately from production visitor data. The [W3C accessibility evaluation guide](https://www.w3.org/WAI/test-evaluate/) and [Core Web Vitals reference](https://web.dev/articles/vitals) describe what the measurements cover.
+
+[Publishing images](./CONTENT_MANAGEMENT.md#prepare-images) · [Monitoring](./MONITORING.md)

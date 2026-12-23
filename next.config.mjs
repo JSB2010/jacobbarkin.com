@@ -1,9 +1,17 @@
 // Initialize OpenNext Cloudflare for development
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-initOpenNextCloudflareForDev();
+if (process.env.NODE_ENV === "development") {
+  initOpenNextCloudflareForDev();
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Keep the repository's own instructions intact when starting next dev.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  // Keep this site's development scripts separate from other apps on localhost.
+  deploymentId: process.env.NODE_ENV === "development" ? "jacobbarkin-dev" : undefined,
+  devIndicators: false,
   reactStrictMode: true,
   crossOrigin: "anonymous",
   async headers() {
@@ -80,6 +88,9 @@ const nextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     qualities: [75, 80, 85, 90, 95, 100],
     localPatterns: [
+      { pathname: "/photos/**" },
+      { pathname: "/writing/**" },
+      { pathname: "/projects/**" },
       {
         pathname: "/images/**",
       },

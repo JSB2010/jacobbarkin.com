@@ -1,74 +1,48 @@
-# Deployment Guide
+# Deploying jacobbarkin.com
 
-This guide details the deployment pipeline for the Jacob Barkin Portfolio, focusing on **Cloudflare Workers** via **OpenNext**.
+Cloudflare Workers Builds publishes the `jacobbarkin` Worker from GitHub. [GitHub Actions](../.github/workflows/README.md) runs separate checks with a local database. A green check on a branch is evidence about that branch. Check the version receiving traffic before declaring a release live.
 
-## Pipeline Overview
+## Build and validate
 
-The project uses **GitHub Actions** for Continuous Integration and Deployment (CI/CD). Deployments are triggered automatically on pushes to the `main` branch.
+Use the Node version in [`.nvmrc`](../.nvmrc) and the Bun version in [`package.json`](../package.json). A clean checkout needs no production credentials.
 
-### Workflow: `Lighthouse CI`
-Located in `.github/workflows/lighthouse.yml`.
--   **Trigger**: Push to `main` or Pull Request.
--   **Steps**:
-    1.  **Checkout**: Clones the repo.
-    2.  **Setup Bun**: Uses `bun` for fast dependency installation.
-    3.  **Build**: Runs `bun run build`.
-    4.  **Audit**: Runs **Lighthouse CI** against specific URLs (Home, About, Contact) to ensure performance scores don't regress.
-    5.  **Artifacts**: Uploads Lighthouse reports for review.
+```sh
+bun install --frozen-lockfile
+bun audit
+bun run verify
+bun run build:worker
+bun run test:worker
+bunx wrangler deploy --dry-run --outdir .wrangler-dry-run
+```
 
-### Deployment (Manual)
+OpenNext calls the app's `build` script once, generating the embed assets, instructions and Next.js output with Turbopack. The [build wrapper](../scripts/build-worker.mjs) isolates checkouts containing local environment files and rejects dotenv values in the generated Worker. Use the wrapper for all release builds. Never publish raw builds or database snapshots from a development machine.
 
-While CI/CD handles production, you may need to deploy manually for testing.
+The Worker entry point is [worker/index.mjs](../worker/index.mjs). It delegates HTTP requests to OpenNext and runs the scheduled D1 analytics rollup every 15 minutes. Keep the D1, Images, static assets and Worker self-reference bindings in [wrangler.jsonc](../wrangler.jsonc). The existing Edge middleware guards Clerk routes while OpenNext's Node middleware support is experimental.
 
-1.  **Build the Worker**:
-    ```bash
-    npm run build:worker
-    ```
-    This invokes `opennextjs-cloudflare build` which:
-    -   Builds the Next.js app.
-    -   Transforms it into a single Worker script (`.open-next/worker.js`).
-    -   Extracts static assets to `.open-next/assets`.
+## Workers Builds configuration
 
-2.  **Deploy**:
-    ```bash
-    npx wrangler deploy
-    ```
-    This uploads the script and assets to the Cloudflare network under the `jacobbarkin` worker name.
+Check the GitHub connection and both branch rules in the Worker’s **Settings → Builds** before changing Cloudflare configuration. Use the repository root, `main` for production and version uploads for review branches. For a split build and publish configuration use the following commands.
 
-## Wrangler Commands
+| Step | Command |
+| --- | --- |
+| Build | `bun run build:worker` |
+| Publish the built production Worker | `bunx opennextjs-cloudflare deploy` |
+| Upload a built preview version without assigning traffic | `bunx opennextjs-cloudflare upload` |
 
-The `wrangler` CLI is your primary tool for managing the live deployment.
+The one-step alternatives `bun run deploy` and `bun run upload` each include a build. Only use those when there is no separate build step. Do not configure another publisher in GitHub Actions. Keep dependency installation and build caching enabled. If overriding the build image's Node or Bun versions, keep overrides in sync with this repository.
 
--   **Tail Logs**: Watch real-time logs from the production worker.
-    ```bash
-    npx wrangler pages deployment tail
-    # OR for worker
-    npx wrangler tail
-    ```
+### Configuration and secrets
 
--   **Manage Secrets**: Set sensitive environment variables.
-    ```bash
-    npx wrangler secret put CLERK_SECRET_KEY
-    ```
+- Keep only public configuration in Wrangler variables. Provide `CLERK_SECRET_KEY` and `RESEND_API_KEY` as Worker secrets. `GITHUB_TOKEN` raises the GitHub rate limit. `GEMINI_API_KEY` enables the optional admin AI editor. Confirm binding names with `bunx wrangler secret list`.
+- Check [Clerk enrollment restrictions](./security-guide.md) before inviting anyone. Every signed-in user is an admin. Validate sign-in and sign-out on a Clerk-authorized host.
+- A preview may share production bindings. Limit hosted probes to reads. Use the local Worker tests for contact submission, embed writes and cron execution.
+- Review schema changes separately using the [D1 guide](./architecture/DATABASE.md). Builds and uploads never run remote migrations.
 
--   **Database Interactions**:
-    ```bash
-    # Execute SQL on production
-    npx wrangler d1 execute jacobbarkin-db --remote --command "SELECT count(*) FROM contact_submissions"
-    ```
+## Release and rollback
 
-## Post-Deployment Verification
+1. Review the diff, GitHub checks and Cloudflare build for the same commit. Check the preview homepage, a project page, a writing page, an asset and `/api/healthz`. Review the [performance checks](./PERFORMANCE.md).
+2. Record the current version and percentage using `bunx wrangler deployments status`. Merge an approved release into `main` only when ready for Cloudflare to publish it.
+3. Match the GitHub commit to the production build and check the active Worker version and traffic. Run `bun run test:health:prod` and repeat the read-only page checks on the custom domain. Follow [monitoring](./MONITORING.md) for runtime errors and scheduled work.
+4. If a release regresses, restore the previous compatible version from the Worker’s Deployments view or use `bunx wrangler rollback <version-id>`. Recheck traffic and health, then correct or revert the source change before the next release. Rolling back code does not restore D1 data.
 
-After a deployment, verify the following:
-
-1.  **Health Check**: Visit `/api/healthz` (if implemented) or simply define a smoke test.
-2.  **Auth**: Try accessing `/admin`. You should be redirected to Clerk.
-3.  **Contact Form**: Send a test message and verify:
-    -   You get a success message.
-    -   The email arrives (Resend).
-    -   The entry appears in D1 (use `wrangler d1 execute`).
-
-## Troubleshooting Deployments
-
--   **Asset 404s**: If images or styles are missing, the `ASSETS` binding might be misconfigured in `wrangler.jsonc` or the static asset upload failed.
--   **500 Errors**: Use `npx wrangler tail` to see the runtime exception. Common causes include missing secrets or DB binding mismatches.
+[Workers Builds settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [OpenNext on Cloudflare](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/) · [OpenNext CLI](https://opennext.js.org/cloudflare/cli)

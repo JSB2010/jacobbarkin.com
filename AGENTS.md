@@ -28,7 +28,9 @@ Key areas:
 - `bun run dev`: pull remote D1 snapshot, build embed assets, generate embed instructions, and start Next dev with Turbopack.
 - `bun run dev:no-pull`: start local dev without refreshing D1 from remote.
 - `bun run build`: build embed assets, generate embed instructions, and run the Next build.
-- `bun run build:worker`: build for Cloudflare Workers via OpenNext.
+- `bun run build:worker`: build for Cloudflare Workers via OpenNext. This already runs the Next build.
+- `bun run test:worker`: test the built Worker with isolated local D1 and no live secrets.
+- `bun run verify`: lint, typecheck, and run application and embed checks.
 - `bun run preview`: build and preview the Worker locally.
 - `bun run lint`: run ESLint for `src`.
 - `bun run typecheck`: generate Next types and run TypeScript checks.

@@ -53,9 +53,8 @@ export const signatures: SignatureDefinition[] = [
                   <a href="https://jacobbarkin.com" class="kd-link" style="color:#374151; text-decoration:none; font-weight:500; transition:color 0.2s;">jacobbarkin.com</a>
                 </td>
               </tr>
-                  <td style="padding-right:8px; vertical-align:middle;">
-                    <a href="https://github.com/jsb2010" aria-label="GitHub: jsb2010" style="display:inline-block; background:#111827; border-radius:7px; padding:7px; text-decoration:none; line-height:0; transition:transform 0.2s, box-shadow 0.2s;">
-                      <img src="https://github.githubassets.com/assets/GitHub-Mark-ea2971cee799.png" width="17" height="17" alt="GitHub" style="display:block; border:0; outline:none;">
+            </tbody>
+          </table>
           <div style="height:6px; line-height:6px; font-size:6px;">&nbsp;</div>
 
           <table cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;">

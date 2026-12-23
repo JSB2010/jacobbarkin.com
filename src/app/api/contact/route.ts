@@ -43,10 +43,11 @@ export async function POST(request: NextRequest) {
     const timestamp = new Date().toISOString();
 
     // Save to D1 database
-    const db = await getD1Database();
-    if (db) {
-      try {
-        await db.prepare(`
+    let recorded = false;
+    try {
+      const db = await getD1Database();
+      if (db) {
+        const result = await db.prepare(`
           INSERT INTO contact_submissions (id, name, email, subject, message, status, priority, created_at, updated_at, ip_address, user_agent, source)
           VALUES (?, ?, ?, ?, ?, 'new', 1, ?, ?, ?, ?, ?)
         `).bind(
@@ -61,13 +62,10 @@ export async function POST(request: NextRequest) {
           userAgent || "unknown",
           source || "website_contact_form"
         ).run();
-        console.log("Contact submission saved to D1:", submissionId);
-      } catch (dbError) {
-        console.error("Failed to save to D1:", dbError);
-        // Continue anyway - email notification will still be sent
+        recorded = result.meta.changes > 0;
       }
-    } else {
-      console.warn("D1 database not available - submission not saved to database");
+    } catch (dbError) {
+      console.error("Failed to save to D1:", dbError);
     }
 
     // Send email notification
@@ -84,7 +82,12 @@ export async function POST(request: NextRequest) {
 
     if (!emailResult.success) {
       console.error("Failed to send email notification:", emailResult.error);
-      // Don't fail the request if email fails - the submission was still recorded
+      if (!recorded) {
+        return NextResponse.json(
+          { success: false, error: "Couldn’t save your message. Please try again or email me directly." },
+          { status: 503 }
+        );
+      }
     }
 
     return NextResponse.json({

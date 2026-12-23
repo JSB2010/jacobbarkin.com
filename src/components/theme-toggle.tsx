@@ -1,102 +1,40 @@
 "use client";
 
-import * as React from "react";
-import { Moon, Sun, Laptop, Check } from "lucide-react";
-import { useThemeDetection } from "@/hooks/use-theme-detection";
+import { Check, Laptop, Moon, Sun } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { useTheme } from "next-themes";
+import * as Menu from "@radix-ui/react-dropdown-menu";
+import styles from "./navigation.module.css";
 
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+const choices = [
+  ["light", "Light", Sun],
+  ["dark", "Dark", Moon],
+  ["system", "System", Laptop],
+] as const;
+
+// next-themes can read a saved setting only on the client. Hydrate with the
+// system default, then display the preference itself, even as the OS changes.
+const subscribe = () => () => {};
 
 export function ThemeToggle() {
-  const { theme, setTheme, effectiveTheme, mounted } = useThemeDetection();
-
-  // Don't render anything until mounted to prevent hydration mismatch
-  if (!mounted) {
-    return (
-      <Button variant="outline" size="sm" className="relative h-9">
-        <span className="sr-only">Toggle theme</span>
-        <span className="px-1">Theme</span>
-      </Button>
-    );
-  }
-
-  // Get the appropriate icon and label based on the current theme
-  const getThemeIcon = () => {
-    if (theme === "light") return <Sun className="h-4 w-4 mr-1.5 text-amber-500" />;
-    if (theme === "dark") return <Moon className="h-4 w-4 mr-1.5 text-indigo-400" />;
-    return <Laptop className="h-4 w-4 mr-1.5 text-primary" />;
-  };
-
-  const getThemeLabel = () => {
-    if (theme === "system") {
-      return (
-        <span className="flex items-center">
-          <span>System</span>
-          <span className="text-xs text-muted-foreground ml-1">
-            ({effectiveTheme})
-          </span>
-        </span>
-      );
-    }
-    const themeValue = theme || 'system';
-    return <span>{themeValue.charAt(0).toUpperCase() + themeValue.slice(1)}</span>;
-  };
-
+  const { theme, setTheme } = useTheme();
+  const preference = useSyncExternalStore(subscribe, () => theme, () => "system");
+  const [value, name, Current] = choices.find(([key]) => key === preference) ?? choices[2];
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="flex items-center gap-1 border-primary/20 hover:bg-primary/5 hover:text-primary transition-colors"
-        >
-          {getThemeIcon()}
-          <span className="hidden sm:inline-flex">{getThemeLabel()}</span>
-          <span className="sm:hidden">Theme</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem
-          onClick={() => setTheme("light")}
-          className="flex items-center justify-between"
-        >
-          <div className="flex items-center gap-2">
-            <Sun className="h-4 w-4 text-amber-500" />
-            <span>Light</span>
-          </div>
-          {theme === "light" && <Check className="h-4 w-4 ml-2" />}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => setTheme("dark")}
-          className="flex items-center justify-between"
-        >
-          <div className="flex items-center gap-2">
-            <Moon className="h-4 w-4 text-indigo-400" />
-            <span>Dark</span>
-          </div>
-          {theme === "dark" && <Check className="h-4 w-4 ml-2" />}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => setTheme("system")}
-          className="flex items-center justify-between"
-        >
-          <div className="flex items-center gap-2">
-            <Laptop className="h-4 w-4 text-primary" />
-            <span>System</span>
-            {theme === "system" && (
-              <span className="text-xs text-muted-foreground ml-1">
-                ({effectiveTheme})
-              </span>
-            )}
-          </div>
-          {theme === "system" && <Check className="h-4 w-4 ml-2" />}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Menu.Root modal={false}>
+      <Menu.Trigger className={`${styles.theme} pressable`} aria-label="Change theme" title={`Current theme — ${name}`} aria-description={`Current theme is ${name}`}>
+        <Current size={21} aria-hidden />
+      </Menu.Trigger>
+      <Menu.Content align="end" sideOffset={6} collisionPadding={8} className={styles.options} aria-label="Color theme">
+        <Menu.RadioGroup value={value} onValueChange={setTheme}>
+          {choices.map(([value, name, Icon]) => (
+            <Menu.RadioItem key={value} value={value} className={styles.option}>
+              <Icon size={17} aria-hidden /> {name}
+              <Menu.ItemIndicator className="ml-auto"><Check size={18} aria-hidden /></Menu.ItemIndicator>
+            </Menu.RadioItem>
+          ))}
+        </Menu.RadioGroup>
+      </Menu.Content>
+    </Menu.Root>
   );
 }

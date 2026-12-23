@@ -1,48 +1,110 @@
+const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-const root = process.cwd();
-const projectsPagePath = join(root, "src/app/projects/page.tsx");
-const githubSectionPath = join(root, "src/components/projects/github-projects-section.tsx");
-const githubLibPath = join(root, "src/lib/github.ts");
-const nextConfigPath = join(root, "next.config.mjs");
-
-function assert(condition, message) {
-  if (!condition) {
-    throw new Error(message);
-  }
+// The package script invokes Node. Use the project's Bun runtime to import TS
+// and resolve the same @/ aliases that the app uses, without starting Next.
+if (!process.versions.bun) {
+  execFileSync("bun", [__filename], { stdio: "inherit" });
+} else {
+  verify().catch((error) => { console.error(error); process.exitCode = 1; });
 }
 
-assert(existsSync(projectsPagePath), "Projects page is missing");
-assert(existsSync(githubSectionPath), "GitHub projects client section is missing");
+async function verify() {
+  const { GET } = await import("../src/app/api/github-repos/route.ts");
+  const { selectedRepositories, filterRepositories } = await import("../src/app/projects/github-data.ts");
+  const [first, second] = selectedRepositories;
+  const example = {
+    ...first,
+    fork: false,
+    archived: false,
+    disabled: false,
+    visibility: "public",
+    private: false,
+    owner: { login: "JSB2010" },
+    description: "Never display unreviewed content",
+    homepage: "https://example.invalid",
+    pushed_at: "2030-03-04T00:00:00Z",
+    language: "Java",
+  };
 
-const projectsPage = readFileSync(projectsPagePath, "utf8");
-const githubSection = readFileSync(githubSectionPath, "utf8");
-const githubLib = readFileSync(githubLibPath, "utf8");
-const nextConfig = readFileSync(nextConfigPath, "utf8");
+  const originalFetch = globalThis.fetch;
+  const originalNow = Date.now;
+  let now = originalNow();
+  let calls = 0;
+  let result;
+  Date.now = () => now;
+  globalThis.fetch = async (url, options) => {
+    calls++;
+    assert.match(url, /^https:\/\/api\.github\.com\/users\/JSB2010\/repos\?/);
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.redirect, "manual");
+    assert.equal(new Headers(options.headers).has("Authorization"), false);
+    if (result instanceof Error) throw result;
+    return result;
+  };
 
-assert(
-  !projectsPage.includes("fetchUserRepositories"),
-  "Projects page should not fetch GitHub repositories during server render"
-);
-assert(
-  projectsPage.includes("GitHubProjectsSection"),
-  "Projects page must render the GitHub projects client section"
-);
-assert(
-  githubSection.includes('"use client"') &&
-    githubSection.includes("https://api.github.com/users/JSB2010/repos") &&
-    githubSection.includes("transformRepoToProjectCard"),
-  "GitHub projects section must fetch GitHub repos client-side and transform them into cards"
-);
-assert(
-  githubSection.includes("We couldn't fetch your GitHub repositories"),
-  "GitHub projects section must keep the explicit failure state"
-);
-assert(nextConfig.includes("https://api.github.com"), "CSP must allow client-side GitHub API requests");
-assert(
-  githubLib.includes("repo.homepage?.trim() ? repo.homepage : repo.html_url"),
-  "GitHub project links must fall back to GitHub when homepage is empty"
-);
+  async function refresh(next) {
+    now += 3600_001;
+    result = next;
+    const response = await GET();
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control"), /s-maxage=/);
+    return response.json();
+  }
 
-console.log("Projects GitHub repository loading is client-side and CSP-compatible.");
+  try {
+    assert.deepEqual(await refresh(new Error("offline")), { repos: selectedRepositories, stale: true });
+    const good = await refresh(Response.json([example, { ...example, id: -1, name: "unreviewed" }]));
+    assert.deepEqual(good, {
+      stale: false,
+      repos: [{ ...first, pushed: "2030-03-04", language: "Java" }],
+    });
+    assert.deepEqual(await (await GET()).json(), good);
+    assert.equal(calls, 2, "Repeated requests should reuse the snapshot");
+    assert.deepEqual(await refresh(new Response(null, { status: 429 })), { ...good, stale: true });
+    now += 900_000;
+    await GET();
+    assert.equal(calls, 3, "Back off after a rate limit");
+    assert.deepEqual(await refresh(Response.redirect("https://example.invalid/")), { ...good, stale: true });
+    assert.deepEqual(await refresh(Response.json({})), { ...good, stale: true });
+
+    for (const change of [
+      { private: true }, { visibility: "private" }, { disabled: true }, { fork: true },
+      { archived: true }, { owner: { login: "unrelated" } }, { owner: null },
+      { id: -1 }, { name: "renamed" }, { visibility: undefined },
+    ]) {
+      const feed = await refresh(Response.json([{ ...example, ...change }]));
+      assert.deepEqual(feed, { repos: [], stale: false }, JSON.stringify(change));
+    }
+    const empty = await refresh(new Error("offline"));
+    assert.deepEqual(empty.repos, [], "Do not restore removed repositories after a failed refresh");
+  } finally {
+    globalThis.fetch = originalFetch;
+    Date.now = originalNow;
+  }
+
+  assert.equal(new Set(selectedRepositories.map(({ id }) => id)).size, selectedRepositories.length);
+  assert.deepEqual(filterRepositories(selectedRepositories, "  safe online EXAM ", "", "recent"), [first]);
+  assert.deepEqual(filterRepositories(selectedRepositories, "Next.js", "Python", "name"), []);
+  assert.deepEqual(filterRepositories([first, second], "", "", "name"), [second, first]);
+  assert.deepEqual(filterRepositories([second, first], "", "", "recent"), [first, second]);
+  assert.ok(filterRepositories(selectedRepositories, "", "Python", "name").every((repo) => repo.language === "Python"));
+  console.log("Verified public filtering, cache, failure recovery, search, language and sorting.");
+
+  const dir = join(process.cwd(), "src/app/projects");
+  const page = readFileSync(join(dir, "page.tsx"), "utf8");
+  const manifest = readFileSync(join(dir, "projects.ts"), "utf8");
+  const github = readFileSync(join(dir, "github-repos.tsx"), "utf8");
+  assert.match(page, /<GitHubRepos\b/);
+  assert.match(github, /href="https:\/\/github\.com\/JSB2010"/);
+  assert.match(github, /fetch\("\/api\/github-repos"/);
+  assert.match(page, /projects\.map\(/);
+  const slugs = [...manifest.matchAll(/slug: "([a-z-]+)"/g)].map(([, slug]) => slug);
+  assert.deepEqual(slugs, ["kenzis", "kent-denver-alerts", "lucky-sparrow", "crestmoor", "safe-online-exam"]);
+  for (const slug of slugs) {
+    assert.ok(existsSync(join(dir, slug, "page.tsx")), `Missing project page for ${slug}`);
+  }
+  console.log("Verified five curated project routes and the GitHub directory.");
+}

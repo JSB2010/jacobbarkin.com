@@ -1,43 +1,22 @@
-# Monitoring Guide
+# Monitoring
 
-This guide explains how to monitor the Jacob Barkin Portfolio for uptime and performance.
+## Check the active version
 
-## Health Check Endpoint
+Confirm which Worker version serves the hostname. GitHub Actions checks a local package. A successful build alone cannot establish which version receives traffic.
 
-The site includes a dedicated health check endpoint: `/api/healthz`.
+| Target | Probe |
+| --- | --- |
+| Next.js development server on port 3000 | `bun run test:health` |
+| [Local Worker](../DEVELOPMENT.md#validate-a-production-build) | `bun run test:health http://127.0.0.1:8793/api/healthz` |
+| Public site | `bun run test:health:prod` |
 
-### Response Format
-```json
-{
-  "status": "healthy",
-  "timestamp": "2024-12-26T19:30:00.000Z",
-  "checks": {
-    "database": { "status": "ok", "responseTime": 23 }
-  }
-}
-```
+[The health route](../src/app/api/healthz/route.ts) runs `SELECT 1` on D1. A healthy response has HTTP 200 and `checks.database.status` set to `ok`. HTTP 503 indicates an unhealthy service. GET returns diagnostics, HEAD returns the status, and OPTIONS checks CORS. This probe cannot verify the schema, login, scheduled work or mail delivery.
 
--   **Healthy (200)**: Worker is up, D1 is reachable.
--   **Unhealthy (503)**: Worker is up, but D1 binding failed or query timed out.
+## Investigate a regression
 
-## Observability Strategy
+- Check request errors, CPU time and D1 activity around the affected deployment. [Wrangler](../wrangler.jsonc) configures sampled logs and traces. Use `bunx wrangler tail` with authorized access for a short live observation. Keep raw logs private.
+- For contact submissions, check the dashboard and Resend independently. The [contact handler](../src/app/api/contact/route.ts) can acknowledge a submission when only one destination succeeds. Use `bun run test:contact` for simulated failures.
+- For stale embed reports, check the 15-minute trigger, D1 writes and `embed_rollup_completed` logs. [The scheduled job](../worker/index.mjs) rebuilds the preceding 96 hours by default. A missing sampled log entry alone does not establish a missed run.
+- For a rendering regression, compare the affected route with the [local Lighthouse reports](./PERFORMANCE.md). Check mobile and desktop separately.
 
-### 1. Cloudflare Dashboard
-The primary source of truth is the **Workers & Pages** dashboard.
--   **Requests**: View total volume and error rate (5xx).
--   **CPU Time**: Ensure you aren't hitting Worker limits.
--   **Logs**: Use "Begin log stream" to see real-time `console.log` output.
-
-### 2. Live Logs (CLI)
-You can tail logs from your terminal:
-```bash
-npx wrangler tail
-```
-This is useful for debugging 500 errors immediately after a deployment.
-
-### 3. Database Monitoring
-Monitor D1 usage (Reads/Writes) in the **D1** section of the Cloudflare Dashboard. Heavy write spikes might indicate a contact form spam attack.
-
-### 4. CI/CD Monitoring
-The **Lighthouse CI** action in GitHub (under `.github/workflows/lighthouse.yml`) acts as a monitoring tool for *performance regressions*.
--   Check the "Actions" tab in GitHub after every push to see the latest scores.
+[Deployment and rollback](./DEPLOYMENT.md) · [Troubleshooting](./troubleshooting-guide.md)

@@ -2,7 +2,7 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	// Custom wrapper around the OpenNext-generated worker.
 	"main": "worker/index.mjs",
-	// Worker name - this will be the subdomain at *.workers.dev
+	// Production Worker with its existing domain and branch previews.
 	"name": "jacobbarkin",
 	// Explicit account selection avoids non-interactive deploy/migration failures.
 	"account_id": "ad988b508d5b4a7a159944223e8b8ffb",
@@ -10,7 +10,7 @@
 	// See: https://opennext.js.org/cloudflare/howtos/keep_names
 	"keep_names": false,
 	// Compatibility settings for Node.js APIs
-	"compatibility_date": "2026-03-22",
+	"compatibility_date": "2026-12-01",
 	"compatibility_flags": [
 		// Enable Node.js API
 		"nodejs_compat",
@@ -41,7 +41,7 @@
 			"database_id": "3b13bb0f-b103-47d9-aa5d-bfa6d8e3334c"
 		}
 	],
-	// Environment variables (can be overridden in Cloudflare dashboard)
+	// Public configuration. Store runtime secrets as Worker secret bindings.
 	"vars": {
 		"SITE_URL": "https://jacobbarkin.com",
 		"ADMIN_EMAIL": "jacobsamuelbarkin@gmail.com",

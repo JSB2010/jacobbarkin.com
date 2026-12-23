@@ -2,9 +2,10 @@ import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Toaster } from "@/components/ui/toaster";
 import { getAdminAuth } from "@/lib/admin/auth";
+import { AuthProvider } from "@/components/auth-provider";
 
 export const metadata: Metadata = {
-  title: "Admin Dashboard | Jacob Barkin",
+  title: "Admin dashboard",
   description: "Admin dashboard for managing contact form submissions",
   robots: {
     index: false,
@@ -25,9 +26,9 @@ export default async function AdminLayout({
   }
 
   return (
-    <>
-      {children}
+    <AuthProvider>
+      <div className="container">{children}</div>
       <Toaster />
-    </>
+    </AuthProvider>
   );
 }

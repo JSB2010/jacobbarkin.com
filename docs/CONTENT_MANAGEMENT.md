@@ -1,33 +1,26 @@
-# Content Management
+# Publishing content
 
-The Jacob Barkin Portfolio uses a **code-first** content management approach. Content is stored directly in TSX files or JSON configuration, rather than a headless CMS.
+Keep the homepage about Jacob. Include project detail on the individual case study pages. The [source map](../README.md#where-to-edit) covers each section.
 
-## Adding Content
+## Add a newspaper story
 
-### Projects
-Projects are hardcoded in the React components to allow for rich, custom stylingper project if desired.
+1. Add a unique slug to [`reporting.ts`](../src/app/writing/reporting.ts) with the original article text, issue month, page numbers and credits. The writing collection sorts stories by issue month.
+2. Import a small preview into [`print/layouts.ts`](../src/app/writing/print/layouts.ts) and register the same slug. Put the full scan in `public/writing/advocate/<slug>.webp`. A two-page spread uses an en dash in its page range and a second file named `<slug>-continued.webp`.
+3. Check both the text and the print reader. Verify page numbers, image credits, zoom, keyboard navigation, the continuation page and the return to article text.
 
-**Source File**: `src/components/projects/project-detail.tsx` (or similar, depending on implementation).
-To add a project:
-1.  Locate the project data array or component structure.
-2.  Add a new entry with title, description, and asset links.
-3.  Add corresponding images to `public/images/projects/`.
+## Add a research paper
 
-### Blog / Articles
-(If applicable) Articles are typically stored as MDX or separate page routes under `src/app/`.
+Add the paper metadata to [the writing collection](../src/app/writing/collection.ts) and a readable HTML version to [the paper components](../src/app/writing/papers/index.tsx). Register the component in the `paperBodies` mapping in `src/app/writing/[slug]/page.tsx`. Add the original PDF to `public/writing/<slug>.pdf`. Check the title, file size, page count, links, citations and reading order.
 
-## Static Assets
+## Add a project
 
-### Images
--   **Location**: `public/images/`
--   **Optimization**: Run `npm run optimize-all-images` to generate WebP variants.
--   **Usage**: Use the `<Image />` component from Next.js for automatic optimization.
+Add a [project entry](../src/app/projects/projects.ts) and a matching `src/app/projects/<slug>/page.tsx`. Use the shared [project frame](../src/app/projects/project-frame.tsx) and [screenshot viewer](../src/app/projects/project-image.tsx). Show the user’s task, the implementation and the result. Check that the live link appears on the carousel and case study. Update the expected project slugs in [the project test](../scripts/test-projects-github.js).
 
-### Fonts
--   **Location**: `public/fonts/`
--   **Loading**: Configured in `src/app/layout.tsx` using `next/font/local`.
+## Prepare images
 
-## Embed Configuration
-The "Designed by Jacob Barkin" embed script content is generated via:
--   **Source**: `src/app/api/embed/route.ts` (serves the JS).
--   **Instructions**: `public/embed/INSTRUCTIONS.md`.
+- Check permission and credit requirements before adding original photos, illustrations, screenshots or scans. Record attributions on the [credits page](../src/app/credits/page.tsx) or beside the work.
+- Remove location and camera metadata from originals before placing them in `public`. Check screenshots at full resolution for names, contact details, account data and private identifiers.
+- Add source dimensions or the card’s source filename to [the image script](../scripts/optimize-images.js). Run `bun run optimize-images` to generate the display WebPs and `bun run test:images` to check them. Review crops on mobile and desktop. Keep the larger screenshots available to the viewer.
+- Give informative images a short description of what matters in context. Keep purely decorative images out of the reading order. Make essential text and data available outside images.
+
+Run [the verification sequence](../DEVELOPMENT.md#validate-a-production-build) and check the new route in the sitemap and the local Worker.

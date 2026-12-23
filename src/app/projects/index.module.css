@@ -1,0 +1,147 @@
+.index { padding-block: clamp(2rem, 3.5vw, 4rem) 6rem; container-type: inline-size; }
+.intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+}
+.carousel {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .75rem 1.5rem;
+}
+.carousel { margin-top: .75rem; }
+.carousel p { text-wrap: pretty; }
+.intro a { font-size: 1.05rem; }
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .625rem;
+  margin-left: auto;
+  width: fit-content;
+}
+.controls > span {
+  color: var(--muted-ink);
+  font-variant-numeric: tabular-nums;
+  margin-right: .4rem;
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--blue);
+}
+.controls button[aria-disabled="true"] { opacity: .45; cursor: default; }
+.track {
+  --gap: clamp(1.25rem, 2vw, 2rem);
+  --count: 3;
+  --peek: clamp(2.5rem, 4vw, 4rem);
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  /* Each complete card gets a gap, leaving the next card in view. */
+  grid-auto-columns: calc((100% - var(--peek)) / var(--count) - var(--gap));
+  gap: var(--gap);
+  margin-top: clamp(.5rem, 1.2vw, 1.25rem);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+}
+.carousel[data-ready="true"] .track { scrollbar-width: none; }
+.carousel[data-ready="false"] .controls { visibility: hidden; }
+.card {
+  scroll-snap-align: start;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.05rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--background);
+}
+.screen {
+  flex: none;
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: #f0f5f9;
+}
+.screen img { object-fit: contain; }
+.copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: clamp(1.1rem, 1.7vw, 1.6rem) clamp(1.1rem, 1.7vw, 1.6rem) .75rem;
+}
+.copy h2 { font-size: clamp(1.35rem, 1.75vw, 1.625rem); line-height: 1.2; }
+.copy p { margin: .75rem 0 1rem; color: var(--muted-ink); line-height: 1.55; font-size: 1.06rem; text-wrap: pretty; }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  margin-top: auto;
+}
+.actions a { gap: .36rem; }
+.actions a:last-child { position: relative; color: var(--green); }
+.actions a:first-child::after { content: ""; position: absolute; inset: 0; border-radius: 1.05rem; }
+.actions a:first-child:focus-visible { outline: none; }
+.actions a:first-child:focus-visible::after { outline: 3px solid var(--blue); outline-offset: -3px; }
+@media (hover: hover) {
+  .card:has(.actions a:first-child:hover), .controls button[aria-disabled="false"]:hover { border-color: var(--blue); }
+  .controls button[aria-disabled="false"]:hover { background: var(--wash); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track { scroll-behavior: smooth; }
+  .card, .controls button { transition: border-color 150ms ease-out, background-color 150ms ease-out; }
+}
+@container (width <= 59rem) {
+  .track { --count: 2; }
+}
+@container (width <= 42.25rem) {
+  .carousel { grid-template-columns: minmax(0, 1fr); }
+  .intro a { font-size: 1rem; }
+  .track { margin-top: 0; }
+}
+@container (width <= 37.85rem) {
+  .track {
+    --gap: .875rem;
+    --count: 1;
+    --peek: clamp(1.5rem, 8vw, 3rem);
+    /* Let the preview reach the screen edge while the last card keeps its inset. */
+    margin-inline-end: calc(-1 * var(--gutter));
+    padding-inline-end: var(--gutter);
+  }
+  .intro { gap: .5rem; }
+  .prefix { display: none; }
+  .carousel > p { font-size: 1.125rem; }
+  .copy p { font-size: 1.03rem; }
+}
+@container (width <= 20.25rem) {
+  .actions a:first-child svg { display: none; }
+}
+@container (width < 17rem) {
+  .intro h1 { font-size: min(2.75rem, 25cqi); }
+  .copy { padding-inline: .6rem; }
+  .track { --gap: .5rem; --peek: 6vw; }
+}
+@media (scripting: none), print {
+  .controls { display: none; }
+  .carousel { grid-template-columns: minmax(0, 1fr); }
+  .track {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    grid-auto-flow: row;
+    overflow: visible;
+    margin-inline-end: 0;
+    padding-inline-end: 0;
+  }
+}

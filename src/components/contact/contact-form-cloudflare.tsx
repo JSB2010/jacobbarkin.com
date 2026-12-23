@@ -1,342 +1,215 @@
 "use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { z } from 'zod';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Button } from '@/components/ui/button';
-import { Loader2, Send, CheckCircle, AlertCircle } from 'lucide-react';
+import { useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertCircle, CheckCircle, Mail } from "lucide-react";
 
-// Form validation schema
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useHydrated } from "@/hooks/use-hydrated";
+import styles from "@/app/contact/contact.module.css";
+
 const formSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
-  subject: z.string().min(2, { message: "Subject must be at least 2 characters." }),
-  message: z.string().min(10, { message: "Message must be at least 10 characters." }),
+  name: z.string().trim().min(2, "Enter at least 2 characters for your name."),
+  email: z.string().trim().email("Enter a valid email address."),
+  subject: z.string().trim().min(2, "Enter a subject of at least 2 characters."),
+  message: z.string().trim().min(10, "Write a message of at least 10 characters."),
 });
 
-// Form values type
 type FormValues = z.infer<typeof formSchema>;
 
-export function ContactFormCloudflare() {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [debugLogs, setDebugLogs] = useState<string[]>([]);
+const fields = [
+  { id: "name", label: "Name", autoComplete: "name" },
+  { id: "email", label: "Email", autoComplete: "email" },
+  { id: "subject", label: "Subject", autoComplete: undefined },
+  { id: "message", label: "Message", autoComplete: undefined },
+] as const;
 
+const contactEmail = "mailto:jacobsamuelbarkin@gmail.com";
+
+export function ContactFormCloudflare() {
+  const ready = useHydrated();
+  const [submitted, setSubmitted] = useState(false);
+  const pending = useRef(false);
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    setError,
+    formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      subject: "",
-      message: "",
-    },
   });
 
-  // Function to add debug logs
-  const addDebugLog = (message: string) => {
-    setDebugLogs(prev => [...prev, `${new Date().toISOString().substring(11, 19)}: ${message}`]);
-    console.log(`[Contact Form] ${message}`); // Also log to console for easier debugging
-  };
+  const submit = handleSubmit(async (data) => {
+    if (!navigator.onLine) {
+      setError("root", { message: "You’re offline. Reconnect and try again." });
+      return;
+    }
 
-  // Function to check network connectivity
-  const checkNetworkStatus = () => {
-    const nav = navigator as Navigator & {
-      connection?: {
-        effectiveType: string;
-        saveData: boolean;
-      }
-    };
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          ...data,
+          userAgent: navigator.userAgent,
+          source: "website_contact_form_cloudflare",
+        }),
+      });
 
-    const status = {
-      online: nav.onLine,
-      connectionType: nav.connection ? nav.connection.effectiveType : 'unknown',
-      saveData: nav.connection ? nav.connection.saveData : false
-    };
-
-    addDebugLog(`Network status: ${JSON.stringify(status)}`);
-    return status;
-  };
-
-  // Main form submission handler
-  const onSubmit = async (data: FormValues) => {
-    setIsSubmitting(true);
-    setErrorMessage(null);
-    setDebugLogs([]); // Clear previous debug logs
-
-    addDebugLog('Form submitted, preparing data...');
-
-    // Check network status
-    if (typeof window !== 'undefined') {
-      const networkStatus = checkNetworkStatus();
-      if (!networkStatus.online) {
-        addDebugLog("ERROR: Device is offline. Cannot submit form.");
-        setErrorMessage("Your device appears to be offline. Please check your internet connection and try again.");
-        setIsSubmitting(false);
+      if (response.status === 429) {
+        setError("root", { message: "Too many attempts. Please wait a few minutes before trying again." });
         return;
       }
-    }
 
-    // Prepare the submission data
-    const submissionData = {
-      name: data.name,
-      email: data.email,
-      subject: data.subject,
-      message: data.message,
-      userAgent: navigator.userAgent,
-      source: 'website_contact_form_cloudflare'
-    };
-
-    addDebugLog(`Submission data prepared: ${JSON.stringify({
-      name: data.name,
-      email: data.email,
-      subject: data.subject,
-      messageLength: data.message.length
-    })}`);
-
-    try {
-      // Log the current origin for debugging
-      if (typeof window !== 'undefined') {
-        addDebugLog(`Current origin: ${window.location.origin}`);
+      const result = response.ok ? await response.json() : null;
+      if (!response.ok || result?.success === false) {
+        setError("root", { message: "Your message couldn’t be submitted. Please try again." });
+        return;
+      }
+      if (result?.success !== true) {
+        setError("root", { message: "I can’t confirm whether your message went through." });
+        return;
       }
 
-      // Create a timeout promise
-      addDebugLog("Setting up submission with 15-second timeout...");
-      const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => {
-          reject(new Error('Request timed out after 15 seconds'));
-        }, 15000);
-      });
-
-      // Submit to Cloudflare Pages Function
-      addDebugLog('Submitting to Cloudflare Pages Function...');
-
-      // Set up the fetch request
-      const fetchPromise = fetch('/api/contact', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(submissionData)
-      }).then(async (response) => {
-        addDebugLog(`Response status: ${response.status}`);
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          addDebugLog(`API error: ${JSON.stringify(errorData)}`);
-          throw new Error(`API error: ${response.status} ${errorData.message || ''}`);
-        }
-
-        return response.json();
-      });
-
-      // Race between the fetch operation and the timeout
-      addDebugLog("Starting request with timeout...");
-      const responseData = await Promise.race([
-        fetchPromise,
-        timeoutPromise
-      ]);
-
-      // Success!
-      addDebugLog(`Successfully submitted form with ID: ${responseData.id}`);
-
-      // Show success message
-      setIsSuccess(true);
-
-      // Reset form
       reset();
-
-      // Hide success message after 5 seconds
-      setTimeout(() => {
-        setIsSuccess(false);
-      }, 5000);
-    } catch (error: unknown) {
-      const err = error as Error;
-      console.error('Error submitting form:', err);
-      addDebugLog(`ERROR: ${err.message}`);
-
-      // Default user-friendly error message
-      let userMessage = 'There was an error submitting your message. Please try again or contact me directly via email.';
-
-      // Check for specific error types
-      if (err.message.includes('timeout') || err.message.includes('timed out')) {
-        userMessage = 'The request timed out. Please try the email option below.';
-        addDebugLog('Detected timeout error - suggesting email fallback');
-      } else if (err.message.includes('network') || err.message.includes('connection')) {
-        userMessage = 'Network connection error. Please check your internet connection or use the email option below.';
-        addDebugLog('Detected network error - suggesting email fallback');
+      setSubmitted(true);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        setError("root", { message: "I can’t confirm whether your message went through." });
+        return;
       }
-
-      // Set the error message for the user
-      setErrorMessage(userMessage);
-
-      // Log the full error for debugging
-      addDebugLog(`Full error object: ${JSON.stringify(error, Object.getOwnPropertyNames(error))}`);
+      setError("root", {
+        message: controller.signal.aborted
+          ? "The request timed out. I can’t confirm whether your message went through."
+          : "The connection was interrupted. I can’t confirm whether your message went through.",
+      });
     } finally {
-      setIsSubmitting(false);
+      window.clearTimeout(timer);
     }
-  };
+  });
 
-  // Debug panel component - only shows in development
-  const DebugPanel = () => {
-    // Only show in development mode
-    if (process.env.NODE_ENV !== 'development' || debugLogs.length === 0) return null;
-
-    return (
-      <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md text-xs font-mono mb-4 max-h-40 overflow-y-auto">
-        <div className="font-semibold mb-1 text-yellow-800 dark:text-yellow-300">Debug Logs (Development Only):</div>
-        {debugLogs.map((log, i) => (
-          <div key={i} className="text-xs text-yellow-700 dark:text-yellow-400">{log}</div>
-        ))}
-      </div>
-    );
-  };
+  // Keep the submit button focusable during a request. Also guard implicit
+  // submissions from the keyboard, including ones before React renders again.
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current) return;
+    pending.current = true;
+    setSubmitted(false);
+    try {
+      await submit(event);
+    } finally {
+      pending.current = false;
+    }
+  }
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
-      <DebugPanel />
+    <form
+      aria-label="Send Jacob a message"
+      className={styles.form}
+      method="post"
+      noValidate
+      onSubmit={onSubmit}
+      onChange={() => setSubmitted(false)}
+    >
+      <noscript>
+        Please <a href={contactEmail}>email me directly</a> or enable JavaScript to send this form.
+      </noscript>
+      <div className={styles.fields}>
+        {fields.map(({ id, label, autoComplete }) => {
+          const error = errors[id];
+          const inputProps = {
+            ...register(id),
+            id,
+            autoComplete,
+            required: true,
+            readOnly: isSubmitting,
+            "aria-invalid": Boolean(error),
+            "aria-describedby": error ? `${id}-error` : undefined,
+            className: styles.control,
+          };
 
-      {isSuccess ? (
-        <div className="flex flex-col items-center justify-center p-6 text-center bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-          <CheckCircle className="h-12 w-12 text-green-500 dark:text-green-400 mb-4" />
-          <h3 className="text-xl font-semibold text-green-800 dark:text-green-300 mb-2">Message Sent!</h3>
-          <p className="text-green-700 dark:text-green-400">
-            Thank you for your message. I'll get back to you as soon as possible.
-          </p>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          {errorMessage && (
-            <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md flex items-start">
-              <AlertCircle className="h-5 w-5 text-red-500 dark:text-red-400 mr-3 mt-0.5 shrink-0" />
-              <div>
-                <h3 className="text-sm font-medium text-red-800 dark:text-red-300">
-                  Unable to Send Message
-                </h3>
-                <p className="mt-1 text-sm text-red-700 dark:text-red-400">
-                  {errorMessage}
+          return (
+            <div key={id} className={styles.field}>
+              <label htmlFor={id}>{label}</label>
+              {id === "message" ? (
+                <Textarea {...inputProps} rows={5} />
+              ) : (
+                <Input {...inputProps} type={id === "email" ? "email" : "text"} />
+              )}
+              {error && (
+                <p id={`${id}-error`} className={styles.error}>
+                  {error.message}
                 </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
-                  onClick={() => setErrorMessage(null)}
-                >
-                  Try Again
-                </Button>
-              </div>
+              )}
             </div>
+          );
+        })}
+      </div>
+
+      <div className={styles.actions}>
+        <button
+          type="submit"
+          disabled={!ready}
+          className={`cta ${styles.submit}`}
+          aria-disabled={!ready || isSubmitting}
+          aria-describedby={errors.root ? "submission-error" : undefined}
+        >
+          <Mail className="size-5" aria-hidden />
+          {!ready ? "Loading form…" : isSubmitting ? "Sending…" : "Send message"}
+        </button>
+        <ContactRoute />
+        <div role="status" aria-atomic="true">
+          {!ready && <a className="text-link" href={contactEmail}>Email me directly</a>}
+          {isSubmitting ? <span className="sr-only">Sending message…</span> : submitted && (
+            <p className={styles.success}>
+              <CheckCircle size={20} aria-hidden /> Message submitted. Thanks for getting in touch!
+            </p>
           )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label htmlFor="name" className="text-sm font-medium">
-                Name
-              </label>
-              <Input
-                id="name"
-                placeholder="Your name"
-                {...register("name")}
-                className={errors.name ? "border-red-300 dark:border-red-700" : ""}
-              />
-              {errors.name && (
-                <p className="text-red-500 dark:text-red-400 text-xs mt-1">
-                  {errors.name.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium">
-                Email
-              </label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="Your email address"
-                {...register("email")}
-                className={errors.email ? "border-red-300 dark:border-red-700" : ""}
-              />
-              {errors.email && (
-                <p className="text-red-500 dark:text-red-400 text-xs mt-1">
-                  {errors.email.message}
-                </p>
-              )}
-            </div>
+        </div>
+        {errors.root && (
+          <div id="submission-error" role="alert" className={styles.error}>
+            <AlertCircle size={20} aria-hidden />
+            <p>
+              {errors.root.message} You can also <a href={contactEmail}>email me directly</a>.
+            </p>
           </div>
+        )}
+        <p className={styles.notice}>
+          By sending a message, you agree that the information submitted here may be stored and used to
+          respond to you as described in the <Link href="/privacy">Privacy Policy</Link>.
+        </p>
+      </div>
+    </form>
+  );
+}
 
-          <div className="space-y-2">
-            <label htmlFor="subject" className="text-sm font-medium">
-              Subject
-            </label>
-            <Input
-              id="subject"
-              placeholder="Message subject"
-              {...register("subject")}
-              className={errors.subject ? "border-red-300 dark:border-red-700" : ""}
-            />
-            {errors.subject && (
-              <p className="text-red-500 dark:text-red-400 text-xs mt-1">
-                {errors.subject.message}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="message" className="text-sm font-medium">
-              Message
-            </label>
-            <Textarea
-              id="message"
-              placeholder="Your message"
-              rows={6}
-              {...register("message")}
-              className={errors.message ? "border-red-300 dark:border-red-700" : ""}
-            />
-            {errors.message && (
-              <p className="text-red-500 dark:text-red-400 text-xs mt-1">
-                {errors.message.message}
-              </p>
-            )}
-          </div>
-
-          <Button
-            type="submit"
-            className="w-full sm:w-auto h-9 sm:h-10 text-sm"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
-                Sending...
-              </>
-            ) : (
-              <>
-                <Send className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                Send Message
-              </>
-            )}
-          </Button>
-          <p className="text-xs leading-5 text-muted-foreground">
-            By sending a message, you agree that the information submitted here may be stored and used to
-            respond to you as described in the{" "}
-            <Link href="/privacy" className="font-medium text-primary underline-offset-4 hover:underline">
-              Privacy Policy
-            </Link>
-            .
-          </p>
-        </form>
-      )}
+// The end of the line follows the button when inline errors change the form height.
+function ContactRoute() {
+  const path = "M-3000 134 H273 Q286 134 295 125 L338 82 Q347 73 360 73 H518 Q531 73 541 83 L550 92 Q559 101 572 101 H600 Q613 101 622 92 L714 0";
+  return (
+    <div aria-hidden className={styles.route}>
+      <svg width="714" height="145" fill="none">
+        <path d={path} stroke="white" strokeWidth="10" />
+        <path d={path} stroke="currentColor" strokeWidth="5" />
+        <g fill="currentColor" stroke="white" strokeWidth="2">
+          <circle cx="234" cy="134" r="9" />
+          <circle cx="493" cy="73" r="9" />
+          <circle cx="714" cy="0" r="9" />
+        </g>
+        <g fill="white">
+          <circle cx="234" cy="134" r="4.5" />
+          <circle cx="493" cy="73" r="4.5" />
+          <circle cx="714" cy="0" r="4.5" />
+        </g>
+      </svg>
     </div>
   );
 }

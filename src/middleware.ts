@@ -1,19 +1,5 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
-
-// Define protected routes that require authentication
-const isProtectedRoute = createRouteMatcher([
-  "/admin(.*)",
-  "/api/admin(.*)",
-  "/api/embed-analytics(.*)",
-  "/api/embed-custom-content(.*)",
-  "/api/embed-heartbeat(.*)",
-  "/api/embed-report(.*)",
-  "/api/embed-rules",
-  "/api/embed-rules/preview(.*)",
-  "/api/embed-rules/generate-html(.*)",
-  "/api/embed-templates(.*)",
-]);
+import { clerkMiddleware } from "@clerk/nextjs/server";
+import { NextResponse, type NextMiddleware } from "next/server";
 
 function isPublicEmbedRuntimeRoute(req: Request) {
   const url = new URL(req.url);
@@ -28,16 +14,16 @@ function isPublicEmbedRuntimeRoute(req: Request) {
   return false;
 }
 
-export default clerkMiddleware(async (auth, req) => {
-  if (isPublicEmbedRuntimeRoute(req)) {
-    return NextResponse.next();
-  }
-
-  // Protect admin routes
-  if (isProtectedRoute(req)) {
-    await auth.protect();
-  }
+const protect = clerkMiddleware(async (auth) => {
+  await auth.protect();
 });
+
+// Embedded scripts are public and shouldn't need Clerk to initialize.
+// Everything else matched below requires a signed-in administrator.
+const middleware: NextMiddleware = (request, event) =>
+  isPublicEmbedRuntimeRoute(request) ? NextResponse.next() : protect(request, event);
+
+export default middleware;
 
 export const config = {
   matcher: [

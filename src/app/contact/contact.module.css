@@ -1,0 +1,291 @@
+.page {
+  overflow: clip;
+  container-type: inline-size;
+}
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46%;
+  column-gap: 10%;
+  padding-top: clamp(3rem, 5.4vw, 4.875rem);
+}
+
+.intro h1 {
+  margin-block: 1.75rem;
+  margin-left: -0.05em;
+}
+
+.intro p {
+  text-wrap: pretty;
+}
+
+.profiles {
+  margin-block: clamp(3.5rem, 6vw, 5.5rem) 2rem;
+  color: var(--muted-ink);
+  font-size: 1.188rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.links {
+  display: flex;
+  gap: 0.25rem 2.25rem;
+  flex-wrap: wrap;
+  margin-top: 0.875rem;
+}
+
+.links a {
+  min-height: 2.75rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.75rem 1.25rem;
+}
+
+.field {
+  min-width: 0;
+}
+
+.field:nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  font-size: 1.063rem;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+}
+
+.field .control {
+  border: 1px solid color-mix(in srgb, var(--muted-ink) 64%, var(--background));
+  border-radius: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  min-height: 3.375rem;
+  font: inherit;
+  background: var(--background);
+  color: var(--ink);
+  scroll-margin-top: 3rem;
+}
+
+.field textarea.control {
+  min-height: 9.5rem;
+  resize: vertical;
+}
+
+.field .control:focus-visible,
+.actions .submit:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.field .control[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+
+.actions {
+  flex: 1;
+  position: relative;
+  margin-top: 2rem;
+  padding-bottom: 2.25rem;
+}
+
+.actions .submit {
+  min-height: 3.375rem;
+  min-width: min(100%, 12.625rem);
+  max-width: 100%;
+  gap: 0.75rem;
+  font-size: 1rem;
+}
+
+.actions .submit[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.85;
+  transform: none;
+}
+
+.actions .submit svg {
+  flex-shrink: 0;
+}
+
+.notice,
+.error,
+.success {
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.notice {
+  margin-top: 0.875rem;
+  color: var(--subtle);
+}
+
+.form a {
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.error,
+.success {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+  color: color-mix(in srgb, var(--destructive) 80%, var(--ink));
+}
+
+.field .error {
+  margin-top: 0.5rem;
+}
+
+.success {
+  color: var(--green);
+}
+
+.error svg,
+.success svg {
+  flex-shrink: 0;
+}
+
+.landscape {
+  position: relative;
+  height: clamp(13rem, 20vw, 23rem);
+  background: var(--wash);
+}
+
+.landscape img {
+  object-fit: cover;
+  object-position: 50% 46%;
+}
+
+@media (scripting: none) {
+  .form {
+    padding-bottom: 2rem;
+  }
+
+  .fields,
+  .actions {
+    display: none;
+  }
+}
+
+.route {
+  color: #009ba8;
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  top: calc(1.6875rem - 2.5px);
+  bottom: 0;
+  right: 100%;
+  width: 3.5rem;
+  border-top: 5px solid;
+  border-left: 5px solid;
+  border-top-left-radius: 2.5rem;
+}
+
+.route::after {
+  content: "";
+  position: absolute;
+  right: -9px;
+  top: -11.5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #098cdc;
+  box-shadow: inset 0 0 0 4px #098cdc, inset 0 0 0 6px white;
+}
+
+.route svg {
+  position: absolute;
+  top: 100%;
+  right: calc(100% + 2.5px);
+  overflow: visible;
+}
+
+@container (max-width: 58rem) {
+  .content {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 40rem;
+    padding-top: 2.5rem;
+  }
+
+  .intro h1 {
+    margin-block: 1rem;
+  }
+
+  .profiles {
+    font-size: 1.063rem;
+    margin-block: 1.75rem 2rem;
+  }
+
+  .links {
+    margin-top: 0.25rem;
+    gap: 1.25rem;
+  }
+
+  .route {
+    top: auto;
+    bottom: -2rem;
+    right: 0;
+    border: 0;
+    width: 0;
+  }
+
+  .route::after {
+    display: none;
+  }
+
+  .route svg {
+    transform: scale(0.75);
+    transform-origin: top right;
+  }
+}
+
+@container (max-width: 36rem) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .actions {
+    margin-top: 1.5rem;
+  }
+
+  .actions .submit {
+    width: 100%;
+  }
+
+  .landscape {
+    height: 11rem;
+  }
+
+  .landscape img {
+    object-position: 50% 51%;
+  }
+
+  .route svg {
+    transform: scale(0.56);
+  }
+}
+
+@container (max-width: 22rem) {
+  .links {
+    font-size: 1rem;
+    gap: 0 0.875rem;
+  }
+}

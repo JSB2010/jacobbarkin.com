@@ -1,0 +1,135 @@
+.toyShop {
+  --story-ink: #11493f;
+  --story-paper: #fcf8ed;
+  --story-accent: #925400;
+  --track: #bf8216;
+  --space: clamp(3rem, 5vw, 5.5rem);
+  --column-gap: clamp(2.2rem, 6vw, 6rem);
+}
+
+:global(.dark) .toyShop {
+  --story-ink: #d7f0e2;
+  --story-paper: #102a27;
+  --story-accent: #ffcc78;
+  --track: #e2b55e;
+}
+
+.toyShop h1 {
+  font-size: clamp(2.65rem, 4.55vw, 4.65rem);
+  line-height: 1.07;
+  letter-spacing: -.05em;
+}
+.toyShop h2 {
+  font-size: clamp(2rem, 3.1vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -.042em;
+}
+.toyShop p { text-wrap: pretty; }
+.toyShop figcaption { color: color-mix(in srgb, currentColor 82%, var(--story-paper)); }
+.copy { max-width: 62ch; }
+.copy p + p { margin-top: 1.05em; }
+.copy h2 { margin-bottom: .65em; }
+.opening, .profileLayout, .split, .arrivalLayout, .compare {
+  display: grid;
+  gap: var(--column-gap);
+  align-items: center;
+}
+.opening { grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); }
+.opening { padding-block: .6rem var(--space); }
+.opening p + p { margin-top: 1em; }
+.opening p { font-size: clamp(1.15rem, 1.6vw, 1.4rem); line-height: 1.52; margin-top: 1.4em; }
+.profile, .booking, .arrival, .reporting { padding-block: var(--space); }
+.profile, .arrival {
+  background: var(--background);
+  color: var(--ink);
+  --story-paper: var(--background);
+  --story-ink: var(--ink);
+  --story-accent: var(--green);
+}
+.arrivalLayout { grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); }
+.profileLayout, .arrivalLayout { max-width: 68rem; }
+.profileLayout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr);
+}
+.phone {
+  width: min(100%, 16rem);
+  justify-self: center;
+}
+.split { grid-template-columns: minmax(0, .67fr) minmax(0, 1.28fr); align-items: start; }
+.compare { margin-top: calc(var(--space) * .8); grid-template-columns: 1.05fr 1fr; gap: 3%; align-items: start; }
+
+.diagram {
+  padding-block: clamp(1.5rem, 3vw, 2.4rem);
+  margin-top: var(--space);
+  border-block: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+}
+.diagram figcaption {
+  font-weight: 650;
+  font-size: clamp(1.4rem, 2.4vw, 2.1rem);
+  color: var(--story-ink);
+  line-height: 1.2;
+  text-wrap: balance;
+  letter-spacing: -.03em;
+}
+.track { width: 100%; margin-block: 1.45rem 1rem; }
+.nodes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2.5%;
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
+}
+.nodes strong {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+  font-size: 1.08em;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+  margin-bottom: .65rem;
+}
+.nodes svg { width: 1.4rem; height: 1.4rem; flex-shrink: 0; }
+@media (max-width: 65rem) {
+  .track { display: none; }
+  .nodes {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.65rem;
+    margin-top: 1.75rem;
+  }
+  .nodes::before {
+    content: "";
+    position: absolute;
+    background: var(--track);
+    top: .65rem;
+    bottom: .4rem;
+    left: .63rem;
+    width: 2px;
+  }
+  .nodes li { position: relative; padding-left: 2.6rem; }
+  .nodes svg {
+    background: var(--story-paper);
+    position: absolute;
+    left: -.13rem;
+    top: -.15rem;
+    width: 1.66rem;
+    height: 1.66rem;
+    padding-block: .15rem;
+  }
+  .nodes strong { margin-bottom: .35rem; }
+}
+
+@media (max-width: 53rem) {
+  .opening, .profileLayout, .split, .arrivalLayout, .compare {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+  .profileLayout { width: min(76.5rem, 100% - 2 * var(--gutter)); }
+  .phone { order: 2; }
+  .opening { padding-top: 0; }
+  .split { gap: 1.2rem; }
+}
+
+@media (max-width: 24rem) {
+  .toyShop h1 { font-size: 2.28rem; }
+  .toyShop h2 { font-size: 1.8rem; }
+}

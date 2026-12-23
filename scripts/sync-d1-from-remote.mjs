@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,28 +11,9 @@ const dbPath =
   process.env.LOCAL_D1_PATH ||
   path.join(process.cwd(), ".wrangler", "local-d1.sqlite");
 const schemaPath = path.join(process.cwd(), "src", "lib", "db", "schema.sql");
-const importRuntimeModule = (specifier) => import(specifier);
-
-async function openLocalDatabase(filePath) {
-  try {
-    const { DatabaseSync } = await importRuntimeModule(["node", "sqlite"].join(":"));
-    return new DatabaseSync(filePath);
-  } catch {
-    // Fall back to better-sqlite3 for older Node versions.
-  }
-
-  try {
-    const sqliteModule = await importRuntimeModule(["better", "sqlite3"].join("-"));
-    const Database =
-      sqliteModule.default ||
-      sqliteModule;
-    return new Database(filePath);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
-    throw new Error(`No local SQLite driver available: ${message}`);
-  }
+if (path.resolve(exportPath) === path.resolve(dbPath)) {
+  throw new Error("D1_EXPORT_PATH and LOCAL_D1_PATH must be different files.");
 }
-
 fs.mkdirSync(path.dirname(exportPath), { recursive: true });
 
 const exportResult = spawnSync(
@@ -45,25 +27,35 @@ if (exportResult.status !== 0) {
 }
 
 fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-if (fs.existsSync(dbPath)) {
-  fs.rmSync(dbPath);
-}
-
-const db = await openLocalDatabase(dbPath);
+// Stage on the same filesystem so a failed import leaves the previous snapshot intact.
+const stagingDir = fs.mkdtempSync(path.join(path.dirname(dbPath), ".d1-import-"));
+const stagedPath = path.join(stagingDir, "local.sqlite");
 try {
-  db.exec("PRAGMA journal_mode = WAL;");
-} catch {
-  // Non-fatal: some SQLite builds may not support this pragma.
+  const db = new DatabaseSync(stagedPath);
+  try {
+    db.exec(fs.readFileSync(schemaPath, "utf8"));
+    db.exec(fs.readFileSync(exportPath, "utf8"));
+    if (db.isTransaction) throw new Error("Incomplete SQL transaction in D1 export.");
+  } finally {
+    db.close();
+  }
+
+  const hasJournal = () => ["-wal", "-shm", "-journal"].some((suffix) => fs.existsSync(dbPath + suffix));
+  if (hasJournal()) {
+    // Let SQLite recover a journal left by an interrupted development server.
+    if (fs.existsSync(dbPath)) {
+      const previous = new DatabaseSync(dbPath);
+      try {
+        previous.prepare("SELECT count(*) FROM sqlite_schema").get();
+      } finally {
+        previous.close();
+      }
+    }
+    if (hasJournal()) throw new Error("Close local database connections before refreshing D1.");
+  }
+  fs.renameSync(stagedPath, dbPath);
+} finally {
+  fs.rmSync(stagingDir, { recursive: true, force: true });
 }
-
-const schemaSql = fs.readFileSync(schemaPath, "utf8");
-db.exec(schemaSql);
-
-const dataSql = fs.readFileSync(exportPath, "utf8");
-if (dataSql.trim().length > 0) {
-db.exec(dataSql);
-}
-
-db.close();
 
 console.log(`Local D1 snapshot created at ${dbPath}`);

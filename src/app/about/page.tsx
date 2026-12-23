@@ -1,390 +1,302 @@
-import { Metadata } from "next";
-import React from "react";
-import { Card, CardContent } from "@/components/ui/card";
-// Import actual programming language and technology icons
-import {
-  SiHtml5,
-  SiCss,
-  SiJavascript,
-  SiPython,
-  SiAppwrite,
-  SiReact,
-  SiFirebase,
-  SiNextdotjs,
-  SiTailwindcss,
-  SiTypescript,
-  SiGooglecloud,
-  SiCloudflare,
-  SiOpenaigym
-} from "react-icons/si";
+import { ArrowRight, ChevronDown, GraduationCap, MountainSnow } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { pageMetadata } from "@/lib/page-metadata";
+import styles from "./about.module.css";
 
-// Import additional icon sets for technologies that might not be in simple-icons
-import { FaUniversalAccess, FaGraduationCap, FaGlobeAmericas, FaBriefcase, FaUsers, FaLaptopCode, FaLinkedin, FaServer, FaUserShield } from "react-icons/fa";
+export const metadata = pageMetadata(
+  "About me",
+  "I’m Jacob Barkin, a student at Kent Denver School. Read about my years at Kent, what got me into programming and why public transit matters to me.",
+  "/about",
+);
 
-// Import Aceternity UI components
-import { BackgroundGradient } from "@/components/ui/aceternity/background-gradient";
-import { MovingBorder } from "@/components/ui/aceternity/moving-border";
-import { Spotlight } from "@/components/ui/aceternity/spotlight";
-import { TextRevealCard } from "@/components/ui/aceternity/text-reveal-card";
-import { GradientSkillsContainer } from "@/components/ui/aceternity/gradient-skills-container";
-import { PageHero } from "@/components/ui/page-hero";
-import { LazyLoad } from "@/components/ui/lazy-load";
-import { Button } from "@/components/ui/button";
-
-// Import Education Section component
-import { EducationSection } from "@/components/education/education-section";
-
-export const metadata: Metadata = {
-  title: "About Me | Jacob Barkin",
-  description: "Learn more about Jacob Barkin, my background, education, and skills in technology and financial education.",
-  alternates: {
-    canonical: "https://jacobbarkin.com/about",
-  },
-  openGraph: {
-    title: "About Me | Jacob Barkin",
-    description: "Learn more about Jacob Barkin, my background, education, and skills in technology and financial education.",
-    url: "https://jacobbarkin.com/about",
-    siteName: "Jacob Barkin Portfolio",
-    images: [
-      {
-        url: "/images/Updated logo.png",
-        width: 800,
-        height: 600,
-        alt: "Jacob Barkin Logo",
-      },
-    ],
-    locale: "en_US",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "About Me | Jacob Barkin",
-    description: "Learn more about Jacob Barkin, my background, education, and skills in technology and financial education.",
-    images: ["/images/Updated logo.png"],
-    creator: "@jacobbarkin",
-    site: "@jacobbarkin",
-  },
-};
-
-export default function AboutPage() {
-  const skills = [
-    { title: "HTML5", icon: <SiHtml5 className="h-6 w-6" /> },
-    { title: "CSS3", icon: <SiCss className="h-6 w-6" /> },
-    { title: "JavaScript", icon: <SiJavascript className="h-6 w-6" /> },
-    { title: "TypeScript", icon: <SiTypescript className="h-6 w-6" /> },
-    { title: "Python", icon: <SiPython className="h-6 w-6" /> },
-    { title: "React", icon: <SiReact className="h-6 w-6" /> },
-    { title: "Next.js", icon: <SiNextdotjs className="h-6 w-6" /> },
-    { title: "Tailwind CSS", icon: <SiTailwindcss className="h-6 w-6" /> },
-    { title: "Firebase", icon: <SiFirebase className="h-6 w-6" /> },
-    { title: "Google Cloud", icon: <SiGooglecloud className="h-6 w-6" /> },
-    { title: "Appwrite", icon: <SiAppwrite className="h-6 w-6" /> },
-    { title: "Cloudflare Workers", icon: <SiCloudflare className="h-6 w-6" /> },
-    { title: "AI Integration", icon: <SiOpenaigym className="h-6 w-6" /> },
-    { title: "VM Management", icon: <FaServer className="h-6 w-6" /> },
-    { title: "Accessibility", icon: <FaUniversalAccess className="h-6 w-6" /> },
-    { title: "User Data Protection", icon: <FaUserShield className="h-6 w-6" /> }
-  ];
-
+function SchoolYears() {
   return (
-    <>
-      {/* Hero Section */}
-      <PageHero
-        title="About Me"
-        description="I'm Jacob Barkin, a student developer passionate about technology, financial education, and making a positive impact through accessible solutions."
-        backgroundImage="/images/mountains-bg.jpg"
-        tags={["Developer", "Student", "Journalism", "Financial Education", "Accessibility"]}
-      />
-
-      {/* Bio Section */}
-      <section className="py-10 sm:py-12 md:py-16 relative overflow-hidden">
-        <Spotlight className="hidden md:block" />
-        <div className="container relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
-            <div className="relative aspect-square max-w-xs sm:max-w-sm md:max-w-md mx-auto md:mx-0 rounded-2xl overflow-hidden">
-              <BackgroundGradient className="rounded-2xl h-full">
-                <div className="relative h-full w-full rounded-2xl overflow-hidden shadow-xl flex items-center justify-center">
-                  <img
-                    src="/images/optimized/Jacob Boreas.webp"
-                    alt="Jacob Barkin"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-transparent mix-blend-overlay"></div>
-                </div>
-              </BackgroundGradient>
-            </div>
-
-            <div className="px-4 sm:px-6 md:px-0 mt-6 md:mt-0">
-              <TextRevealCard
-                text="My Journey"
-                revealText="About Me"
-                className="border-none shadow-none p-0 bg-transparent mb-4 sm:mb-6"
-              />
-              <div className="space-y-3 sm:space-y-4 text-sm sm:text-base text-muted-foreground">
-                <p>
-                  I&apos;m a sophomore (10th grade) at Kent Denver School with a focus on computer science, technology, and financial education. My passion for technology began at an early age, and I&apos;ve been developing my skills in programming and web development ever since.
-                </p>
-                <p>
-                  Beyond technology, I&apos;m deeply committed to financial education and literacy for youth. As a Youth Advisory Board Member at Young Americans Center For Financial Education, I work to promote financial literacy and help young people develop essential money management skills. I believe that understanding personal finance is a critical life skill that should be accessible to everyone, especially young people who are just beginning to navigate the financial world.
-                </p>
-                <p>
-                  I&apos;m also interested in public transportation systems and their impact on communities. I research and advocate for improved public transit, focusing on accessibility and sustainability.
-                </p>
-                <p>
-                  In journalism, I served as a staff writer for The Sun Devil&apos;s Advocate (the Advocate) in 2025 and now edit the news section for 2026. I love reporting and writing stories that keep the school community informed.
-                </p>
-                <p>
-                  Through my projects and initiatives, I aim to combine these interests to create meaningful solutions that help people learn, grow, and navigate both the technological and financial aspects of the modern world more effectively.
-                </p>
-              </div>
-            </div>
+    <section className={styles.school} aria-labelledby="kent-denver">
+      <div className={`wrap ${styles.years}`}>
+        <div className={styles.campus}>
+          <div>
+            <p className={`eyebrow ${styles.classYear}`}>
+              <GraduationCap size={21} aria-hidden /> Class of 2028
+            </p>
+            <h2 id="kent-denver">At Kent Denver</h2>
+          </div>
+          <div className={styles.prose}>
+            <p>
+              I’m captain of the boys’ varsity cross-country team. I also compete
+              in NSDA 5A debate. In Lincoln-Douglas I argue on my own, and
+              in Public Forum I work with a partner.
+            </p>
+            <p>
+              I had my bar mitzvah in Israel in 2023. One of the ways I stay
+              connected to my Jewish community at school is by co-leading
+              Kent Denver’s Jewish Affinity Group.
+            </p>
           </div>
         </div>
-      </section>
 
-      {/* Education Section - Lazy loaded */}
-      <LazyLoad className="bg-muted/50 relative overflow-hidden">
-        <section className="py-10 sm:py-12 md:py-16">
-          <div className="container relative z-10 px-4 sm:px-6">
-            <div className="flex flex-col items-center mb-8 sm:mb-10">
-              <TextRevealCard
-                text="Education"
-                revealText="My Learning Path"
-                className="border-none shadow-none p-0 bg-transparent mx-auto text-center"
-              />
-              <div className="h-1 w-16 sm:w-20 bg-gradient-to-r from-blue-500 to-green-500 rounded-full mx-auto mt-3 sm:mt-4 mb-4"></div>
-
-              <div className="flex items-center justify-center bg-muted/30 backdrop-blur-sm rounded-full px-4 py-2 border border-border/50">
-                <FaGraduationCap className="h-4 w-4 sm:h-5 sm:w-5 mr-2 text-primary" />
-                <span className="text-sm sm:text-base font-medium">Kent Denver School</span>
-                <span className="mx-2 text-muted-foreground">•</span>
-                <span className="text-xs sm:text-sm text-muted-foreground">High School</span>
-                <span className="mx-2 text-muted-foreground">•</span>
-                <span className="text-xs sm:text-sm text-muted-foreground">2024-2028</span>
-                <a
-                  href="https://kentdenver.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ml-2 text-primary hover:text-primary/80 transition-colors"
-                  aria-label="Visit Kent Denver School website"
-                >
-                  <FaGlobeAmericas className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                </a>
-              </div>
-            </div>
-
-            {/* Education Section component */}
-            <div className="max-w-3xl mx-auto">
-              <EducationSection />
-            </div>
-          </div>
-        </section>
-      </LazyLoad>
-
-      {/* Work Experience Section - Lazy loaded */}
-      <LazyLoad className="relative overflow-hidden">
-        <section className="py-10 sm:py-12 md:py-16">
-          <div className="container relative z-10 px-4 sm:px-6">
-            <TextRevealCard
-              text="Work Experience"
-              revealText="Professional Journey"
-              className="border-none shadow-none p-0 bg-transparent mb-8 sm:mb-10 md:mb-12 mx-auto text-center"
-            />
-
-            <div className="max-w-3xl mx-auto space-y-8">
-              {/* IT Student Employee */}
-              <div className="relative pl-6 sm:pl-8 pb-8 sm:pb-12 border-l-2 border-primary/30">
-                <MovingBorder className="p-0.5" containerClassName="absolute top-0 left-0 -translate-x-1/2 rounded-full" duration={5000}>
-                  <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-background flex items-center justify-center">
-                    <FaBriefcase className="h-3 w-3 sm:h-4 sm:w-4 text-primary" />
-                  </div>
-                </MovingBorder>
-
-                <BackgroundGradient className="rounded-xl">
-                  <Card className="border-0 bg-background/80 backdrop-blur-sm p-4 sm:p-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 sm:mb-4">
-                      <h3 className="text-lg sm:text-xl font-semibold">Kent Denver School</h3>
-                      <span className="text-sm text-muted-foreground mt-1 sm:mt-0">2025 - Present</span>
-                    </div>
-
-                    <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
-                      <MovingBorder className="p-0.5" containerClassName="rounded-md" duration={5000}>
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-background rounded-md p-1 flex items-center justify-center">
-                          <FaLaptopCode className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
-                        </div>
-                      </MovingBorder>
-                      <div>
-                        <p className="font-medium text-sm sm:text-base">Information Technology Student Employee</p>
-                        <p className="text-xs sm:text-sm text-muted-foreground">Software Development & IT Support</p>
-                      </div>
-                    </div>
-
-                    <p className="text-sm sm:text-base text-muted-foreground mb-3 sm:mb-4">
-                      I am working on many projects for Kent Denver to improve student experience and make it easy for people to do their work. This includes:
-                    </p>
-
-                    <ul className="text-sm sm:text-base text-muted-foreground mb-3 sm:mb-4 space-y-2 ml-4">
-                      <li className="flex gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span>A robust emergency management app that allows administrators to activate all of the proper emergency protocols in one, easy to use, comprehensive solution. This includes activating our PA system to announce the situation, setting digital signage to display important messages, controlling our Access Control system to properly lock or open doors, and contacting parents and the wider community about what is happening</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span>An inventory management solution for our school&apos;s maker space built on Snipe-IT</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span>A chatbot for students and faculty which allows them to interact with our LMS, Canvas, and making it easier to learn about what they need to do</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span>A beta version of a comment writer that allows teachers to write personalized comments for students using AI instead of using copy-pasted templates</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span>An intuitive app for grounds, custodial, and maintenance employees to view, update and check tickets in our school&apos;s Freshdesk ticketing solution</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span>An in-progress integration with Canvas for the Secure Exam Browser to be able to directly integrate Canvas quizzes into SEB for easier student and instructor workflows</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <span>A Gmail add-on that enhances and improves the functionality of our school&apos;s soft phone system by allowing users to set Do Not Disturb schedules, view directories with all extensions, and click-to-call functionality for easier dialing</span>
-                      </li>
-                    </ul>
-
-                    <p className="text-sm sm:text-base text-muted-foreground mb-3 sm:mb-4">
-                      In addition to this, I have also done tech support for students and employees, and have helped set up new devices for them.
-                    </p>
-
-                    <p className="text-sm sm:text-base text-muted-foreground">
-                      Through this job, I have learned so much about the complexities and inner-workings of an IT department, and I have learned how to use so many different technologies. I have gotten more adept at troubleshooting and solving problems, and finding solutions to make the user experience better.
-                    </p>
-                  </Card>
-                </BackgroundGradient>
-              </div>
-
-              {/* Youth Advisory Board */}
-              <div className="relative pl-6 sm:pl-8 pb-8 sm:pb-12 border-l-2 border-primary/30 last:border-0">
-                <MovingBorder className="p-0.5" containerClassName="absolute top-0 left-0 -translate-x-1/2 rounded-full" duration={5000}>
-                  <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-background flex items-center justify-center">
-                    <FaBriefcase className="h-3 w-3 sm:h-4 sm:w-4 text-primary" />
-                  </div>
-                </MovingBorder>
-
-                <BackgroundGradient className="rounded-xl">
-                  <Card className="border-0 bg-background/80 backdrop-blur-sm p-4 sm:p-6 relative z-10">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 sm:mb-4">
-                      <h3 className="text-lg sm:text-xl font-semibold">Young Americans Center For Financial Education</h3>
-                      <span className="text-sm text-muted-foreground mt-1 sm:mt-0">2024 - Present</span>
-                    </div>
-
-                    <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
-                      <MovingBorder className="p-0.5" containerClassName="rounded-md" duration={5000}>
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-background rounded-md p-1 flex items-center justify-center">
-                          <FaUsers className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
-                        </div>
-                      </MovingBorder>
-                      <div>
-                        <p className="font-medium text-sm sm:text-base">Youth Advisory Board Member</p>
-                        <p className="text-xs sm:text-sm text-muted-foreground">Financial Education & Leadership</p>
-                      </div>
-                    </div>
-
-                    <p className="text-sm sm:text-base text-muted-foreground mb-3 sm:mb-4">
-                      As a member of the Youth Advisory Board, I provide insights and perspectives on banking products, services, and programs designed for young people. I collaborate with a diverse group of students from across Colorado to advise Young Americans Bank and the nonprofit programs of Young Americans Center for Financial Education. This role has allowed me to develop skills in leadership, business etiquette, and financial literacy while serving as an ambassador for the organization at special events and functions.
-                    </p>
-
-                    <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 relative z-20">
-                      <a
-                        href="https://yacenter.org"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center text-primary hover:underline text-sm sm:text-base cursor-pointer"
-                      >
-                        <FaGlobeAmericas className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-                        Visit Organization Website
-                      </a>
-
-                      <a
-                        href="https://yacenter.org/about-us/youth-board/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center text-primary hover:underline text-sm sm:text-base cursor-pointer"
-                      >
-                        <FaUsers className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-                        Learn About the Youth Board
-                      </a>
-                    </div>
-                  </Card>
-                </BackgroundGradient>
-              </div>
-            </div>
-
-            <div className="flex justify-center mt-8 sm:mt-10">
-              <Button asChild variant="outline" className="gap-2">
-                <a
-                  href="https://www.linkedin.com/in/jacobbarkin/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <FaLinkedin className="h-4 w-4" />
-                  View more job experience on LinkedIn
-                </a>
-              </Button>
-            </div>
-          </div>
-        </section>
-      </LazyLoad>
-
-      {/* Skills Section - Lazy loaded */}
-      <LazyLoad className="relative overflow-hidden">
-        <section className="py-10 sm:py-12 md:py-16">
-          <Spotlight className="hidden md:block" />
-
-          <div className="container relative z-10 px-4 sm:px-6">
-            <TextRevealCard
-              text="My Skills"
-              revealText="Technologies & Expertise"
-              className="border-none shadow-none p-0 bg-transparent mb-3 sm:mb-4 mx-auto text-center"
-            />
-            <p className="text-center text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto mb-8 sm:mb-10 md:mb-12">
-              I&apos;ve developed a diverse set of skills across various technologies and disciplines.
+        <ol className={styles.timeline} role="list" aria-label="My years at Kent Denver">
+          <li>
+            <h3><span>2024–25</span> Freshman year</h3>
+            <p>
+              I started high school running cross-country, competing in
+              Lincoln-Douglas debate and writing for <em>The Sun Devils’ Advocate</em>.
+              As a staff writer for News and Features,
+              I <Link href="/writing/mr-ates">interviewed our new arts director,
+              Mr. Ates</Link>. He described acting, directing and writing as
+              different ways of teaching. His answer made me think about
+              what I enjoy about both reporting and programming. In either
+              case, I get to figure out something complicated and make it
+              easier for someone else to understand.
             </p>
-
-            <GradientSkillsContainer columns={4} rows={4}>
-              {skills.map((skill) => (
-                <SkillCard key={skill.title} icon={skill.icon} title={skill.title} />
-              ))}
-            </GradientSkillsContainer>
-          </div>
-        </section>
-      </LazyLoad>
-    </>
+            <details>
+              <summary>Freshman classes <ChevronDown size={18} aria-hidden /></summary>
+              <ul>
+                <li>Global History of the Modern World, including my <Link href="/writing/airline-deregulation">paper on airline deregulation</Link></li>
+                <li>AP Computer Science Principles</li>
+                <li>Algebra II Honors</li>
+                <li>Molecular and Evolutionary Biology</li>
+                <li>English 9</li>
+                <li>Spanish III Honors</li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <h3><span>2025–26</span> Sophomore year</h3>
+            <p>
+              I became the News Section Editor. One of the stories I reported
+              that year was about <Link href="/writing/ai-and-kds">how Kent teachers
+              were using AI</Link>. As a debater, I was especially interested in
+              whether I could get useful feedback on an argument when a coach
+              wasn’t available.
+            </p>
+            <p>
+              In 2025 I also started working in Kent’s IT department. I helped
+              students and teachers set up devices and troubleshoot problems.
+              I also worked on <Link href="/projects/safe-online-exam">Safe Online Exam</Link>,
+              which helps teachers give quizzes in Canvas.
+            </p>
+            <details>
+              <summary>Sophomore classes <ChevronDown size={18} aria-hidden /></summary>
+              <ul>
+                <li>United States Foreign Policy, Debate Honors, including my <Link href="/writing/postwar-gaza">paper on postwar Gaza</Link></li>
+                <li>English 10, The Power of Journalism</li>
+                <li>AP Computer Science A</li>
+                <li>Precalculus Honors and Calculus A</li>
+                <li>Chemistry Honors</li>
+                <li>Spanish IV</li>
+                <li>Photography I</li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <h3><span>2026–27</span> Junior year</h3>
+            <p>
+              As Managing Editor-in-Chief of <Link href="/writing"><em>The Advocate</em></Link>, I get to
+              work with writers across the paper. When I’m editing a draft,
+              I try to think about what I can ask the reporter that will
+              help them decide where to take the story. I want the piece to
+              sound like them when we’re done.
+            </p>
+            <p>
+              I also represent Senate District 31 on the <Link href="/advocacy#coyac">Colorado
+              Youth Advisory Council</Link>. On the Education Committee, I’m returning to a subject
+              I covered for the paper. How can schools teach students
+              to use AI while making sure we still learn to evaluate an argument
+              for ourselves?
+            </p>
+            <details>
+              <summary>Junior classes <ChevronDown size={18} aria-hidden /></summary>
+              <ul>
+                <li>AP Calculus BC</li>
+                <li>English 11</li>
+                <li>AP United States History</li>
+                <li>Physics Honors</li>
+                <li>Spanish V Honors</li>
+              </ul>
+            </details>
+          </li>
+        </ol>
+      </div>
+    </section>
   );
 }
 
-function SkillCard({
-  icon,
-  title,
-}: Readonly<{
-  icon: React.ReactNode,
-  title: string,
-}>) {
+function TransitPhotos() {
   return (
-    <Card className="h-full border border-border/60 bg-background/70 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-primary/40">
-      <CardContent className="p-5 sm:p-6 flex flex-col items-center text-center gap-3 sm:gap-4">
-        <div className="flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-primary/15 via-primary/10 to-secondary/15 text-primary ring-1 ring-primary/20">
-          <div className="flex items-center justify-center h-6 w-6 sm:h-7 sm:w-7">
-            {icon}
+    <div className={styles.trains}>
+      <figure>
+        <Image
+          src="/photos/seat.webp"
+          alt="A younger me in a striped winter hat and sunglasses, sitting by the train window."
+          width={960}
+          height={1280}
+          unoptimized
+        />
+        <figcaption>
+          A window seat
+          <time dateTime="2015-12">December 2015</time>
+        </figcaption>
+      </figure>
+      <figure>
+        <Image
+          src="/photos/workshop.webp"
+          alt="Visiting the light rail workshop in a safety vest, with rail cars behind me."
+          width={960}
+          height={1707}
+          unoptimized
+        />
+        <figcaption>
+          RTD’s workshop
+          <time dateTime="2026-07">July 2026</time>
+        </figcaption>
+      </figure>
+    </div>
+  );
+}
+
+export default function AboutPage() {
+  return (
+    <article className={styles.about}>
+      <header className={`wrap ${styles.intro}`}>
+        <div>
+          <h1 className="display">About me</h1>
+          <p className="lead">
+            I’m Jacob Barkin, a student at Kent Denver School in Colorado.
+            I edit our school newspaper, run cross-country and build software.
+          </p>
+        </div>
+        <Image
+          className={styles.portrait}
+          src="/photos/display/jacob.webp"
+          alt="Jacob Barkin in the mountains at Boreas Pass."
+          width={960}
+          height={1707}
+          loading="eager"
+          fetchPriority="high"
+          unoptimized
+        />
+        <div className={styles.prose}>
+          <p>
+            One thing I love about building software at my own school is that I know
+            the people who use it. I built <Link href="/projects/kent-denver-alerts">Kent
+            Denver Alerts</Link> so the school can reach students, staff and families
+            quickly, whether it’s announcing a late start on a snowy morning or
+            sharing instructions during an emergency. My family gets those messages, too.
+          </p>
+          <p>
+            Young Americans gave me another chance to help shape a service
+            I’ve used myself. I was five when I started banking there.
+            In 2024, I joined the{" "}
+            <Link href="/advocacy#financial-education">Youth Advisory Board</Link> at Young Americans
+            Center for Financial Education, where I advise the people who
+            run the programs I grew up with. I also work as a student teller
+            at MidFirst Bank.
+          </p>
+        </div>
+      </header>
+
+      <SchoolYears />
+
+      <section className={`wrap ${styles.story}`} aria-labelledby="story">
+        <div className={styles.prose}>
+          <h2 id="story">My story</h2>
+          <p>
+            I was born with <a href="https://www.nhs.uk/conditions/albinism/">albinism</a>,
+            a genetic condition that affects how much melanin my body makes.
+            Melanin gives my skin, hair and eyes their color and helps my eyes
+            develop. For me, having less of this pigment means I have reduced
+            visual acuity. I have trouble seeing fine details at a distance, and
+            I need a hat and sunglasses outdoors because I’m sensitive to light.
+          </p>
+          <p>
+            In first grade, I couldn’t always see what my teacher was writing
+            on the board. With an iPad on my desk, I could zoom in and read it
+            for myself. That left me free to think about the question my teacher
+            was asking instead of trying to make out the words.
+          </p>
+          <p>
+            At first, I learned my way around the iPad because I depended on it.
+            Then I started wondering how it worked. I took coding classes after
+            school and tinkered with old electronics at home. Now that I build
+            software for other people, I think a lot about what that iPad gave
+            me in first grade. I could keep up with the class on my own.
+          </p>
+          <p>
+            I wanted parents to have that same independence when they signed
+            up for <Link href="/projects/kenzis">Toy Shop at Kenzi’s Causes</Link>,
+            even if they’d rarely filled out a form online. What if someone had
+            to put down their phone to go find a document? I designed the site
+            so they could see what they’d already done and pick up where they
+            left off, in English or Spanish, on a phone or a computer.
+          </p>
+        </div>
+        <div className={styles.prose}>
+          <TransitPhotos />
+          <h3 id="transit">Getting around Denver</h3>
+          <p>
+            I’ve been riding trains in Denver since I was little. In 2026, I got
+            to visit the workshop where RTD keeps its light rail cars running.
+          </p>
+          <p>
+            I’m still not sure whether I’ll be able to drive, so I rely on public
+            transit. When I look at a route, I want to know two things. Can I get
+            there on time? Will there still be a bus when I’m ready to go home?
+          </p>
+        </div>
+      </section>
+
+      <section className={styles.outside} aria-labelledby="outside">
+        <div className={`wrap ${styles.mountains}`}>
+          <div>
+            <h2 id="outside"><MountainSnow size={34} aria-hidden /> Outside</h2>
+            <p>
+              I’ve been skiing at Breckenridge since I was four. In the summer
+              I trade my skis for a bike or a pair of hiking boots. Fall is
+              cross-country season at Kent.
+            </p>
+          </div>
+          <div>
+            <p>
+              I’ve run two very different races at Washington Park. At the Wash
+              Park Invite I’m in a Kent Denver singlet, racing with my teammates.
+              On Thanksgiving morning I’m back for the Turkey Trot.
+            </p>
+          </div>
+          <div className={styles.gallery}>
+            <figure>
+              <Image src="/photos/display/skiing.webp" width={1360} height={1813} unoptimized
+                alt="On skis above a snowy valley, with a camera mounted on my helmet." />
+              <figcaption>On the slopes</figcaption>
+            </figure>
+            <figure>
+              <Image src="/photos/display/biking.webp" width={1360} height={1570} unoptimized
+                alt="Wearing my helmet and backpack, standing beside my bike." />
+              <figcaption>Ready to ride</figcaption>
+            </figure>
+            <figure>
+              <Image src="/photos/display/wash-park.webp" width={1080} height={1440} unoptimized
+                alt="Running in my Kent Denver cross-country uniform at Washington Park." />
+              <figcaption>Wash Park Invite</figcaption>
+            </figure>
+            <figure>
+              <Image src="/photos/display/turkey-trot.webp" width={1080} height={1440} unoptimized
+                alt="Giving a thumbs up in my hat and sunglasses at the Turkey Trot." />
+              <figcaption>Turkey Trot</figcaption>
+            </figure>
+          </div>
+          <div className={styles.capstone}>
+            <p>
+              My love of skiing and my interest in transit came together in
+              2024, when I set out to answer a question for my capstone project.
+              What would it take to get from Denver to the slopes on a single transit ticket?
+            </p>
+            <Link href="/public-transportation" className="text-link">
+              My research on public transit <ArrowRight size={18} aria-hidden />
+            </Link>
           </div>
         </div>
-        <h3 className="text-sm sm:text-base font-semibold text-foreground">
-          {title}
-        </h3>
-        <div className="w-10 h-1 bg-primary/30 rounded-full"></div>
-      </CardContent>
-    </Card>
+      </section>
+    </article>
   );
 }

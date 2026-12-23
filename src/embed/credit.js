@@ -1014,6 +1014,10 @@
 
       const htmlClassList = html && html.classList;
       const bodyClassList = body && body.classList;
+      if ((htmlClassList && htmlClassList.contains && htmlClassList.contains('light')) ||
+          (html && html.getAttribute && html.getAttribute('data-theme') === 'light')) {
+        return 'light';
+      }
       if ((htmlClassList && htmlClassList.contains && htmlClassList.contains('dark')) ||
           (bodyClassList && bodyClassList.contains && bodyClassList.contains('dark')) ||
           (html && html.getAttribute && html.getAttribute('data-theme') === 'dark') ||
@@ -1104,18 +1108,18 @@
 
       const colors = {
         light: {
-          text: '#6b7280',
+          text: '#475569',
           textHover: '#374151',
-          primary: '#3b82f6',
+          primary: '#0066a3',
           primaryLight: '#60a5fa',
-          secondary: '#10b981',
+          secondary: '#00745f',
           accent: '#06b6d4',
           border: 'rgba(229, 231, 235, 0.6)',
           bg: 'rgba(255, 255, 255, 0.7)',
           chipBg: 'rgba(255, 255, 255, 0.65)'
         },
         dark: {
-          text: '#9ca3af',
+          text: '#cbd5e1',
           textHover: '#e5e7eb',
           primary: '#60a5fa',
           primaryLight: '#93c5fd',
@@ -1155,7 +1159,7 @@
         .jb-credit-wrapper {
           display: flex;
           justify-content: ${align};
-          padding: 0.5rem 0.5rem 1.5rem 0.5rem;
+          padding: 0.5rem min(0.5rem, 3%) 1.5rem;
         }
 
         /* The chip element */
@@ -1163,6 +1167,9 @@
           position: relative;
           display: inline-flex;
           align-items: center;
+          flex-wrap: wrap;
+          justify-content: center;
+          min-height: 24px;
           gap: ${s.gap};
           padding: ${s.padding};
           border-radius: 9999px;
@@ -1283,7 +1290,9 @@
           z-index: 2;
           font-size: ${s.font};
           color: ${c.text};
-          white-space: nowrap;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          text-align: center;
           font-weight: 500;
           transition: color 0.25s ease;
           letter-spacing: -0.01em;
@@ -1475,6 +1484,12 @@
       }
 
       styles += `
+        @media (forced-colors: active) {
+          .credit-name, .credit-name:hover {
+            background: none;
+            -webkit-text-fill-color: LinkText;
+          }
+        }
         @media (prefers-reduced-motion: reduce) {
           *, *::before, *::after {
             animation-duration: 0.01ms !important;
@@ -1526,12 +1541,12 @@
 
       const html = `
         <style>${this.getStyles(theme, position, align, variant, size, bottomOffset)}</style>
-        <div class="jb-credit-wrapper" role="contentinfo" aria-label="Site designed by Jacob Barkin">
-          <a href="${SITE_URL}" target="_blank" rel="noopener noreferrer" class="jb-credit-chip" title="Visit Jacob Barkin's website">
+        <div class="jb-credit-wrapper">
+          <a href="${SITE_URL}" target="_blank" rel="noopener noreferrer" class="jb-credit-chip" aria-label="Designed by Jacob Barkin (opens in a new tab)">
             ${showEffects ? '<div class="glow-bg"></div>' : ''}
             ${showEffects ? '<div class="animated-border"></div>' : ''}
             ${showEffects ? '<div class="pulse-ring"></div>' : ''}
-            <img class="logo-icon" src="${SITE_URL}/embed/jb-logo.png" alt="JSB" loading="lazy" decoding="async" />
+            <img class="logo-icon" src="${SITE_URL}/embed/jb-logo.png" alt="" loading="lazy" decoding="async" />
             ${showText ? `<span class="credit-text">
               Designed by <span class="credit-name">Jacob Barkin</span>
             </span>` : ''}
@@ -1556,6 +1571,9 @@
     onReady(() => {
       const credit = document.createElement('jb-credit');
       credit.setAttribute('data-auto', '');
+      // Automatic credits sit outside the host site's existing landmarks.
+      credit.setAttribute('role', 'region');
+      credit.setAttribute('aria-label', 'Site credit');
 
       // Copy attributes from script tag
       const attrs = ['data-theme', 'data-position', 'data-align', 'data-variant', 'data-size', 'data-bottom-offset', 'data-effects', 'data-no-track', 'data-no-rules', 'data-site', 'data-page-group', 'data-experiment', 'data-debug'];

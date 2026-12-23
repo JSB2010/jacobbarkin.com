@@ -4,7 +4,10 @@ import { spawnSync } from "node:child_process";
 
 const cwd = process.cwd();
 const dbName = process.env.D1_DATABASE_NAME || "jacobbarkin-db";
-const useRemote = !process.argv.includes("--local");
+const useRemote = process.argv.includes("--remote");
+if (useRemote === process.argv.includes("--local")) {
+  throw new Error("Choose exactly one migration target, --local or --remote.");
+}
 const targetFlag = useRemote ? "--remote" : "--local";
 const schemaPath = path.join(cwd, "src", "lib", "db", "schema.sql");
 

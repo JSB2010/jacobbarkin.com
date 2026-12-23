@@ -1,31 +1,21 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Home, ArrowLeft } from "lucide-react";
+import { ArrowRight, House, MapPinOff } from "lucide-react";
+
+import styles from "./not-found.module.css";
+
+export const metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[70vh] text-center px-4">
-      <div className="space-y-6 max-w-md">
-        <h1 className="text-6xl font-bold text-primary">404</h1>
-        <h2 className="text-3xl font-semibold">Page Not Found</h2>
-        <p className="text-muted-foreground">
-          The page you&apos;re looking for doesn&apos;t exist or has been moved.
-        </p>
-
-        <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
-          <Button asChild>
-            <Link href="/">
-              <Home className="mr-2 h-4 w-4" />
-              Back to Home
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="javascript:history.back()">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Go Back
-            </Link>
-          </Button>
-        </div>
+    <div className={`wrap ${styles.page}`}>
+      <p className="eyebrow flex items-center gap-2.5"><MapPinOff size={21} aria-hidden /> Error 404</p>
+      <h1 className="display">Page not found</h1>
+      <p className="lead">The page you’re looking for has moved or doesn’t exist.</p>
+      <div className={styles.actions}>
+        <Link className="cta" href="/"><House size={20} aria-hidden /> Back to home</Link>
+        <Link className="text-link" href="/contact">
+          Report a broken link <ArrowRight size={20} aria-hidden />
+        </Link>
       </div>
     </div>
   );

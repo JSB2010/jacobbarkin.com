@@ -1,43 +1,20 @@
-# Security Guide
+# Access and data handling
 
-This document outlines the security measures implemented in the Jacob Barkin Portfolio.
+## Who can sign in
 
-## Authentication & Authorization
+**Every signed-in Clerk account has administrator access.** [The authorization helper](../src/lib/admin/auth.ts) checks for a user ID. Keep the Clerk instance restricted to trusted administrators, disable public enrollment and review existing accounts and invitations before granting access to live data. Adding visitor accounts would require a separate authorization check.
 
-### Clerk Authentication
-We use **Clerk** for Identity and Access Management (IAM), specifically to protect the Admin Dashboard.
--   **Middleware**: `src/middleware.ts` uses `clerkMiddleware()` to intercept requests to `/admin*`.
--   **Edge Compatible**: Clerk's Edge Middleware runs natively on Cloudflare Workers, ensuring low latency.
--   **Policies**: Public routes are explicitly defined; everything else (admin) requires a session.
+[Middleware](../src/middleware.ts) protects the dashboard and management APIs. The public credit script needs access to rule evaluation, event and heartbeat ingestion, and individual content lookups. Keep public exceptions narrow. Test any new management API while signed out and with an authorized development account.
 
-## Data Protection
+Run `bun run test:admin-auth` to check the application wiring and `bun run test:worker` after building to exercise anonymous access. Verify enrollment settings and the signed-in flow separately in Clerk.
 
-### Database (D1)
--   **Binding**: The D1 database is accessed via a binding (`env.DB`) that is only available within the secure Worker context. it is NOT exposed to the client.
--   **Prepared Statements**: All SQL queries use parameter binding (`?`) to prevent SQL Injection attacks.
+## Keep private data out of builds
 
-### Environment Variables
--   **Client-Side**: Only variables prefixed with `NEXT_PUBLIC_` are exposed to the browser (e.g., Clerk Publishable Key).
--   **Server-Side**: Sensitive keys (Resend API Key, Clerk Secret) are stored in Cloudflare Secrets and accessed via `process.env` or the context binding.
+- Use local test credentials in ignored files. Put deployed credentials in Worker secrets. Only use `NEXT_PUBLIC_*` for values safe to distribute to every visitor.
+- Keep database exports, live submissions, email addresses, cookies, tokens and raw request logs out of screenshots, issue reports and test fixtures.
+- Validate API input on the server. Use bound parameters for database values. Return only the fields needed by the caller.
+- Confirm a preview’s actual bindings before submitting any data. Use the [isolated local Worker](../DEVELOPMENT.md#validate-a-production-build) for routine tests.
 
-## API Security
+## If exposure is suspected
 
-### Rate Limiting
--   **Cloudflare WAF**: The application sits behind Cloudflare, providing automatic DDoS protection.
--   **Application Logic**: The contact form logs IP addresses (`contact_submissions.ip_address`), allowing for future rate-limiting logic at the application layer if abuse is detected.
-
-### Validation
--   **Zod**: We use Zod schemas for both Client-side and Server-side validation of all inputs (Contact Form, Embed Analytics). This strictly enforces data shapes and prevents malformed data from reaching the DB.
-
-## Content Security Policy (CSP)
-
-Next.js automatically handles many security headers. We enhance this by:
--   **Strict Strict-Transport-Security (HSTS)**: Enforced by Cloudflare.
--   **X-Content-Type-Options**: `nosniff`.
-
-## Incident Response
-
-If a security vulnerability is discovered:
-1.  **Isolate**: If the issue is with the Worker, rollback to a previous deployment via `wrangler rollback`.
-2.  **Rotate**: Rotate compromised keys (Clerk, Resend, Cloudflare API Token) immediately.
-3.  **Patch**: Push a fix through the CI/CD pipeline.
+Restrict the affected access, revoke compromised sessions and rotate affected credentials. Record the deployment version, time window and affected routes privately. Follow [Deployment](./DEPLOYMENT.md) for rollback and verification. Review stored data and affected accounts separately because a code rollback leaves data changes in place.

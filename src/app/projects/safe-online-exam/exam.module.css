@@ -1,0 +1,220 @@
+.exam {
+  container: exam-page / inline-size;
+  --story-paper: var(--background);
+  --space: clamp(2.6rem, 5vw, 4.5rem);
+  --gap: clamp(1.7rem, 3.8vw, 3.5rem);
+}
+
+.exam h2 {
+  font-size: clamp(1.75rem, 2.85vw, 2.55rem);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+}
+
+.intro, .screens, .explanation, .flow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.intro { padding-bottom: calc(var(--space) * .68); }
+.intro h1 { font-size: clamp(2.65rem, 4.3vw, 4rem); }
+.links { display: flex; flex-wrap: wrap; gap: .3rem 1.7rem; margin-top: 1rem; font-size: 1.04rem; }
+.links a:last-child { color: var(--green); }
+
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  padding-block: .6rem;
+  border-block: 1px solid var(--line);
+}
+
+.sections a {
+  display: inline-flex;
+  align-items: center;
+  gap: .58rem;
+  min-height: 44px;
+  font-size: 1.05rem;
+  font-weight: 580;
+  color: var(--blue);
+}
+
+.sections a::before {
+  content: "";
+  width: .68rem;
+  aspect-ratio: 1;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.sections a:last-child { color: var(--green); }
+.sections a:hover { text-decoration: underline; }
+.chapter { padding-block: var(--space); }
+.chapter + .chapter { border-top: 1px solid var(--line); }
+.chapter h2 { margin-top: .5rem; }
+.chapter h3, .toolPath figcaption, .reading h3 {
+  font-size: clamp(1.32rem, 2.1vw, 1.68rem);
+  font-weight: 680;
+  letter-spacing: -.035em;
+  line-height: 1.22;
+}
+
+.description, .explanation, .flow div > p, .reading p {
+  margin-top: .9em;
+  color: var(--muted-ink);
+  text-wrap: pretty;
+}
+
+.description { max-width: 77ch; }
+.screens { margin-top: 2.2rem; gap: clamp(1.75rem, 2.6vw, 2.5rem); }
+.screens + .flow { padding-top: var(--gap); border-top: 1px solid var(--line); }
+.flow {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5.7fr);
+  margin-top: var(--gap);
+  align-items: center;
+}
+.reading { max-width: 68ch; margin: var(--gap) auto 0; }
+.reading a { margin-top: 1.2rem; font-size: 1.05rem; }
+.toolPath { margin-top: calc(var(--gap) + .75rem); }
+.toolPath ol {
+  margin-top: 1.8rem;
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: 1.06rem;
+}
+.toolPath li { position: relative; }
+.toolPath svg { height: 2rem; width: 2rem; margin-bottom: .95rem; color: var(--blue); }
+.toolPath li:last-child svg { color: var(--green); }
+.toolPath li + li::before {
+  content: "";
+  position: absolute;
+  height: 3px;
+  top: 1rem;
+  right: calc(100% + .8rem);
+  width: calc(100% + var(--gap) - 3.6rem);
+  background: var(--blue);
+}
+.toolPath li:last-child::before { background: var(--green); }
+.toolPath strong { font-size: 1.15rem; }
+.toolPath p { margin-top: .42rem; color: var(--muted-ink); text-wrap: pretty; }
+.system { background: var(--wash); padding-block: var(--space); }
+
+.diagram {
+  --rail-gap: clamp(1.5rem, 3.5vw, 4.5rem);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: "canvas app browser" ". storage .";
+  gap: 3.5rem var(--rail-gap);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: clamp(1rem, 1.28vw, 1.125rem);
+  line-height: 1.5;
+  margin-block: 2.75rem;
+  padding-block: 2.75rem;
+  border-block: 1px solid var(--line);
+}
+
+.diagram > div { position: relative; }
+.canvas { grid-area: canvas; }
+.app { grid-area: app; }
+.browser { grid-area: browser; }
+.database { grid-area: storage; }
+.diagram svg { width: 2rem; height: 2rem; margin: auto; color: var(--blue); }
+.database svg, .browser svg { color: var(--green); }
+.diagram h3 { font-size: 1.25rem; margin-block: .9rem .5rem; }
+.diagram p { color: var(--muted-ink); text-wrap: pretty; }
+.app::before, .browser::before, .database::before {
+  content: "";
+  position: absolute;
+  height: 3px;
+  inset-block-start: 1rem;
+  inset-inline-end: calc(50% + 1.9rem);
+  width: calc(100% + var(--rail-gap) - 3.8rem);
+  background: var(--blue);
+}
+
+.browser::before { background: var(--green); }
+.database::before {
+  width: 3px;
+  height: 2.1rem;
+  inset-inline-end: calc(50% - 1.5px);
+  inset-block-start: -2.85rem;
+  background: var(--green);
+}
+
+@container exam-page (max-width: 58rem) {
+  .intro, .screens, .explanation, .flow { grid-template-columns: minmax(0, 1fr); }
+  .intro { gap: 1.25rem; }
+  .intro p, .flow p { max-width: 72ch; }
+  .links { margin-top: .5rem; }
+  .explanation { gap: 1em; }
+  .flow { gap: 1.25rem; }
+  .flow figure + div { margin-top: 1rem; }
+}
+
+@container exam-page (max-width: 45rem) {
+  .diagram {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "canvas" "app" "storage" "browser";
+    gap: 1.8rem;
+    text-align: left;
+    margin-block: 1.8rem;
+    padding-block: 2rem;
+  }
+  .diagram > div { padding-left: 3rem; }
+  .diagram svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+  .diagram h3 { margin: .15rem 0 .45rem; }
+  .database { margin-left: 3rem; }
+  .app::before, .browser::before { display: none; }
+  .database::before {
+    left: -2.25rem;
+    top: .8rem;
+    height: 3px;
+    width: 1.65rem;
+  }
+  .canvas::after, .app::after, .database::after {
+    content: "";
+    position: absolute;
+    width: 3px;
+    left: .75rem;
+    top: 2.25rem;
+    bottom: -1.2rem;
+    background: var(--blue);
+  }
+  .app::after, .database::after { background: var(--green); }
+  .app::after { bottom: -1.8rem; }
+  .database::after { left: -2.25rem; top: 0; }
+  .sections { gap: 0 1.1rem; }
+  .sections a { font-size: 1rem; }
+  .toolPath ol { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  .toolPath li { padding-left: 3rem; }
+  .toolPath svg { position: absolute; top: 0; left: 0; width: 1.7rem; height: 1.7rem; }
+  .toolPath li + li::before { display: none; }
+  .toolPath li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 2rem;
+    bottom: -.94rem;
+    width: 3px;
+    left: .75rem;
+    background: var(--blue);
+  }
+  .toolPath li:nth-child(2)::after { background: var(--green); }
+}
+
+@container exam-page (width < 19rem) {
+  .diagram > div, .toolPath li { margin-left: 0; padding-left: 0; }
+  .diagram svg, .toolPath svg { position: static; margin: 0 0 .5rem; }
+  .diagram > div::before, .diagram > div::after, .toolPath li::after { display: none; }
+  .links a, .sections a { overflow-wrap: anywhere; }
+}

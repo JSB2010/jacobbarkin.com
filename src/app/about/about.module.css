@@ -1,0 +1,353 @@
+.about {
+  --space: clamp(2.5rem, 5vw, 5rem);
+  --radius-photo: clamp(0.75rem, 1.4vw, 1.25rem);
+  color: var(--muted-ink);
+  font-size: clamp(1.0625rem, 1.32vw, 1.1875rem);
+  line-height: 1.64;
+  container-type: inline-size;
+}
+
+.about :is(h1, h2, h3) {
+  color: var(--ink);
+}
+
+.about h1 {
+  margin-bottom: 0.3em;
+}
+
+.about h2 {
+  font-size: clamp(2rem, 3.1vw, 2.875rem);
+  letter-spacing: -0.045em;
+}
+
+.about h3 {
+  font-size: clamp(1.4rem, 1.9vw, 1.75rem);
+  letter-spacing: -0.03em;
+}
+
+.about p {
+  text-wrap: pretty;
+}
+
+.about p a,
+.about details a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.about :is(p, details) a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.about img {
+  background: var(--wash);
+  width: 100%;
+  object-fit: cover;
+  height: auto;
+  border-radius: var(--radius-photo);
+}
+
+.about a svg,
+.about summary svg,
+.about h2 svg {
+  flex-shrink: 0;
+}
+
+.intro,
+.years,
+.story,
+.mountains {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem 7%;
+  padding-block: var(--space);
+}
+
+.intro {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  row-gap: 1.1em;
+  padding-top: clamp(2rem, 4vw, 4rem);
+}
+
+.intro > div:first-child {
+  align-self: end;
+}
+
+.intro .portrait {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  aspect-ratio: 1 / 1.06;
+  object-position: center 26%;
+}
+
+.prose > * + *,
+.timeline p + p {
+  margin-top: 0.95em;
+}
+
+.school {
+  background: var(--wash);
+}
+
+.years {
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.7fr);
+}
+
+.campus {
+  display: grid;
+  gap: 1.55rem;
+  position: sticky;
+  top: 7rem;
+}
+
+.classYear,
+.mountains h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.campus h2 {
+  margin-top: 0.35em;
+}
+
+/* The line belongs to the list so it grows with the open course lists. */
+.timeline {
+  --station: 1.25rem;
+  --track: 0.22rem;
+  --center: 1rem;
+  position: relative;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--center) 0;
+  left: calc((var(--station) - var(--track)) / 2);
+  width: var(--track);
+  background: linear-gradient(var(--blue), var(--green) 65%);
+}
+
+.timeline > li {
+  --station-color: var(--blue);
+  position: relative;
+  padding-left: clamp(2.25rem, 4vw, 3.5rem);
+}
+
+.timeline > li + li {
+  margin-top: 2.2rem;
+}
+
+.timeline > li:nth-child(2) {
+  --station-color: color-mix(in srgb, var(--blue) 35%, var(--green));
+}
+
+.timeline > li:last-child {
+  --station-color: var(--green);
+}
+
+/* Stop the line at the last station without estimating the final row’s height. */
+.timeline > li:last-child::after {
+  content: "";
+  position: absolute;
+  inset: var(--center) auto 0 0;
+  width: var(--station);
+  background: var(--wash);
+}
+
+.timeline > li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--center) - var(--station) / 2);
+  left: 0;
+  width: var(--station);
+  height: var(--station);
+  border-radius: 50%;
+  border: var(--track) solid var(--station-color);
+  background: var(--wash);
+}
+
+.timeline h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.1em 0.6em;
+  flex-wrap: wrap;
+  margin-bottom: 0.55em;
+  line-height: 2rem;
+}
+
+.timeline h3 span {
+  color: var(--station-color);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline details,
+.mountains a {
+  margin-top: 0.5rem;
+  font-size: 1rem;
+}
+
+.timeline summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--blue);
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+}
+
+.timeline summary::-webkit-details-marker {
+  display: none;
+}
+
+.timeline details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.timeline ul {
+  padding: 0.4rem 0 0.3rem 1.25rem;
+  list-style: disc;
+}
+
+.timeline ul li + li {
+  margin-top: 0.32rem;
+}
+
+@media (hover: hover) {
+  .timeline summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.23em;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .timeline summary svg {
+    transition: transform var(--duration-menu) var(--ease-out);
+  }
+}
+
+.story {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  row-gap: var(--space);
+}
+
+.trains {
+  display: grid;
+  gap: clamp(0.8rem, 1.4vw, 1.25rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.trains img {
+  aspect-ratio: 2 / 3;
+}
+
+.about figcaption {
+  margin-top: 0.75rem;
+  color: var(--ink);
+  font-size: clamp(0.9rem, 1.15vw, 1rem);
+  font-weight: 550;
+  line-height: 1.45;
+}
+
+.trains time {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--subtle);
+  font-weight: 400;
+}
+
+.outside {
+  background: var(--wash);
+}
+
+.mountains {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: clamp(1.75rem, 3vw, 2.75rem);
+  align-items: end;
+}
+
+.mountains h2 {
+  margin-bottom: 0.4em;
+}
+
+.gallery,
+.capstone {
+  grid-column: 1 / -1;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: 1fr 1.155fr 1fr 1fr;
+  gap: clamp(0.75rem, 1.5vw, 1.4rem);
+}
+
+.capstone {
+  max-width: 62ch;
+}
+
+.mountains h2 svg {
+  color: var(--green);
+}
+
+@container (width < 62rem) {
+  .intro,
+  .years,
+  .story,
+  .mountains {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 41rem;
+  }
+
+  .intro .portrait {
+    grid-column: auto;
+    grid-row: auto;
+    aspect-ratio: 1.68;
+    object-position: center 30%;
+  }
+
+  .years,
+  .story {
+    row-gap: 2.2rem;
+  }
+
+  .campus {
+    position: static;
+  }
+
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.6rem;
+  }
+
+  .gallery img {
+    aspect-ratio: 1360 / 1570;
+  }
+
+  .gallery figure:nth-child(n+3) img {
+    aspect-ratio: 3 / 4;
+  }
+
+  .timeline h3 {
+    display: block;
+  }
+
+  .timeline h3 span {
+    display: block;
+  }
+}
+
+@container (width < 31rem) {
+  .intro .portrait {
+    aspect-ratio: 1.2;
+  }
+}

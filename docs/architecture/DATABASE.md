@@ -1,50 +1,29 @@
-# Database Schema
+# Database
 
-The project uses **Cloudflare D1** (SQLite) to store persistent data.
-The database binding in `wrangler.jsonc` is `DB`.
+The Worker uses the `DB` binding declared in [`wrangler.jsonc`](../../wrangler.jsonc). [The SQL schema](../../src/lib/db/schema.sql) defines the tables and indexes. [The database adapter](../../src/lib/db/d1.ts) selects the Worker binding or the development SQLite connection.
 
-## Tables
+## Choose the right database
 
-### `contact_submissions`
-Stores messages submitted via the contact form.
+| Context | Storage |
+| --- | --- |
+| `bun run dev:no-pull` | Development SQLite file at `.wrangler/local-d1.sqlite`, overridable with `LOCAL_D1_PATH`. Initialized from the SQL schema. |
+| `bun run test:worker` | New local D1 database for the duration of the test. The `--serve` option keeps this test instance available until shutdown. |
+| `bun run d1:migrate:local` | Wrangler’s persistent local D1 state. Separate from both databases above. |
+| Deployed Worker | The D1 database selected by its runtime binding. Check the target before any write, including a preview. |
 
-| Column | Type | Description |
-| :--- | :--- | :--- |
-| `id` | TEXT | UUID (Primary Key) |
-| `name` | TEXT | Sender's name |
-| `email` | TEXT | Sender's email |
-| `subject` | TEXT | Message subject |
-| `message` | TEXT | Message body |
-| `status` | TEXT | Processing status (e.g., 'new') |
-| `priority` | INTEGER | Priority level (Default: 1) |
-| `created_at` | TEXT | ISO Timestamp |
-| `updated_at` | TEXT | ISO Timestamp |
-| `ip_address` | TEXT | Client IP (for rate limiting/abuse) |
-| `user_agent` | TEXT | Client User Agent |
-| `source` | TEXT | Submission source (e.g., 'website_contact_form') |
+The optional `bun run d1:pull` exports remote records and replaces the development SQLite file. Treat both the SQL export and database as sensitive. Routine development and Worker tests need no remote records.
 
-### `embed_analytics`
-Stores telemetry data from the "Designed by Jacob Barkin" embed widget.
+## Table responsibilities
 
-| Column | Type | Description |
-| :--- | :--- | :--- |
-| `event_type` | TEXT | 'impression' or 'click' |
-| `page_url` | TEXT | URL where the embed is hosted |
-| `page_host` | TEXT | Hostname (e.g., 'example.com') |
-| `embed_version` | TEXT | Version of the embed script |
-| `embed_variant` | TEXT | Style variant (e.g., 'prominent') |
-| `is_auto` | INTEGER | 1 if auto-injected, 0 if manual |
-| `referrer` | TEXT | Referrer URL |
-| `created_at` | TEXT | ISO Timestamp |
+| Tables | Purpose |
+| --- | --- |
+| `contact_submissions` | Private messages and their status, priority, timestamps and request metadata. |
+| `embed_events`, `embed_installations`, `embed_daily_metrics` | Event history, current installation summaries and scheduled reporting aggregates. |
+| `embed_sites`, `embed_templates`, `embed_rules`, `embed_custom_content` | Per-site settings, reusable content and rules evaluated for embed requests. |
+| `embed_analytics`, `embed_heartbeat` | Historical records read by the upgrade script when backfilling the current tables. |
 
-## Migrations
+## Change a schema
 
-Migrations are managed via Wrangler and stored in the `migrations/` directory.
+Update the fresh-database schema and record migration SQL under [`migrations/`](../../migrations/). Review [`scripts/migrate-d1.mjs`](../../scripts/migrate-d1.mjs) too. It applies the schema, adds specific missing columns, backfills events and rebuilds aggregates. It does not automatically execute every file in the migrations directory.
 
-```bash
-# Apply migrations locally
-npx wrangler d1 migrations apply jacobbarkin-db --local
-
-# Apply migrations to production
-npx wrangler d1 migrations apply jacobbarkin-db --remote
-```
+Run `bun run d1:migrate:local` on representative local state. Check that existing data survives and that a second run produces the expected counts. Run the Worker test suite separately to check a fresh database. Treat production migration as a separate operation and follow the [deployment guide](../DEPLOYMENT.md).
