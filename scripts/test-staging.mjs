@@ -16,6 +16,17 @@ assert.deepEqual(config.d1_databases, [{
   database_id: "4b44ebd9-79cb-4aa5-ae24-0e6ec2ce34f0",
 }]);
 assert(!Object.keys(config.vars).some(name => /KEY|SECRET|TOKEN|PASSWORD/.test(name)));
+assert(!config.secrets_store_secrets, "Staging must not bind release credentials");
+
+// Only the explicit deployment command probes the hosted Access policy.
+if (process.argv.includes("--check-access")) {
+  const response = await fetch(origin + "/api/healthz", {
+    redirect: "manual", signal: AbortSignal.timeout(10000),
+  });
+  assert.equal(response.status, 302, "Staging must require Cloudflare Access");
+  assert.equal(new URL(response.headers.get("location")).origin,
+    "https://askthekidz.cloudflareaccess.com", "Unexpected Access destination");
+}
 
 const preview = "https://test-branch-jacobbarkin.jacobbarkin.workers.dev";
 for (const path of ["/admin/dashboard", "/contact", "/sign-in"]) {

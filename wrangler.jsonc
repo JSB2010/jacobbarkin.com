@@ -42,8 +42,16 @@
 			"database_id": "3b13bb0f-b103-47d9-aa5d-bfa6d8e3334c"
 		}
 	],
-	// Public configuration. Store runtime secrets as Worker secret bindings.
+	// This binding takes effect with the release. No changes to the old Worker's
+	// credentials are needed to prepare or roll back the new version.
+	"secrets_store_secrets": [{
+		"binding": "CONTACT_MAIL_KEY",
+		"store_id": "75a0b03e3a83444695dbd3e06e109c45",
+		"secret_name": "jacobbarkin-portfolio-contact-release"
+	}],
+	// Public configuration only.
 	"vars": {
+		"CONTACT_MAIL_SOURCE": "secrets-store",
 		"SITE_URL": "https://jacobbarkin.com",
 		"ADMIN_EMAIL": "jacobsamuelbarkin@gmail.com",
 		"NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsuamFjb2JiYXJraW4uY29tJA",
@@ -57,7 +65,7 @@
 	//   wrangler secret put VARIABLE_NAME
 	// Required secrets:
 	//   - CLERK_SECRET_KEY
-	//   - RESEND_API_KEY
+	// Staging uses a separate RESEND_API_KEY and Clerk development identity.
 	// Observability configuration
   "observability": {
     "enabled": true,

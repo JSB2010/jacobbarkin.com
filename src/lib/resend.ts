@@ -1,4 +1,5 @@
 import "server-only";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { Resend } from "resend";
 import { z } from "zod";
 
@@ -25,8 +26,23 @@ const providerCode = z.enum([
 ]).catch("provider_error");
 const providerStatus = z.number().int().min(400).max(599).optional().catch(undefined);
 
+async function getMailKey() {
+  if (process.env.CONTACT_MAIL_SOURCE !== "secrets-store") {
+    return process.env.RESEND_API_KEY?.trim();
+  }
+  // The release has a dedicated secret. Never retry a send with the legacy key.
+  const { env } = await getCloudflareContext({ async: true });
+  const { CONTACT_MAIL_KEY } = env as { CONTACT_MAIL_KEY?: { get(): Promise<string> } };
+  return (await CONTACT_MAIL_KEY?.get())?.trim();
+}
+
 export async function sendAdminNotification(data: Notification): Promise<Outcome> {
-  const key = process.env.RESEND_API_KEY?.trim();
+  let key;
+  try {
+    key = await getMailKey();
+  } catch {
+    return { success: false, code: "credential_unavailable" };
+  }
   if (!key) return { success: false, code: "missing_api_key" };
   const to = z.email().safeParse(process.env.ADMIN_EMAIL?.trim() ?? "jacobsamuelbarkin@gmail.com");
   if (!to.success) return { success: false, code: "invalid_admin_email" };

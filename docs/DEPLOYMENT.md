@@ -25,18 +25,28 @@ Check the GitHub connection and both branch rules in the Workerâ€™s **Settings â
 
 | Step | Command |
 | --- | --- |
-| Build | `bun run build:worker` |
-| Publish the built production Worker | `bunx opennextjs-cloudflare deploy` |
-| Upload a built preview version without assigning traffic | `bunx opennextjs-cloudflare upload` |
+| Build | `bun run build:cf` (runs `build:worker`) |
+| Publish the built production Worker from main | `npx wrangler deploy` |
+| Upload a built preview version without assigning traffic | `npx wrangler versions upload` |
 
 The one-step alternatives `bun run deploy` and `bun run upload` each include a build. Only use those when there is no separate build step. Do not configure another publisher in GitHub Actions. Keep dependency installation and build caching enabled. If overriding the build image's Node or Bun versions, keep overrides in sync with this repository.
 
 ### Configuration and secrets
 
-- Keep only public configuration in Wrangler variables. Provide `CLERK_SECRET_KEY` and `RESEND_API_KEY` as Worker secrets. `GITHUB_TOKEN` raises the GitHub rate limit. `GEMINI_API_KEY` enables the optional admin AI editor. Confirm binding names with `bunx wrangler secret list`.
-- Check [Clerk enrollment restrictions](./security-guide.md) before inviting anyone. Every signed-in user is an admin. Validate sign-in and sign-out on a Clerk-authorized host.
-- A preview may share production bindings. Limit hosted probes to reads. Use the local Worker tests for contact submission, embed writes and cron execution.
+- Keep only public configuration in Wrangler variables. Provide `CLERK_SECRET_KEY` as a Worker secret. An optional read-only `GITHUB_TOKEN` raises the public repository rate limit. `GEMINI_API_KEY` enables the optional admin AI editor. Confirm Worker secret names with `bunx wrangler secret list`.
+- Production reads a domain-restricted, send-only Resend key through the [Secrets Store](https://developers.cloudflare.com/secrets-store/integrations/workers/) binding `CONTACT_MAIL_KEY` when `CONTACT_MAIL_SOURCE=secrets-store`. Check the binding on the uploaded version. Leave legacy credentials intact for rollback. Staging and local development use their own `RESEND_API_KEY` without this flag.
+- Check [Clerk enrollment restrictions](./security-guide.md) before inviting anyone. Production grants admin access to every signed-in Clerk user. Staging also checks the configured user ID.
+- Workers Builds version URLs share production bindings. [The preview guard](../worker/preview.mjs) blocks write methods and sends contact and sign-in flows to staging without passing query strings. Use the dedicated staging URL for any interactive test.
 - Review schema changes separately using the [D1 guide](./architecture/DATABASE.md). Builds and uploads never run remote migrations.
+
+## Isolated staging
+
+[OpenNext staging](https://jacobbarkin-staging.jacobbarkin.workers.dev) runs a separate Worker with its own D1 database, self-reference and scheduled rollup. [Its config](../wrangler.staging.json) has no custom routes or version previews. Initialize a new staging database from `src/lib/db/schema.sql`, never from a production snapshot. Always specify `--config wrangler.staging.json` for staging operations.
+
+1. Keep the entire workers.dev hostname behind owner-only Cloudflare Access. Provision the development Clerk instance's `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, its owner's `STAGING_ADMIN_ID` and a dedicated send-only `RESEND_API_KEY` as secrets on this Worker.
+2. From the reviewed branch, run `bun run deploy:staging`. This manual command verifies the app, builds and tests the Worker, and checks for the Access redirect before and after deployment. Branch pushes alone do not update this environment.
+3. Use an Access email code for the approved address. Check the version and database at `/api/healthz` and the live repository list at `/projects`. Sign in with the development Clerk account at `/admin/dashboard`. Confirm the staging banner and hostname, then sign out and verify a fresh login is required.
+4. Send one labeled test from `/contact` with an owner-controlled reply address. The notification goes to the owner's real mailbox. Match its ID in staging D1 with the `contact_submission` event. Verify Resend delivery and mailbox placement independently. The form succeeds if either D1 saves the record or Resend accepts the notification. A successful response alone cannot confirm delivery.
 
 ## Release and rollback
 

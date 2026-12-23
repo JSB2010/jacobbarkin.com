@@ -6,13 +6,19 @@ const bind = mock(() => ({ run }));
 const database = { prepare: () => ({ bind }) };
 const getD1Database = mock();
 const send = mock();
-const keys = ["RESEND_API_KEY", "ADMIN_EMAIL"];
+const keys = ["RESEND_API_KEY", "ADMIN_EMAIL", "CONTACT_MAIL_SOURCE"];
+const storeGet = mock();
+const useKey = mock();
 const originalEnv = new Map(keys.map(key => [key, process.env[key]]));
 
 // Exercise the real mail adapter with no network calls or live credentials.
 mock.module("@/lib/db/d1", () => ({ getD1Database }));
 mock.module("server-only", () => ({}));
+mock.module("@opennextjs/cloudflare", () => ({
+  getCloudflareContext: async () => ({ env: { CONTACT_MAIL_KEY: { get: storeGet } } }),
+}));
 mock.module("resend", () => ({ Resend: class {
+  constructor(key) { useKey(key); }
   emails = { send };
 } }));
 const { POST } = await import("../src/app/api/contact/route");
@@ -30,6 +36,9 @@ const emailFailure = {
 };
 
 beforeEach(() => {
+  delete process.env.CONTACT_MAIL_SOURCE;
+  storeGet.mockClear();
+  useKey.mockClear();
   getD1Database.mockClear().mockResolvedValue(database);
   bind.mockClear();
   run.mockClear().mockResolvedValue({ meta: { changes: 1 } });
@@ -78,6 +87,24 @@ test("records and emails a valid message with a matching submission ID", async (
     notification: "accepted", messageId,
   }]]);
   expect(data.messageId).toBeUndefined();
+});
+
+test("release uses only the bound key, even with a legacy credential", async () => {
+  process.env.CONTACT_MAIL_SOURCE = "secrets-store";
+  storeGet.mockResolvedValue("synthetic-release-key");
+  expect((await submit()).status).toBe(200);
+  expect(useKey.mock.calls).toEqual([["synthetic-release-key"]]);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+test("a failed release key read preserves D1 without sending through the legacy key", async () => {
+  process.env.CONTACT_MAIL_SOURCE = "secrets-store";
+  storeGet.mockRejectedValue(new Error("private diagnostic"));
+  expect((await submit()).status).toBe(200);
+  expect(run).toHaveBeenCalledTimes(1);
+  expect(send).not.toHaveBeenCalled();
+  expect(console.error).toHaveBeenCalledWith(expect.objectContaining({ code: "credential_unavailable" }));
+  expect(JSON.stringify(console.error.mock.calls)).not.toContain("private diagnostic");
 });
 
 test("rejects invalid input before attempting storage or email", async () => {
