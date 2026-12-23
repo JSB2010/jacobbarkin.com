@@ -1,5 +1,7 @@
 # Performance and accessibility checks
 
+Cloudflare serves files directly using [static asset headers](../public/_headers). Cache fingerprinted Next.js chunks for a year. Refresh the two mutable credit script URLs after five minutes. The Worker test checks these policies on HTTP responses.
+
 Use the packaged Worker so the test exercises the same assets and request handling used for deployment.
 
 ```sh

@@ -57,6 +57,11 @@ class FakeElement {
     return child;
   }
 
+  prepend(child) {
+    child.parentNode = this;
+    this.children.unshift(child);
+  }
+
   removeChild(child) {
     this.children = this.children.filter((item) => item !== child);
     child.parentNode = null;
@@ -92,6 +97,7 @@ class FakeShadowRoot {
     this._innerHTML = value;
     this.nodes = {};
     if (value.includes("jb-credit-chip")) this.nodes[".jb-credit-chip"] = new FakeElement("a");
+    if (value.includes("<style>")) this.nodes.style = new FakeElement("style");
     if (value.includes("glow-bg")) this.nodes[".glow-bg"] = new FakeElement("div");
   }
 
@@ -187,6 +193,7 @@ function makeContext(options = {}) {
 
   const context = {
     console,
+    crypto: require("node:crypto").webcrypto,
     URL,
     Blob,
     AbortController,
@@ -427,7 +434,7 @@ async function testAnalyticsPayloadAndDuplicateImpression() {
   assert.equal(load.site_key, "Client Site");
   assert.equal(load.installation_id, "client-site");
   assert.equal(load.page_group, "portfolio");
-  assert.ok(load.session_id.startsWith("sess-"));
+  assert.match(load.session_id, /^sess-[0-9a-f]{32}$/);
   assert.ok(load.page_view_id.startsWith("pv-"));
 }
 
@@ -765,7 +772,15 @@ async function testFixedBottomOffsetIsSupported() {
   element.setAttribute("data-position", "fixed");
   element.setAttribute("data-bottom-offset", "16px");
   element.connectedCallback();
-  assert.ok(element.shadowRoot.innerHTML.includes("bottom: var(--jb-credit-bottom-offset, 16px)"));
+  assert.ok(element.shadowRoot.querySelector("style").textContent.includes("bottom: var(--jb-credit-bottom-offset, 16px)"));
+  element.setAttribute("data-bottom-offset", "not a length");
+  element.setAttribute("data-align", "not an alignment");
+  element.render();
+  const styles = element.shadowRoot.querySelector("style").textContent;
+  assert.ok(styles.includes("bottom: var(--jb-credit-bottom-offset, 0px)"));
+  assert.ok(styles.includes("justify-content: center"));
+  assert.equal(element.shadowRoot.querySelector(".jb-credit-chip").href, "https://jacobbarkin.com");
+  assert.equal(element.shadowRoot.querySelector(".jb-credit-chip").children[0].src, "https://jacobbarkin.com/embed/jb-logo.png");
 }
 
 async function testEffectsCanBeDisabled() {
@@ -775,7 +790,7 @@ async function testEffectsCanBeDisabled() {
   element.setAttribute("data-effects", "none");
   element.connectedCallback();
   assert.equal(element.shadowRoot.innerHTML.includes('<div class="glow-bg">'), false, "data-effects=none should omit glow markup");
-  assert.equal(element.shadowRoot.innerHTML.includes("animated-border"), true, "base stylesheet can still include effect classes");
+  assert.equal(element.shadowRoot.querySelector("style").textContent.includes("animated-border"), true, "base stylesheet can still include effect classes");
 }
 
 async function testPublicRuntimeEndpointsAreNotGloballyProtected() {
@@ -864,9 +879,9 @@ async function testRuleEvaluationUsesFilteredRulesAndStableRollout() {
 
 async function testEmbedAssetCacheHeadersExist() {
   assert.match(nextConfigSource, /source: "\/embed\/credit\.js"/, "embed script should have explicit cache headers");
-  assert.match(nextConfigSource, /stale-while-revalidate=86400/, "embed script should use stale-while-revalidate");
+  assert.match(nextConfigSource, /max-age=300, stale-while-revalidate=3600/, "mutable scripts should refresh");
   assert.match(nextConfigSource, /source: "\/embed\/credit\.v3\.js"/, "versioned embed script should have explicit cache headers");
-  assert.match(nextConfigSource, /max-age=31536000, immutable/, "versioned embed script should be immutable");
+  assert.doesNotMatch(nextConfigSource, /max-age=31536000, immutable/, "the v3 alias can change between releases");
   assert.match(nextConfigSource, /source: "\/embed\/jb-logo\.png"/, "embed logo should have explicit cache headers");
 }
 

@@ -4,6 +4,8 @@
 
 Confirm which Worker version serves the hostname. GitHub Actions checks a local package. A successful build alone cannot establish which version receives traffic.
 
+The health endpoint reports the Cloudflare version ID from `CF_VERSION_METADATA`. Compare it with the ID from `bunx wrangler deployments status`. For a single-version release, use `EXPECTED_WORKER_VERSION=<version-id> bun run test:health:prod` to fail on a mismatch. A local Worker uses its own temporary ID. Cloudflare Access protects branch previews, so a sign-in redirect from an unauthenticated probe cannot confirm preview health.
+
 | Target | Probe |
 | --- | --- |
 | Next.js development server on port 3000 | `bun run test:health` |

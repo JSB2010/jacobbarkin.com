@@ -43,8 +43,9 @@
   const VERSION = '3.0.0';
   const DEFAULT_SITE_URL = 'https://jacobbarkin.com';
   const scriptUrl = currentScript && currentScript.src ? new URL(currentScript.src, window.location.href) : null;
-  const API_BASE = scriptUrl && scriptUrl.origin === window.location.origin ? scriptUrl.origin : (scriptUrl ? scriptUrl.origin : DEFAULT_SITE_URL);
-  const SITE_URL = scriptUrl ? scriptUrl.origin : DEFAULT_SITE_URL;
+  const SITE_URL = scriptUrl && ['https:', 'http:'].includes(scriptUrl.protocol)
+    ? scriptUrl.origin : DEFAULT_SITE_URL;
+  const API_BASE = SITE_URL;
 
   // Analytics API endpoint (uses Cloudflare D1)
   const ANALYTICS_ENDPOINT = `${API_BASE}/api/embed-analytics`;
@@ -66,7 +67,8 @@
   const ruleSubscribers = [];
 
   function generateId(prefix) {
-    return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+    return prefix + '-' + Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
   }
 
   function deriveInstallationId(siteKey, host) {
@@ -1506,10 +1508,12 @@
       const theme = this.getTheme();
       this.resolvedTheme = theme;
       const position = this.getAttribute('data-position') || 'inline';
-      const align = this.getAttribute('data-align') || 'center';
+      const alignment = this.getAttribute('data-align');
+      const align = alignment === 'left' ? 'flex-start' : alignment === 'right' ? 'flex-end' : 'center';
       const variant = this.getAttribute('data-variant') || 'prominent';
       const size = this.getAttribute('data-size') || 'default';
-      const bottomOffset = this.getAttribute('data-bottom-offset') || '0px';
+      const offset = this.getAttribute('data-bottom-offset') || '';
+      const bottomOffset = /^-?(?:\d*\.)?\d+(?:px|rem|em|%|vh|dvh|vw)$/.test(offset) ? offset : '0px';
 
       // Data-only variant: completely invisible, no UI
       if (variant === 'data-only') {
@@ -1540,13 +1544,12 @@
       const showText = variant !== 'logo';
 
       const html = `
-        <style>${this.getStyles(theme, position, align, variant, size, bottomOffset)}</style>
+        <style></style>
         <div class="jb-credit-wrapper">
-          <a href="${SITE_URL}" target="_blank" rel="noopener noreferrer" class="jb-credit-chip" aria-label="Designed by Jacob Barkin (opens in a new tab)">
+          <a target="_blank" rel="noopener noreferrer" class="jb-credit-chip" aria-label="Designed by Jacob Barkin (opens in a new tab)">
             ${showEffects ? '<div class="glow-bg"></div>' : ''}
             ${showEffects ? '<div class="animated-border"></div>' : ''}
             ${showEffects ? '<div class="pulse-ring"></div>' : ''}
-            <img class="logo-icon" src="${SITE_URL}/embed/jb-logo.png" alt="" loading="lazy" decoding="async" />
             ${showText ? `<span class="credit-text">
               Designed by <span class="credit-name">Jacob Barkin</span>
             </span>` : ''}
@@ -1555,8 +1558,24 @@
       `;
       if (this.shadowRoot) {
         this.shadowRoot.innerHTML = html;
+        this.shadowRoot.querySelector('style').textContent =
+          this.getStyles(theme, position, align, variant, size, bottomOffset);
+        const chip = this.shadowRoot.querySelector('.jb-credit-chip');
+        chip.href = SITE_URL;
+        const logo = document.createElement('img');
+        logo.className = 'logo-icon';
+        logo.alt = '';
+        logo.loading = 'lazy';
+        logo.decoding = 'async';
+        logo.src = SITE_URL + '/embed/jb-logo.png';
+        chip.prepend(logo);
       } else {
-        this.innerHTML = `<a href="${SITE_URL}" target="_blank" rel="noopener noreferrer">Designed by Jacob Barkin</a>`;
+        const link = document.createElement('a');
+        link.href = SITE_URL;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Designed by Jacob Barkin';
+        this.replaceChildren(link);
       }
     }
   }

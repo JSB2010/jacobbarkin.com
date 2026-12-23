@@ -25,14 +25,17 @@ const adminAuth = readFileSync(adminAuthPath, "utf8");
 const adminLayout = readFileSync(adminLayoutPath, "utf8");
 const packageJson = readFileSync(packageJsonPath, "utf8");
 const nextConfig = readFileSync(nextConfigPath, "utf8");
+const portal = new URL(adminShell.match(/ACCOUNT_PORTAL_USER_URL\s*=\s*"([^"]+)"/)[1]);
+const policy = nextConfig.match(/"(default-src [^"]+)"/)[1].split(";").map(rule => rule.trim().split(/\s+/));
+const scriptSources = policy.find(([directive]) => directive === "script-src");
 
 assert(
   !adminShell.includes('href: "/admin/account"') && !adminShell.includes('userProfileUrl="/admin/account"'),
   "Admin shell must not link to the removed embedded account page"
 );
 assert(
-  adminShell.includes("https://accounts.jacobbarkin.com/user") &&
-    adminShell.includes("redirect_url="),
+  portal.origin === "https://accounts.jacobbarkin.com" && portal.pathname === "/user" &&
+    portal.searchParams.get("redirect_url") === "https://jacobbarkin.com/admin/dashboard",
   "Admin shell must link account management to Clerk Account Portal with a redirect URL"
 );
 assert(adminShell.includes("UserButton"), "Admin account chip must use Clerk's UserButton");
@@ -47,7 +50,7 @@ assert(!adminAuth.includes("currentUser"), "Admin auth helper should treat signe
 assert(adminLayout.includes("getAdminAuth") && !adminLayout.includes("notFound"), "Admin layout must only require a signed-in Clerk user");
 assert(packageJson.includes("test:admin-auth"), "Package scripts must expose the admin auth regression check");
 assert(!packageJson.includes("test:admin-account-access"), "Old embedded account regression script should be removed");
-assert(nextConfig.includes("https://clerk.jacobbarkin.com"), "CSP must allow the production Clerk FAPI domain");
-assert(nextConfig.includes("https://challenges.cloudflare.com"), "CSP must allow Clerk bot-protection challenges");
+assert(scriptSources.includes("https://clerk.jacobbarkin.com"), "CSP must allow the production Clerk FAPI domain");
+assert(scriptSources.includes("https://challenges.cloudflare.com"), "CSP must allow Clerk bot-protection challenges");
 
 console.log("Admin auth, account portal, and sign-out wiring look correct.");

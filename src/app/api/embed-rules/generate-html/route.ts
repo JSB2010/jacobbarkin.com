@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { env } from "@/lib/env";
+import { readSiteText, sanitizeGeneratedHtml } from "@/lib/embed/generated-html";
 import { requireAdmin } from "@/lib/embed/reporting";
 import { truncateText } from "@/lib/embed/utils";
 
@@ -82,6 +83,7 @@ function buildSystemPrompt(style: AiStyle, surface: AiSurface) {
     "- The summary value must be a short sentence describing the revision.",
     "- The notes value must be an array of short strings.",
     "- Do not include <script>, inline event handlers, javascript: URLs, forms that collect sensitive data, tracking pixels, or remote code.",
+    "- Use static CSS without comments, imports, escapes, or external resources. Use absolute web URLs for links and HTTPS for images.",
     "- Avoid remote assets unless the user explicitly provides the exact URL to use. Do not invent logo, image, font, CDN, or brand-asset URLs.",
     "- If a logo or brand mark is needed without an exact supplied asset URL, create a text-based mark or CSS-only badge instead of using a remote image.",
     "- Keep all links intentional and accessible, and use target=\"_blank\" with rel=\"noopener noreferrer\" for external links.",
@@ -103,35 +105,9 @@ function isPublicHttpUrl(value: string) {
   }
 }
 
-function compactWhitespace(value: string) {
-  return value.replace(/\s+/g, " ").trim();
-}
-
-function extractTagContent(html: string, pattern: RegExp) {
-  const matches = Array.from(html.matchAll(pattern))
-    .map((match) => compactWhitespace(match[1] || ""))
-    .filter(Boolean);
-  return Array.from(new Set(matches)).slice(0, 12);
-}
-
 function extractSiteContext(html: string, siteUrl: string) {
-  const title = compactWhitespace(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
-  const description = compactWhitespace(
-    html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["'][^>]*>/i)?.[1] ||
-      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["'][^>]*>/i)?.[1] ||
-      ""
-  );
-  const headings = extractTagContent(html, /<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)
-    .map((heading) => heading.replace(/<[^>]+>/g, ""));
+  const { title, description, headings, visibleText } = readSiteText(html);
   const colors = Array.from(new Set((html.match(/#[0-9a-fA-F]{3,8}\b/g) || []).map((color) => color.toLowerCase()))).slice(0, 16);
-  const visibleText = compactWhitespace(
-    html
-      .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
-      .replace(/<svg\b[\s\S]*?<\/svg>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-  ).slice(0, 2400);
-
   return truncateText(
     [
       `Explored URL: ${siteUrl}`,
@@ -200,16 +176,6 @@ function extractJsonObject(text: string) {
     }
     return JSON.parse(trimmed.slice(start, end + 1)) as Record<string, unknown>;
   }
-}
-
-function sanitizeHtml(html: string) {
-  return html
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/\s+on[a-z]+\s*=\s*"[^"]*"/gi, "")
-    .replace(/\s+on[a-z]+\s*=\s*'[^']*'/gi, "")
-    .replace(/\s+on[a-z]+\s*=\s*[^\s>]+/gi, "")
-    .replace(/javascript:/gi, "")
-    .trim();
 }
 
 export async function POST(request: NextRequest) {
@@ -291,7 +257,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Gemini returned invalid JSON" }, { status: 502 });
   }
 
-  const html = sanitizeHtml(typeof parsed.html === "string" ? parsed.html : "");
+  const source = typeof parsed.html === "string" ? parsed.html : "";
+  if (source.length > MAX_HTML_LENGTH) {
+    return NextResponse.json({ error: "Generated HTML is too large" }, { status: 502 });
+  }
+  const html = sanitizeGeneratedHtml(source, surface === "inline");
 
   if (!html) {
     return NextResponse.json({ error: "Gemini returned empty HTML" }, { status: 502 });

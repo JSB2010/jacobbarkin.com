@@ -28,6 +28,8 @@ The component uses Shadow DOM where available. The [installation reference](../.
 
 ## Rules and reporting
 
+The admin generator parses suggested HTML before display. It keeps static text, document structure, supported CSS and safe links. Use absolute HTTPS URLs for images. The [generator tests](../../scripts/test-embed-html.test.js) cover the allowed output. Existing manually authored templates are separate.
+
 Remote rules can display banners, redirect a visitor, change the credit variant, take over the page or replace inline content. `POST /api/embed-rules/evaluate` depends on the page, referrer, device, language, installation and site. Keep evaluations out of shared caches. To refresh during testing, append `?jb-credit-rules=refresh` or call `window.JBCredit.refreshRules({ clearCache: true })`. The fallback endpoint for custom content is `/api/embed-custom-content`.
 
 The script sends batched JSON events under `text/plain` to `/api/embed-analytics` and reports heartbeats through `/api/embed-heartbeat`. Events include loads, impressions, clicks, heartbeats, replacement outcomes and errors. The `data-only` variant only sends heartbeats.

@@ -40,8 +40,10 @@ async function checkWorker(port) {
 
   const health = JSON.parse((await check("/api/healthz")).body);
   assert.equal(health.status, "healthy");
+  assert.match(health.version, /^[a-f0-9-]{36}$/i, "Worker version metadata is missing");
   assert.equal(health.checks.database.status, "ok");
   await check("/api/healthz", 200, { method: "HEAD" });
+  await check("/api/healthz", 204, { method: "OPTIONS" });
   const json = body => ({
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
@@ -73,12 +75,14 @@ async function checkWorker(port) {
           .find(match => match[1].split("?")[0].endsWith("." + ext));
         assert(asset, `Missing homepage ${ext} reference`);
         const file = await check(asset[1]);
+        assert.match(file.headers.get("cache-control") ?? "", /immutable/);
         assert.match(file.headers.get("content-type") ?? "", ext === "css" ? /text\/css/ : /javascript/);
       }
     }
   }
   for (const path of ["/embed/credit.js", "/embed/credit.v3.js"]) {
     const script = await check(path);
+    assert.match(script.headers.get("cache-control") ?? "", /max-age=300,/);
     assert.match(script.headers.get("content-type") ?? "", /javascript/);
   }
   const manifest = JSON.parse((await check("/manifest.webmanifest")).body);
