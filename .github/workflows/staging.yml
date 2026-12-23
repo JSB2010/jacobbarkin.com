@@ -1,0 +1,57 @@
+name: Protected staging
+
+on:
+  push:
+    branches: [redesign/personal-site]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Finish a running publish and let only the most recent pending commit proceed.
+concurrency:
+  group: jacobbarkin-staging
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    if: github.repository == 'JSB2010/jacobbarkin.com' && github.ref == 'refs/heads/redesign/personal-site' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://jacobbarkin-staging.jacobbarkin.workers.dev
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun audit
+      - run: bun run lint && bun run test:app
+      - run: bun run build:worker
+      - run: bun run test:worker && node scripts/test-embed-credit.js
+      - name: Validate isolated deployment and require Cloudflare Access
+        run: |
+          node scripts/test-staging.mjs --check-access
+          node_modules/.bin/wrangler deploy --config wrangler.staging.json --dry-run --outdir "$RUNNER_TEMP/staging"
+      - name: Confirm this commit is still the branch head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/redesign/personal-site" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Publish only to the staging Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          node_modules/.bin/wrangler deploy --config wrangler.staging.json --message "Staging $GITHUB_SHA"
+      - name: Verify the deployed site still requires Access
+        run: node scripts/test-staging.mjs --check-access
