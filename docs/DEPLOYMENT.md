@@ -45,7 +45,8 @@ A production version URL can resemble a native Preview URL and shares production
 - Keep [Clerk enrollment](./security-guide.md) invite-only. Store `CLERK_SECRET_KEY` and the exact production owner’s `ADMIN_USER_ID` as Worker secrets. Optional `GITHUB_TOKEN` and `GEMINI_API_KEY` support higher GitHub read limits and the admin AI editor.
 - With `CONTACT_MAIL_SOURCE=secrets-store`, production uses a domain-restricted, send-only Resend key through `CONTACT_MAIL_KEY` and a separate `RESEND_WEBHOOK_KEY` in [Secrets Store](https://developers.cloudflare.com/secrets-store/integrations/workers/). Leave legacy credentials intact through the rollback window.
 - Keep production D1, Images, static assets, `WORKER_SELF_REFERENCE` and the 15-minute cron in [Wrangler](../wrangler.jsonc). Production retries contact notifications and rolls up embed analytics.
-- In Cloudflare **Rules → Single Redirects**, match only `www.jacobbarkin.com`. Return 308 to `https://jacobbarkin.com` with the original path and query string. The [Worker](../worker/https.mjs) redirects HTTP page and API requests on the apex to HTTPS. Verify both redirects using a path with a query parameter.
+- Keep both `jacobbarkin.com` and `www.jacobbarkin.com` as proxied custom domains of `jacobbarkin`. Cloudflare manages their DNS. Removing the `www` attachment would expose the zone’s unrelated wildcard record.
+- In **Rules → Single Redirects**, the rule **Redirect www to jacobbarkin.com** matches only `http.host eq "www.jacobbarkin.com"`. It returns 308 to `concat("https://jacobbarkin.com", http.request.uri.path)` with **Preserve query string** enabled, before the Worker runs. The [Worker](../worker/https.mjs) redirects HTTP requests on the apex to HTTPS. Test HTTP and HTTPS on `www` with a path and query parameter after any domain change.
 
 ## First release with delivery tracking
 
