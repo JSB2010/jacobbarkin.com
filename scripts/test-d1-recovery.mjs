@@ -10,12 +10,31 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { checkTarget } from "./check-d1-target.mjs";
+import { migrateHosted } from "./migrate-d1.mjs";
 
 assert.equal(process.argv.length, 2, "Recovery rehearsal is local only and takes no arguments.");
 const production = checkTarget("production");
 const staging = checkTarget("staging");
-assert.throws(() => checkTarget("production", staging), /metadata/);
-assert.throws(() => checkTarget("staging", production), /metadata/);
+assert.notEqual(staging.uuid, production.uuid);
+// Capture the planned hosted commands in memory. Never invoke the CLI for these.
+for (const [label, target, other] of [["staging", staging, production], ["production", production, staging]]) {
+  const calls = [];
+  const simulate = metadata => migrateHosted(label, (...args) => {
+    calls.push(args);
+    return JSON.stringify(metadata);
+  });
+  const lookup = ["info", target.uuid, "--config", "wrangler.jsonc", "--json"];
+  for (const mismatch of [{ ...target, uuid: other.uuid }, { ...target, name: other.name }]) {
+    assert.throws(() => simulate(mismatch), /metadata/);
+    assert.deepEqual(calls, [lookup], "Unexpected migration after a database mismatch.");
+    calls.length = 0;
+  }
+  simulate(target);
+  assert.deepEqual(calls, [lookup, [
+    "execute", target.uuid, "--remote", "--config", "wrangler.jsonc",
+    "--file", "migrations/2026-12-23-contact-notifications.sql",
+  ]]);
+}
 
 const root = resolve(import.meta.dirname, "..");
 const wrangler = join(root, "node_modules/wrangler/bin/wrangler.js");

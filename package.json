@@ -16,7 +16,7 @@
     "clean": "rm -rf .next .open-next out",
     "build": "bun run build:embed && bun scripts/generate-embed-instructions.mjs && next build",
     "build:worker": "node scripts/build-worker.mjs",
-    "build:cf": "bun run build:worker",
+    "build:cf": "node scripts/test-previews.mjs && bun run build:worker",
     "start": "next start",
     "preview": "bun run build:worker && opennextjs-cloudflare preview",
     "deploy": "bun run build:worker && opennextjs-cloudflare deploy",
@@ -40,10 +40,9 @@
     "test:contact": "bun test scripts/test-contact-guard.test.js && bun test scripts/test-contact-route.test.js && bun test scripts/test-resend-webhook.test.js",
     "test:recovery": "node scripts/test-d1-recovery.mjs",
     "test:content": "bun --no-env-file scripts/test-content.ts && bun --no-env-file scripts/test-ride.ts",
-    "upload": "bun run build:worker && opennextjs-cloudflare upload",
+    "preview:branch": "bun run build:cf && wrangler preview",
     "verify": "bun run lint && bun run typecheck && bun run test:app && bun run test:embed",
-    "test:app": "node scripts/test-staging.mjs && bun run test:admin-auth && bun run test:projects-github && bun run test:contact && bun test scripts/test-embed-html.test.js scripts/test-embed-rollups.test.js scripts/test-embed-ingestion.test.js && bun run test:images && bun run test:content",
-    "deploy:staging": "bun run verify && bun run build:worker && bun run test:worker && node scripts/test-staging.mjs --check-access && wrangler deploy --config wrangler.staging.json && node scripts/test-staging.mjs --check-access",
+    "test:app": "node scripts/test-previews.mjs && bun run test:admin-auth && bun run test:projects-github && bun run test:contact && bun test scripts/test-embed-html.test.js scripts/test-embed-rollups.test.js scripts/test-embed-ingestion.test.js && bun run test:images && bun run test:content",
     "test:lighthouse": "node scripts/test-lighthouse.mjs"
   },
   "dependencies": {

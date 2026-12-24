@@ -29,9 +29,11 @@ Key areas:
 - `bun run dev:no-pull`: alias of `bun run dev` for existing workflows.
 - `bun run build`: build embed assets, generate embed instructions, and run the Next build.
 - `bun run build:worker`: build for Cloudflare Workers via OpenNext. This already runs the Next build.
+- `bun run build:cf` validates Preview isolation and runs the Worker build.
 - `bun run test:worker`: test the built Worker with isolated local D1 and no live secrets.
 - `bun run verify`: lint, typecheck, and run application and embed checks.
 - `bun run preview`: build and preview the Worker locally.
+- `bun run preview:branch` builds and publishes the current branch as a hosted Cloudflare Worker Preview.
 - `bun run lint`: run ESLint for `src`.
 - `bun run typecheck`: generate Next types and run TypeScript checks.
 - `bun run test:health`: verify `/api/healthz`.
@@ -52,6 +54,9 @@ Run the narrowest validation that covers your change. For shared UI, routing, bu
 
 ## Cloudflare, D1, and Secrets
 
+- [Workers Builds](docs/DEPLOYMENT.md) publishes the single `jacobbarkin` Worker. It deploys `main` to production and creates native Worker Previews for other branches. GitHub Actions only runs checks.
+- Verify a hosted Preview with `node scripts/test-previews.mjs --check-access <preview-url>` before signing in. Use development Clerk and synthetic messages. All Previews share staging D1, send to `delivered@resend.dev` and have no cron or Worker self-reference. Test scheduled work with `bun run test:worker`.
+- Follow the [D1 targeting guide](docs/architecture/DATABASE.md). Bare `DB` points to production. Wrangler's D1 `--preview` flag does not select `previews.d1_databases`.
 - Production secrets are managed through Cloudflare/Clerk/Resend and must not be committed.
 - Keep `.env.local`, Wrangler state, D1 snapshots, build outputs, and generated caches out of source control.
 - Be cautious with remote D1 commands. Use `bun run d1:migrate:local` and `bun run test:recovery` for verification. The remote command requires an explicit environment and a separate release decision.

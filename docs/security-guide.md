@@ -2,18 +2,24 @@
 
 ## Who can administer the site
 
-The [authorization helper](../src/lib/admin/auth.ts) compares the verified Clerk session’s user ID with one configured administrator. Copy the exact user ID from the matching Clerk instance into the Worker’s server-side secrets. Keep enrollment restricted and review existing accounts and invitations.
+The [authorization helper](../src/lib/admin/auth.ts) compares the verified Clerk session’s user ID with one configured administrator. Keep enrollment restricted and review existing accounts and invitations.
 
 | Environment | `DEPLOYMENT_ENV` | Required administrator ID |
 | --- | --- | --- |
-| Production | Unset or `production` | `ADMIN_USER_ID` from the production Clerk instance |
-| Staging | `staging` | `STAGING_ADMIN_ID` from the development Clerk instance |
+| Production Worker | `production` (legacy deployments may omit it) | `ADMIN_USER_ID` from the production Clerk instance |
+| Native Worker Previews | `staging` | `STAGING_ADMIN_ID` from the development Clerk instance |
 
 For local sign-in, set `DEPLOYMENT_ENV=staging` in the ignored `.env.local` alongside development Clerk credentials and the corresponding `STAGING_ADMIN_ID`. Missing or empty IDs, unknown deployment modes and mismatched accounts deny access. Neither environment falls back to the other’s ID. Public pages require no administrator ID.
 
 [Middleware](../src/middleware.ts) protects the dashboard and management APIs. The public credit script needs access to rule evaluation, event and heartbeat ingestion, and individual content lookups. Keep public exceptions narrow. Test any new management API while signed out and with an authorized development account.
 
-Run `bun run test:admin-auth` to check the account menu, deployment-specific access, dashboard layout and protected API methods with simulated sessions. After building, run `bun run test:worker` to exercise anonymous access. Verify a real sign-in separately on the [isolated staging Worker](./DEPLOYMENT.md#isolated-staging).
+Run `bun run test:admin-auth` to check access with simulated sessions. After building, run `bun run test:worker` to exercise anonymous access. Follow the [branch Preview checks](./DEPLOYMENT.md#branch-previews) for a real development login.
+
+## Branch access
+
+Cloudflare Access protects Preview URLs on `workers.dev`. Clerk separately protects the admin area. Branch code can use Preview base secrets and shared staging D1, so publish only trusted branches. Check Access and the Preview bindings before entering synthetic test data. Ordinary version URLs can share production bindings.
+
+Keep development Clerk credentials, `STAGING_ADMIN_ID` and the separate send-only Resend key in Preview configuration. Keep production secrets, database copies and deployment tokens out of Previews. GitHub Actions needs no Cloudflare credentials. Previews use public GitHub access and can show saved repositories without a token.
 
 ## Keep private data out of builds
 

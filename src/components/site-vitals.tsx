@@ -21,7 +21,9 @@ const page = typeof window === "undefined" ? null
 const report: Parameters<typeof useReportWebVitals>[0] = ({ name, value }) => {
   if (!page || !["LCP", "INP", "CLS"].includes(name) || !Number.isFinite(value)) return;
   if (navigator.doNotTrack === "1" || ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl)) return;
-  if (!["jacobbarkin.com", "www.jacobbarkin.com", "jacobbarkin-staging.jacobbarkin.workers.dev"].includes(location.hostname)) return;
+  // A Preview and a production version URL share a hostname pattern.
+  // Keep test traffic out of the public measurements.
+  if (!["jacobbarkin.com", "www.jacobbarkin.com"].includes(location.hostname)) return;
 
   const data = {
     page,
@@ -31,7 +33,7 @@ const report: Parameters<typeof useReportWebVitals>[0] = ({ name, value }) => {
   };
   void fetch("/api/vitals", {
     method: "POST", keepalive: true, redirect: "error", referrerPolicy: "no-referrer",
-    credentials: location.hostname.endsWith(".workers.dev") ? "same-origin" : "omit",
+    credentials: "omit",
     headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
   }).catch(() => { /* An offline visitor can continue using the site. */ });
 };

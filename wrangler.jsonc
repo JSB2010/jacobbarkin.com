@@ -2,7 +2,7 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	// Custom wrapper around the OpenNext-generated worker.
 	"main": "worker/index.mjs",
-	// Production Worker with its existing domain and branch previews.
+	// Production and native branch Previews share a Worker, never a database.
 	"name": "jacobbarkin",
 	// Explicit account selection avoids non-interactive deploy/migration failures.
 	"account_id": "ad988b508d5b4a7a159944223e8b8ffb",
@@ -18,6 +18,27 @@
 		"global_fetch_strictly_public"
 	],
 	"version_metadata": { "binding": "CF_VERSION_METADATA" },
+	// Keep the self-reference and scheduled jobs in production only. Preview
+	// service bindings call the deployed Worker, not this branch.
+	"previews": {
+		"vars": {
+			"DEPLOYMENT_ENV": "staging",
+			"ADMIN_EMAIL": "delivered@resend.dev"
+		},
+		"version_metadata": { "binding": "CF_VERSION_METADATA" },
+		"images": { "binding": "IMAGES" },
+		"ratelimits": [
+			{ "name": "CONTACT_RATE_LIMITER", "namespace_id": "2843102", "simple": { "limit": 6, "period": 60 } }
+		],
+		"d1_databases": [
+			{
+				"binding": "DB",
+				"database_name": "jacobbarkin-staging-db",
+				"database_id": "4b44ebd9-79cb-4aa5-ae24-0e6ec2ce34f0"
+			}
+		],
+		"observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+	},
 	// Static assets configuration
 	"assets": {
 		"directory": ".open-next/assets",
@@ -74,7 +95,7 @@
 	// Required secrets:
 	//   - CLERK_SECRET_KEY
 	//   - ADMIN_USER_ID (exact production Clerk user ID)
-	// Staging uses a separate RESEND_API_KEY and Clerk development identity.
+	// Previews use development Clerk and a separate send-only RESEND_API_KEY.
 	// Observability configuration
   "observability": {
     "enabled": true,

@@ -4,12 +4,13 @@
 
 Confirm which Worker version serves the hostname. GitHub Actions checks a local package. A successful build alone cannot establish which version receives traffic.
 
-The health endpoint reports the Cloudflare version ID from `CF_VERSION_METADATA`. Compare it with the ID from `bunx wrangler deployments status`. For a single-version release, use `EXPECTED_WORKER_VERSION=<version-id> bun run test:health:prod` to fail on a mismatch. A local Worker uses its own temporary ID. Cloudflare Access protects branch previews, so a sign-in redirect from an unauthenticated probe cannot confirm preview health.
+The health endpoint reports the Cloudflare version ID from `CF_VERSION_METADATA`. For production, compare it with `bunx wrangler deployments status`. For a single-version release, use `EXPECTED_WORKER_VERSION=<version-id> bun run test:health:prod` to fail on a mismatch. A local Worker uses its own temporary ID.
 
 | Target | Probe |
 | --- | --- |
 | Next.js development server on port 3000 | `bun run test:health` |
 | [Local Worker](../DEVELOPMENT.md#validate-a-production-build) | `bun run test:health http://127.0.0.1:8793/api/healthz` |
+| [Native branch Preview](./DEPLOYMENT.md#branch-previews) | Run `node scripts/test-previews.mjs --check-access <preview-url>` to verify anonymous redirects. After Access sign-in, open `/api/healthz` and compare the version with the Preview deployment. |
 | Public site | `bun run test:health:prod` |
 
 [The health route](../src/app/api/healthz/route.ts) runs `SELECT 1` on D1. A healthy response has HTTP 200 and `checks.database.status` set to `ok`. HTTP 503 indicates an unhealthy service. GET returns diagnostics, HEAD returns the status, and OPTIONS checks CORS. This probe cannot verify the schema, login, scheduled work or mail delivery.
@@ -18,9 +19,11 @@ The health endpoint reports the Cloudflare version ID from `CF_VERSION_METADATA`
 
 The admin dashboard counts all submissions in D1. Select **Only show admin emails that need attention** to find failures, delayed mail, bounces, suppressions, complaints, retries, expired leases and acceptances with no delivery confirmation after 24 hours. An accepted message has a Resend ID. Delivered means the recipient's mail server accepted it. Verify inbox placement separately.
 
-Each new submission and its first send reservation are written in one D1 batch. The 15-minute Worker schedule claims up to ten due notifications per run. Retry delays are 15 minutes, one hour, four hours and twelve hours. Each attempt reuses the [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) for that submission. After five attempts or 23 hours, review the record manually. Never resend solely because an acceptance lacks a delivery confirmation.
+Each new submission and its first send reservation are written in one D1 batch. The production schedule claims up to ten due notifications every 15 minutes. Retry delays are 15 minutes, one hour, four hours and twelve hours. Each attempt reuses the [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) for that submission. After five attempts or 23 hours, review the record manually. Never resend solely because an acceptance lacks a delivery confirmation.
 
-The [signed webhook](../src/app/api/webhooks/resend/route.ts) checks the original payload, timestamp and Svix signature before updating a matching notification. Production uses `RESEND_WEBHOOK_KEY` in Secrets Store. Local fixtures use `RESEND_WEBHOOK_SECRET`. Cloudflare Access protects staging, so real callbacks go only to the enabled production endpoint. Run `bun run test:contact` for signed fixtures, delayed callbacks, races, retries, pre-migration behavior and provider failures.
+The [signed webhook](../src/app/api/webhooks/resend/route.ts) checks the original payload, timestamp and Svix signature before updating a matching notification. Production uses `RESEND_WEBHOOK_KEY` in Secrets Store. Local fixtures use `RESEND_WEBHOOK_SECRET`. Run `bun run test:contact` for signed fixtures, delayed callbacks, races, retries, pre-migration behavior and provider failures.
+
+Previews share staging D1 and send test notifications to `delivered@resend.dev`. Match a unique test label in the Preview inbox with the Resend event. Expect no live webhook updates or scheduled retries there. After building, run `bun run test:worker` to exercise the scheduled handler against temporary local D1.
 
 ## Public page performance
 
@@ -28,7 +31,7 @@ Filter Workers Logs by the structured field `type = web_vital`. Group by `metric
 
 ## Database maintenance
 
-The scheduled job replaces complete UTC dates within the reporting window. A failed replacement leaves prior totals intact. Earlier partial days outside the window need a [separate reconciliation](./architecture/EMBED-RECOVERY.md). Review any `contact_retry_error` and failed scheduled invocations alongside the inbox.
+The production job replaces complete UTC dates within the reporting window. A failed replacement leaves prior totals intact. Earlier partial days outside the window need a [separate reconciliation](./architecture/EMBED-RECOVERY.md). Review any `contact_retry_error` and failed scheduled invocations alongside the inbox.
 
 Review record ages monthly against the [published retention periods](../src/app/privacy/page.tsx). Start with aggregate counts on the verified database. Review exceptions with the owner before any removal, including open correspondence, pending mail and historical records needed for reconciliation.
 

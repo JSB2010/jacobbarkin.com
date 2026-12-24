@@ -140,8 +140,8 @@ test("fails safely on an unavailable binding without exposing private details", 
 
 test("production and staging use separate counters with the expected minute budget", async () => {
   const ids = [];
-  for (const file of ["wrangler.jsonc", "wrangler.staging.json"]) {
-    const config = Bun.JSONC.parse(await Bun.file(file).text());
+  const production = Bun.JSONC.parse(await Bun.file("wrangler.jsonc").text());
+  for (const config of [production, production.previews]) {
     const binding = config.ratelimits.find(item => item.name === "CONTACT_RATE_LIMITER");
     expect(binding.simple).toEqual({ limit: 6, period: 60 });
     expect(binding.namespace_id).toMatch(/^\d+$/);

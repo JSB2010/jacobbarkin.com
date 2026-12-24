@@ -10,7 +10,10 @@ The Worker uses the `DB` binding declared in [`wrangler.jsonc`](../../wrangler.j
 | `bun run test:worker` | New local D1 database for the duration of the test. The `--serve` option keeps this test instance available until shutdown. |
 | `node scripts/test-d1-recovery.mjs` | Two disposable local D1 databases seeded with synthetic records. No accounts, snapshots or credentials are required. |
 | `bun run d1:migrate:local` | Wrangler’s persistent local D1 state. Separate from both databases above. |
-| Deployed Worker | The D1 database selected by its runtime binding. Check the target before any write, including a preview. |
+| Production and ordinary version URLs | The top-level `d1_databases` entry binds `DB` to `jacobbarkin-db`. Version URLs share production data. |
+| Worker Preview (`staging` in the scripts) | The `previews.d1_databases` entry binds `DB` to `jacobbarkin-staging-db`. All previews using this configuration share that database. |
+
+Use the verified database UUID for every hosted D1 operation. Wrangler resolves the bare `DB` argument against the top-level production binding. The D1 CLI's `--preview` flag selects a different setting called `preview_database_id`. Neither selects `previews.d1_databases`.
 
 The optional `bun run d1:pull` exports remote records and replaces the development SQLite file. It omits the original schema, so it cannot substitute for a full backup. Treat both the export and database as sensitive. Routine development and Worker tests need no remote records.
 
@@ -38,7 +41,7 @@ After installing the locked dependencies, run the following command at the repos
 node scripts/test-d1-recovery.mjs
 ```
 
-The [drill](../../scripts/test-d1-recovery.mjs) checks the two configured targets offline. It creates a private temporary directory with its own Wrangler configuration and random database IDs. All database commands use `--local`. The emulator needs permission to listen on loopback. The test takes no target or file arguments.
+The [drill](../../scripts/test-d1-recovery.mjs) checks both configured targets offline. It simulates hosted commands in memory and confirms that a mismatched name or UUID stops the migration. It then creates a private temporary directory with its own Wrangler configuration and random database IDs. All actual database commands use `--local`. The emulator needs permission to listen on loopback. The test takes no target or file arguments.
 
 1. Load the checked-in schema and populate every application table, including pending and delivered notifications.
 2. Export schema and data to SQL. Delete a synthetic submission and verify the corresponding notification disappears.
@@ -52,38 +55,35 @@ These are manual operations for an authorized operator. Run them in a private Ba
 
 ### Confirm the target
 
-Start with the intended environment. Change `target` deliberately for production. The [target check](../../scripts/check-d1-target.mjs) pins the account, Worker, binding, database name and UUID independently of the Wrangler files. The first check is offline. The second compares the same target with Cloudflare's read-only database metadata. Stop on any discrepancy.
+Start with the intended environment. Change `target` deliberately for production. The [target check](../../scripts/check-d1-target.mjs) pins the account, Worker and both database bindings independently of the Wrangler configuration. The first check returns the selected UUID offline. The second compares its UUID and name with Cloudflare's read-only database metadata. Stop on any discrepancy.
 
 ```bash
 set -euo pipefail
 set +x
 umask 077
 target=staging
-case "$target" in
-  staging) config=wrangler.staging.json ;;
-  production) config=wrangler.jsonc ;;
-  *) exit 1 ;;
-esac
+config=wrangler.jsonc
 wrangler=./node_modules/.bin/wrangler
-node scripts/check-d1-target.mjs "$target"
+database=$(node scripts/check-d1-target.mjs "$target" --uuid)
+readonly target config database
 verify_target() {
-  "$wrangler" d1 info DB --config "$config" --json |
+  "$wrangler" d1 info "$database" --config "$config" --json |
     node scripts/check-d1-target.mjs "$target" --info-stdin
 }
 verify_target
 ```
 
-Confirm the live Worker's `DB` binding and deployment version in Cloudflare. Record the UTC time, version, database UUID and incident or release reference in the private change record. If the binding was intentionally replaced, review the new UUID independently before updating the pins.
+In Cloudflare, confirm the `DB` binding and deployment version for the selected Worker or Preview. Record the UTC time, version, database UUID and incident or release reference in the private change record. If the binding was intentionally replaced, review the new UUID independently before updating the pins.
 
 ### Capture a checkpoint
 
-Schedule a maintenance window. A remote SQL export can interrupt database queries. Pause inbound writes and scheduled jobs, including contact retries and embed rollups. Account for in-flight mail and webhook retries. Record baseline table and row counts. Use an existing access-controlled encrypted directory outside the checkout for `D1_BACKUP_ROOT`. Wrangler can print a temporary signed URL during export. Keep the terminal private.
+Schedule a maintenance window. A remote SQL export can interrupt database queries. Pause writes from every deployment using the selected database. For production, include scheduled contact retries and embed rollups, and account for in-flight mail and webhook retries. Record baseline table and row counts. Use an existing access-controlled encrypted directory outside the checkout for `D1_BACKUP_ROOT`. Wrangler can print a temporary signed URL during export. Keep the terminal private.
 
 ```bash
 verify_target
 backup=$(mktemp -d "${D1_BACKUP_ROOT:?Select private encrypted backup storage}/${target}-XXXXXXXX")
-"$wrangler" d1 time-travel info DB --config "$config" --json > "$backup/bookmark.json"
-"$wrangler" d1 export DB --config "$config" --remote --output "$backup/full.sql"
+"$wrangler" d1 time-travel info "$database" --config "$config" --json > "$backup/bookmark.json"
+"$wrangler" d1 export "$database" --config "$config" --remote --output "$backup/full.sql"
 test -s "$backup/full.sql"
 (cd "$backup" && shasum -a 256 full.sql bookmark.json > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
 ```
@@ -98,14 +98,14 @@ Keep the bookmark and checksum with the protected backup and record their locati
 
 ```bash
 verify_target
-"$wrangler" d1 time-travel restore DB --config "$config" --bookmark="${RECOVERY_BOOKMARK:?Supply the approved known-good bookmark}"
+"$wrangler" d1 time-travel restore "$database" --config "$config" --bookmark="${RECOVERY_BOOKMARK:?Supply the approved known-good bookmark}"
 ```
 
 4. **Validate before resuming writes.** Confirm the restored UUID, timestamp, schema and counts against the selected checkpoint. The example below targets an in-place restore. For a separate recovery copy, run the same SQL against the verified recovery database directly. The first check should return `ok` and the second should return no violations. Compare submission and queue counts by status, event totals by date, active rules and template counts. On a checkpoint from before the [notification migration](../../migrations/2026-12-23-contact-notifications.sql), expect the queue table to be absent.
 
 ```bash
 verify_target
-"$wrangler" d1 execute DB --config "$config" --remote --command \
+"$wrangler" d1 execute "$database" --config "$config" --remote --command \
   "PRAGMA quick_check; PRAGMA foreign_key_check; SELECT status, COUNT(*) FROM contact_submissions GROUP BY status;"
 ```
 
