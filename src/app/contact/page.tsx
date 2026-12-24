@@ -43,12 +43,9 @@ export default function ContactPage() {
           </div>
         </div>
         <ContactFormCloudflare />
-      </div>
-      <div className={styles.landscape}>
-        <picture>
-          <source media="(max-width: 60rem)" srcSet="/photos/display/hike.webp" />
-          <Image src="/photos/hike.webp" alt="Low clouds over snow-dusted peaks and forest in Colorado." fill unoptimized />
-        </picture>
+        <div className={styles.photo}>
+          <Image src="/photos/display/hike.webp" alt="Low clouds over snow-dusted peaks, with a lake in the forest below." fill unoptimized />
+        </div>
       </div>
     </div>
   );

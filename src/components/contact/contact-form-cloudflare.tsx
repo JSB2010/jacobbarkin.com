@@ -169,7 +169,6 @@ export function ContactFormCloudflare() {
           <Mail className="size-5" aria-hidden />
           {!ready ? "Loading form…" : isSubmitting ? "Sending…" : "Send message"}
         </button>
-        <ContactRoute />
         <div role="status" aria-atomic="true">
           {!ready && <a className="text-link" href={contactEmail}>Email me directly</a>}
           {isSubmitting ? <span className="sr-only">Sending message…</span> : submitted && (
@@ -192,28 +191,5 @@ export function ContactFormCloudflare() {
         </p>
       </div>
     </form>
-  );
-}
-
-// The end of the line follows the button when inline errors change the form height.
-function ContactRoute() {
-  const path = "M-3000 134 H273 Q286 134 295 125 L338 82 Q347 73 360 73 H518 Q531 73 541 83 L550 92 Q559 101 572 101 H600 Q613 101 622 92 L714 0";
-  return (
-    <div aria-hidden className={styles.route}>
-      <svg width="714" height="145" fill="none">
-        <path d={path} stroke="white" strokeWidth="10" />
-        <path d={path} stroke="currentColor" strokeWidth="5" />
-        <g fill="currentColor" stroke="white" strokeWidth="2">
-          <circle cx="234" cy="134" r="9" />
-          <circle cx="493" cy="73" r="9" />
-          <circle cx="714" cy="0" r="9" />
-        </g>
-        <g fill="white">
-          <circle cx="234" cy="134" r="4.5" />
-          <circle cx="493" cy="73" r="4.5" />
-          <circle cx="714" cy="0" r="4.5" />
-        </g>
-      </svg>
-    </div>
   );
 }

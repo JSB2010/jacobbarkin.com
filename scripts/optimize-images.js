@@ -8,8 +8,8 @@ async function portfolioImages(check = false) {
   const root = path.join(__dirname, '../public');
   const photos = {
     canopy: 920, 'gaza-city-2007': 720, 'jfk-1973': 920, summer: 860,
-    jacob: 768, 'youth-board': 800, hike: 1600,
-    skiing: 720, biking: 720, 'wash-park': 720, 'turkey-trot': 720, hagen: 640,
+    jacob: 768, 'youth-board': 800, hike: 1100,
+    skiing: 720, biking: 720, 'wash-park': 720, 'turkey-trot': 720, hagen: 960,
   };
   const cards = {
     kenzis: 'preview', 'kent-denver-alerts': 'cover', 'lucky-sparrow': 'preview',

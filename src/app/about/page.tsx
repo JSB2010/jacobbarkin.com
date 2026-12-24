@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, GraduationCap, MountainSnow } from "lucide-react";
+import { ArrowRight, ChevronDown, GraduationCap, MountainSnow, PawPrint } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -178,8 +178,8 @@ export default function AboutPage() {
 
       <section className={styles.outside} aria-labelledby="outside">
         <div className={`wrap ${styles.mountains}`}>
+          <h2 id="outside"><MountainSnow size={34} aria-hidden /> Outside</h2>
           <div>
-            <h2 id="outside"><MountainSnow size={34} aria-hidden /> Outside</h2>
             <p>
               I love being outside in Colorado. In the winter I ski at Breckenridge.
               In the summer I trade my skis for a bike or a pair of hiking boots,
@@ -222,13 +222,20 @@ export default function AboutPage() {
                 alt="Giving a thumbs up in my hat and sunglasses at the Turkey Trot." />
               <figcaption>Turkey Trot</figcaption>
             </figure>
-            <figure>
-              <Image src="/photos/display/hagen.webp" width={640} height={640} unoptimized
-                alt="Hagen, a chocolate Lab in an orange bandana, looking up at the camera." />
-              <figcaption>My dog, Hagen</figcaption>
-            </figure>
           </div>
         </div>
+      </section>
+
+      <section className={`wrap ${styles.hagen}`} aria-labelledby="hagen">
+        <div className={styles.prose}>
+          <h2 id="hagen"><PawPrint size={34} aria-hidden /> My dog, Hagen</h2>
+          <p>
+            He’s a chocolate Lab. You’ll also find him waiting for the train at the
+            stations on this site. Pet him and he’ll say hello.
+          </p>
+        </div>
+        <Image src="/photos/display/hagen.webp" width={960} height={720} unoptimized
+          alt="Hagen, a chocolate Lab in a red and white bandana, sitting on a wooden deck and looking at the camera." />
       </section>
     </article>
   );

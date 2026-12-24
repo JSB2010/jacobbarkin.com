@@ -2,7 +2,7 @@
 @property --scene { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .stage {
   --platform: 8.5rem;
-  --tall: calc(clamp(38rem, 100svh - 5rem, 64rem) - var(--platform));
+  --tall: calc(clamp(38rem, 100svh - 4.5rem, 64rem) - var(--platform));
   --scene: clamp(22rem, 51svh, 32rem);
   position: relative;
   isolation: isolate;
