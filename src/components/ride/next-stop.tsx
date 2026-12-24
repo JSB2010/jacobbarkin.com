@@ -25,14 +25,15 @@ function Departure({ next }: { next: Stop }) {
   const view = useRef({ time: 0, arrival: 0 });
 
   useEffect(() => {
-    const node = canvas.current, c = node?.getContext("2d");
-    if (!node || !c) return;
+    const node = canvas.current, label = name.current, c = node?.getContext("2d");
+    if (!node || !label || !c) return;
     const dark = resolvedTheme === "dark", { fontFamily } = getComputedStyle(document.body);
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0, then = 0, scene: typeof import("./scenery") | undefined, shown = false, asked = false;
+    let disposed = false;
     const paint = () => {
-      if (!scene || !node.height) return;
-      const words = name.current!.offsetHeight, zoom = scene.zoom(node.clientWidth, node.clientHeight - words);
+      if (disposed || !scene || !node.height) return;
+      const words = label.offsetHeight, zoom = scene.zoom(node.clientWidth, node.clientHeight - words);
       const width = node.clientWidth / zoom, height = node.clientHeight / zoom, head = height - scene.sceneHeight, scale = node.width / width;
       const { time, arrival } = view.current, left = still ? 0 : (1 - clamp(arrival / 2)) ** 3;
       c.setTransform(scale, 0, 0, scale, 0, head * scale);
@@ -45,6 +46,7 @@ function Departure({ next }: { next: Stop }) {
       });
     };
     const frame = (now: number) => {
+      if (disposed) return;
       const dt = clamp((now - then) / 1000, 0, .05);
       then = now;
       if (playing) view.current.time += dt;
@@ -53,11 +55,12 @@ function Departure({ next }: { next: Stop }) {
       raf = playing || view.current.arrival < 2.8 ? requestAnimationFrame(frame) : 0;
     };
     const run = () => {
-      if (raf || !shown || !scene || still) return;
+      if (disposed || raf || !shown || !scene || still) return;
       then = performance.now();
       raf = requestAnimationFrame(frame);
     };
     const resize = new ResizeObserver(() => {
+      if (disposed) return;
       const density = Math.min(devicePixelRatio || 1, 2);
       node.width = Math.round(node.clientWidth * density);
       node.height = Math.round(node.clientHeight * density);
@@ -66,17 +69,24 @@ function Departure({ next }: { next: Stop }) {
     resize.observe(node);
     // Get the scene ready just before it's needed, then hold the train until it can be seen.
     const visible = new IntersectionObserver(entries => {
+      if (disposed) return;
       const { isIntersecting, intersectionRatio } = entries[entries.length - 1];
       shown = isIntersecting && intersectionRatio > .3;
       if (isIntersecting && !asked) {
         asked = true;
-        void import("./scenery").then(loaded => { scene = loaded; paint(); run(); });
+        void import("./scenery").then(loaded => {
+          if (disposed) return;
+          scene = loaded;
+          paint();
+          run();
+        });
       }
       if (shown) run();
       else { cancelAnimationFrame(raf); raf = 0; }
     }, { rootMargin: "120px 0px", threshold: [0, .35] });
     visible.observe(node);
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       resize.disconnect();
       visible.disconnect();

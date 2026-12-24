@@ -56,7 +56,8 @@
 		"binding": "IMAGES"
 	},
 	"ratelimits": [
-		{ "name": "CONTACT_RATE_LIMITER", "namespace_id": "2843101", "simple": { "limit": 6, "period": 60 } }
+		{ "name": "CONTACT_RATE_LIMITER", "namespace_id": "2843101", "simple": { "limit": 6, "period": 60 } },
+		{ "name": "VITALS_RATE_LIMITER", "namespace_id": "2843103", "simple": { "limit": 60, "period": 60 } }
 	],
 	// D1 Database binding
 	"d1_databases": [

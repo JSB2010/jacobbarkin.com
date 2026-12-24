@@ -29,6 +29,10 @@ assert.deepEqual(previews.ratelimits, [{
   name: "CONTACT_RATE_LIMITER", namespace_id: "2843102", simple: { limit: 6, period: 60 },
 }]);
 assert(!config.ratelimits.some(rate => rate.namespace_id === "2843102"), "Rate limit counters must be isolated.");
+assert.deepEqual(config.ratelimits.find(rate => rate.name === "VITALS_RATE_LIMITER"), {
+  name: "VITALS_RATE_LIMITER", namespace_id: "2843103", simple: { limit: 60, period: 60 },
+});
+assert.equal(new Set(config.ratelimits.map(rate => rate.namespace_id)).size, config.ratelimits.length);
 assert(!previews.services?.length, "A preview cannot call through to the production Worker.");
 assert(!previews.secrets_store_secrets?.length, "Do not bind release credentials to previews.");
 assert(!previews.triggers && !previews.routes && !previews.route, "Previews must not have schedules or routes.");

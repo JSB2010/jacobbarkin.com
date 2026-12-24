@@ -5,6 +5,7 @@ const getCloudflareContext = mock();
 mock.module("server-only", () => ({}));
 mock.module("@opennextjs/cloudflare", () => ({ getCloudflareContext }));
 const { parseContactRequest } = await import("../src/lib/contact/guard");
+const { POST: reportVital } = await import("../src/app/api/vitals/route");
 
 const origin = "https://example.com";
 const message = {
@@ -148,4 +149,26 @@ test("production and staging use separate counters with the expected minute budg
     ids.push(binding.namespace_id);
   }
   expect(ids[0]).not.toBe(ids[1]);
+});
+
+test("vitals skip excess or unavailable samples without using the contact budget", async () => {
+  const info = spyOn(console, "info").mockImplementation(() => {});
+  const vitals = mock().mockResolvedValueOnce({ success: true })
+    .mockResolvedValueOnce({ success: false }).mockRejectedValueOnce(new Error("unavailable"));
+  getCloudflareContext.mockResolvedValue({
+    env: { VITALS_RATE_LIMITER: { limit: vitals }, CONTACT_RATE_LIMITER: { limit } },
+  });
+  const sample = { page: "home", viewport: "small", metric: "LCP", value: 1200 };
+  const report = () => reportVital(new Request(origin + "/api/vitals", {
+    method: "POST", body: JSON.stringify(sample),
+    headers: { origin, "content-type": "application/json", "cf-connecting-ip": ip,
+      "content-length": String(JSON.stringify(sample).length) },
+  }));
+  for (let i = 0; i < 3; i++) expect((await report()).status).toBe(204);
+  getCloudflareContext.mockResolvedValueOnce({ env: {} });
+  expect((await report()).status).toBe(204);
+  expect(vitals).toHaveBeenCalledTimes(3);
+  expect(vitals.mock.calls[0][0].key).toMatch(/^vitals:[a-f0-9]{64}$/);
+  expect(info.mock.calls).toEqual([[{ type: "web_vital", ...sample }]]);
+  expect(limit).not.toHaveBeenCalled();
 });

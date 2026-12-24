@@ -27,6 +27,8 @@ Previews share staging D1 and send test notifications to `delivered@resend.dev`.
 
 ## Public page performance
 
+The production-only `VITALS_RATE_LIMITER` has a separate budget of 60 samples per network address per minute at each Cloudflare location. Excess samples and reports received while the counter is unavailable return 204 without a log entry. This does not consume any contact form allowance.
+
 Filter Workers Logs by the structured field `type = web_vital`. Group by `metric`, `viewport` and `page`, and compare the 75th percentile of `value` over a rolling 28 days. Aim for LCP at or under 2,500 ms, INP at or under 200 ms and CLS at or under 0.1. Reports are sampled with the Worker logs, so inspect sample counts before drawing conclusions. Low traffic can require a longer window or a lab comparison. The first-party reporter skips admin pages, version URLs, Do Not Track and Global Privacy Control. It submits fixed page groups and rounded numbers without visitor identifiers.
 
 ## Database maintenance

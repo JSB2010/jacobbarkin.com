@@ -1,3 +1,5 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { counterKey, type RateLimiter } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const sample = z.strictObject({
@@ -23,6 +25,17 @@ export async function POST(request: Request) {
   if (request.headers.get("content-type") !== "application/json") return new Response(null, { status: 415 });
   const parsed = sample.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400 });
+  // Performance telemetry is optional. Drop excess samples without logging
+  // them or consuming the contact form's separate rate limit.
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const limiter = (env as { VITALS_RATE_LIMITER?: RateLimiter }).VITALS_RATE_LIMITER;
+    if (!limiter) return new Response(null, { status: 204 });
+    const key = await counterKey("vitals", request.headers.get("cf-connecting-ip") || "unknown");
+    if (!(await limiter.limit({ key, delta: 1 })).success) return new Response(null, { status: 204 });
+  } catch {
+    return new Response(null, { status: 204 });
+  }
   console.info({ type: "web_vital", ...parsed.data });
   return new Response(null, { status: 204 });
 }

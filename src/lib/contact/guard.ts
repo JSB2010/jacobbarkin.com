@@ -1,6 +1,7 @@
 import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { z } from "zod";
+import { counterKey, type RateLimiter } from "../rate-limit";
 import { contactFormSchema } from "./schema";
 
 const maxBytes = 32 * 1024;
@@ -9,10 +10,6 @@ const schema = contactFormSchema.extend({
   userAgent: z.string().max(1024).optional(),
   source: z.string().max(100).optional(),
 });
-
-interface RateLimiter {
-  limit(opts: { key: string; delta: number }): Promise<{ success: boolean }>;
-}
 
 function reject(status: number, error: string, details?: Record<string, string[] | undefined>) {
   const headers = new Headers({ "Cache-Control": "no-store" });
@@ -48,12 +45,6 @@ async function readBody(request: Request) {
   }
 }
 
-async function key(kind: string, value: string) {
-  // Keep raw email addresses and network addresses out of the counter keys.
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return kind + ":" + Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
 async function canSubmit(email: string, ip: string | null) {
   const { env } = await getCloudflareContext({ async: true });
   const { CONTACT_RATE_LIMITER: limiter } = env as { CONTACT_RATE_LIMITER?: RateLimiter };
@@ -64,10 +55,10 @@ async function canSubmit(email: string, ip: string | null) {
 
   // The six-unit minute budget gives each sender three attempts. The separate
   // network budget allows a larger burst from schools or other shared IPs.
-  const sender = await limiter.limit({ key: await key("sender", email.toLowerCase()), delta: 2 });
+  const sender = await limiter.limit({ key: await counterKey("sender", email.toLowerCase()), delta: 2 });
   if (!sender.success) return false;
   if (!ip) return true;
-  const network = await limiter.limit({ key: await key("network", ip), delta: 1 });
+  const network = await limiter.limit({ key: await counterKey("network", ip), delta: 1 });
   return network.success;
 }
 
