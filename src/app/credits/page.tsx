@@ -10,8 +10,8 @@ export default function Credits() {
     <article className={`wrap ${styles.credits}`}>
       <h1 className="display">Credits</h1>
       <p className="lead">
-        The train and everything it passes are drawn in code. The skiing, biking and running photos and
-        the one of Hagen on <Link href="/about#outside">About</Link>, the mountain view on <Link href="/contact">Contact</Link>, and the YouthBiz gala and
+        The train and everything it passes are drawn in code. The photos of me <Link href="/about#outside">skiing, biking and running</Link>,
+        the one of <Link href="/about#hagen">Hagen</Link>, the mountain view on <Link href="/contact">Contact</Link>, and the YouthBiz gala and
         Colorado State Capitol photos on the{" "}
         <Link href="/advocacy">Advocacy page</Link> come from my photo library.
       </p>

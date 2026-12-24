@@ -3,6 +3,7 @@
 // only the reviewed, additive release migration. Never rebuild history here.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkTarget } from "./check-d1-target.mjs";
 
@@ -19,7 +20,11 @@ export function migrateHosted(target, run) {
   const { config, uuid } = checkTarget(target);
   const info = JSON.parse(run("info", uuid, "--config", config, "--json"));
   checkTarget(target, info);
-  run("execute", uuid, "--remote", "--config", config, "--file", "migrations/2026-12-23-contact-notifications.sql");
+  // Use D1's query endpoint for these two statements. Wrangler's remote
+  // --file mode uses bulk import, which can interrupt application queries.
+  const sql = readFileSync(resolve(root, "migrations/2026-12-23-contact-notifications.sql"), "utf8");
+  // Keep the leading SQL comment from being parsed as a CLI option.
+  run("execute", uuid, "--remote", "--config", config, `--command=${sql}`);
 }
 
 if (process.argv[1] === import.meta.filename) {

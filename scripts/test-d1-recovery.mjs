@@ -13,6 +13,8 @@ import { checkTarget } from "./check-d1-target.mjs";
 import { migrateHosted } from "./migrate-d1.mjs";
 
 assert.equal(process.argv.length, 2, "Recovery rehearsal is local only and takes no arguments.");
+const root = resolve(import.meta.dirname, "..");
+const migration = readFileSync(join(root, "migrations/2026-12-23-contact-notifications.sql"), "utf8");
 const production = checkTarget("production");
 const staging = checkTarget("staging");
 assert.notEqual(staging.uuid, production.uuid);
@@ -32,14 +34,12 @@ for (const [label, target, other] of [["staging", staging, production], ["produc
   simulate(target);
   assert.deepEqual(calls, [lookup, [
     "execute", target.uuid, "--remote", "--config", "wrangler.jsonc",
-    "--file", "migrations/2026-12-23-contact-notifications.sql",
+    `--command=${migration}`,
   ]]);
 }
 
-const root = resolve(import.meta.dirname, "..");
 const wrangler = join(root, "node_modules/wrangler/bin/wrangler.js");
 const schema = readFileSync(join(root, "src/lib/db/schema.sql"), "utf8");
-const migration = readFileSync(join(root, "migrations/2026-12-23-contact-notifications.sql"), "utf8");
 assert(schema.includes(migration.trim()), "Notification migration must match the bootstrap schema.");
 for (const args of [[], ["--remote"], ["production", "--local"], ["prod"]]) {
   assert.throws(() => execFileSync(process.execPath, ["scripts/migrate-d1.mjs", ...args], {
@@ -156,14 +156,13 @@ try {
     .map(table => `INSERT INTO ${table} ${fixtures[table]};`).join("\n");
   writeFileSync(join(cwd, "seed.sql"), schema.replace(migration.trim(), "") + "\n" + inserts, { mode: 0o600 });
   local("execute", "SOURCE", "--yes", "--file", "seed.sql");
-  writeFileSync(join(cwd, "release.sql"), migration);
-  local("execute", "SOURCE", "--yes", "--file", "release.sql");
+  local("execute", "SOURCE", "--yes", `--command=${migration}`);
   assert.deepEqual(query("SOURCE", "SELECT * FROM contact_notifications"), [[]]);
   assert.deepEqual(query("SOURCE", "SELECT label, environment, notes FROM embed_installations"),
     [[{ label: "Saved label", environment: "staging", notes: "Keep these notes" }]]);
   query("SOURCE", "INSERT INTO contact_notifications " + fixtures.contact_notifications);
   const expected = snapshot("SOURCE");
-  local("execute", "SOURCE", "--yes", "--file", "release.sql");
+  local("execute", "SOURCE", "--yes", `--command=${migration}`);
   assert.deepEqual(snapshot("SOURCE"), expected, "Repeating the release migration changed existing data.");
   local("export", "SOURCE", "--output", "checkpoint.sql");
 

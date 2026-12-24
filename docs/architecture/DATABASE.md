@@ -75,7 +75,11 @@ verify_target
 
 In Cloudflare, confirm the `DB` binding and deployment version for the selected Worker or Preview. Record the UTC time, version, database UUID and incident or release reference in the private change record. If the binding was intentionally replaced, review the new UUID independently before updating the pins.
 
-### Capture a checkpoint
+### Capture a checkpoint for the notification migration
+
+After confirming the target, save the current D1 Time Travel bookmark, database UUID, UTC time, baseline counts and active Worker version privately outside the checkout. Verify that the bookmark is present and retain it through the release window. The notification migration uses Wrangler’s `--command` query path to create an empty table and index. It leaves existing rows alone. Verify the table, index and existing submission count after applying it. If the application needs to roll back, the previous Worker can ignore the new table.
+
+### Export a full backup for longer retention
 
 Schedule a maintenance window. A remote SQL export can interrupt database queries. Pause writes from every deployment using the selected database. For production, include scheduled contact retries and embed rollups, and account for in-flight mail and webhook retries. Record baseline table and row counts. Use an existing access-controlled encrypted directory outside the checkout for `D1_BACKUP_ROOT`. Wrangler can print a temporary signed URL during export. Keep the terminal private.
 
