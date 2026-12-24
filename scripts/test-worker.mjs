@@ -79,7 +79,7 @@ async function checkWorker(port) {
 
   const { body: sitemap } = await check("/sitemap.xml");
   const pages = new Set(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), m => new URL(m[1]).pathname));
-  for (const path of ["/", "/about", "/writing", "/advocacy", "/projects", "/contact"]) {
+  for (const path of ["/", "/about", "/writing", "/advocacy", "/projects", "/contact", "/embed"]) {
     assert(pages.has(path), `Missing sitemap entry for ${path}`);
   }
   for (const path of pages) {
@@ -104,6 +104,11 @@ async function checkWorker(port) {
     assert.match(script.headers.get("cache-control") ?? "", /max-age=300,/);
     assert.match(script.headers.get("content-type") ?? "", /javascript/);
   }
+  assert.match((await check("/embed/debug")).body, /name="robots" content="noindex/);
+  await check("/embed/smoke.html", 404);
+  await check("/photos/snow.webp", 404);
+  await check("/photos/display/snow.webp");
+  await check("/photos/display/mobile/snow.webp");
   const manifest = JSON.parse((await check("/manifest.webmanifest")).body);
   for (const shortcut of manifest.shortcuts) {
     assert(pages.has(shortcut.url), `Invalid installed shortcut ${shortcut.url}`);

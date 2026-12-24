@@ -12,7 +12,7 @@ bun install --frozen-lockfile
 bun run dev:no-pull
 ```
 
-Open [localhost:3000](http://localhost:3000). This starts the public site with local data. The separate `bun run dev` command downloads a remote D1 snapshot and replaces the local database. Use test credentials for integrations. A live Resend key can send real email even on localhost.
+Open [localhost:3000](http://localhost:3000). This starts the public site with local data. Both `bun run dev` and `bun run dev:no-pull` use local data. Only an explicit `bun run d1:pull` refreshes the database from remote D1. Use test credentials for integrations. A live Resend key can send real email even on localhost.
 
 ## Where to edit
 

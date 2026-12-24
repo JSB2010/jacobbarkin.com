@@ -1,40 +1,24 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules
 /.pnp
 .pnp.js
 
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
+# Next.js
 /deploy-temp/
 /deploy-static/
 .next
 out
-node_modules
 
 # Cloudflare Workers / OpenNext
-/.open-next/
 .open-next
 .wrangler
-/.wrangler-dry-run/
 .wrangler-dry-run
 cloudflare-env.d.ts
-**/.next/**/*.pack
-**/.next/cache/**
-**/node_modules/**
-**/node_modules/@cloudflare/**
-**/node_modules/@next/**
-**/node_modules/.cache/**
-**/.next/cache/webpack/**
-**/.next/server/**
-**/.next/static/**
-**/.next/trace
-**/.next/types/**
 
 # production
 /build

@@ -19,6 +19,13 @@ assert.throws(() => checkTarget("staging", production), /metadata/);
 const root = resolve(import.meta.dirname, "..");
 const wrangler = join(root, "node_modules/wrangler/bin/wrangler.js");
 const schema = readFileSync(join(root, "src/lib/db/schema.sql"), "utf8");
+const migration = readFileSync(join(root, "migrations/2026-12-23-contact-notifications.sql"), "utf8");
+assert(schema.includes(migration.trim()), "Notification migration must match the bootstrap schema.");
+for (const args of [[], ["--remote"], ["production", "--local"], ["prod"]]) {
+  assert.throws(() => execFileSync(process.execPath, ["scripts/migrate-d1.mjs", ...args], {
+    cwd: root, stdio: "pipe", env: { PATH: process.env.PATH, HOME: "/nonexistent", CI: "true" },
+  }), /Usage: bun run d1:migrate/);
+}
 const stamp = "'2026-01-02T03:04:05.000Z'";
 // Include queue state, a confirmed delivery, escaped text and a composite key.
 const fixtures = {
@@ -31,7 +38,8 @@ const fixtures = {
   embed_analytics: "(id, page_url) VALUES ('analytics', 'https://example.test/')",
   embed_heartbeat: "(id, page_url) VALUES ('heartbeat', 'https://example.test/')",
   embed_sites: `(page_host, first_seen, last_seen) VALUES ('example.test', ${stamp}, ${stamp})`,
-  embed_installations: `(installation_id, page_host, first_seen, last_seen) VALUES ('test', 'example.test', ${stamp}, ${stamp})`,
+  embed_installations: `(installation_id, page_host, first_seen, last_seen, label, environment, notes)
+    VALUES ('test', 'example.test', ${stamp}, ${stamp}, 'Saved label', 'staging', 'Keep these notes')`,
   embed_events: `(id, installation_id, session_id, page_view_id, page_url, event_name, event_type)
     VALUES ('event', 'test', 'session', 'page', 'https://example.test/', 'impression', 'impression')`,
   embed_templates: "(id, name, category) VALUES ('template', 'Example', 'sample')",
@@ -80,10 +88,19 @@ try {
       binding, database_name: "test-" + binding.toLowerCase(), database_id: randomUUID(),
     })),
   }));
-  const inserts = tables.map(table => `INSERT INTO ${table} ${fixtures[table]};`).join("\n");
-  writeFileSync(join(cwd, "seed.sql"), schema + "\n" + inserts, { mode: 0o600 });
+  const inserts = tables.filter(table => table !== "contact_notifications")
+    .map(table => `INSERT INTO ${table} ${fixtures[table]};`).join("\n");
+  writeFileSync(join(cwd, "seed.sql"), schema.replace(migration.trim(), "") + "\n" + inserts, { mode: 0o600 });
   local("execute", "SOURCE", "--yes", "--file", "seed.sql");
+  writeFileSync(join(cwd, "release.sql"), migration);
+  local("execute", "SOURCE", "--yes", "--file", "release.sql");
+  assert.deepEqual(query("SOURCE", "SELECT * FROM contact_notifications"), [[]]);
+  assert.deepEqual(query("SOURCE", "SELECT label, environment, notes FROM embed_installations"),
+    [[{ label: "Saved label", environment: "staging", notes: "Keep these notes" }]]);
+  query("SOURCE", "INSERT INTO contact_notifications " + fixtures.contact_notifications);
   const expected = snapshot("SOURCE");
+  local("execute", "SOURCE", "--yes", "--file", "release.sql");
+  assert.deepEqual(snapshot("SOURCE"), expected, "Repeating the release migration changed existing data.");
   local("export", "SOURCE", "--output", "checkpoint.sql");
 
   // Simulate a post-backup loss. A real restore must preserve that isolated

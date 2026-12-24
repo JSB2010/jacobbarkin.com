@@ -20,6 +20,7 @@ export default {
     ctx.waitUntil(
       retryContactNotifications(env.DB, env).catch(() => {
         console.error({ type: "contact_retry_error" });
+        throw new Error("Contact retry job failed");
       })
     );
 

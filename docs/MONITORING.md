@@ -26,6 +26,18 @@ The [signed webhook](../src/app/api/webhooks/resend/route.ts) checks the origina
 
 Filter Workers Logs by the structured field `type = web_vital`. Group by `metric`, `viewport` and `page`, and compare the 75th percentile of `value` over a rolling 28 days. Aim for LCP at or under 2,500 ms, INP at or under 200 ms and CLS at or under 0.1. Reports are sampled with the Worker logs, so inspect sample counts before drawing conclusions. Low traffic can require a longer window or a lab comparison. The first-party reporter skips admin pages, version URLs, Do Not Track and Global Privacy Control. It submits fixed page groups and rounded numbers without visitor identifiers.
 
+## Database maintenance
+
+The scheduled job replaces complete UTC dates within the reporting window. A failed replacement leaves prior totals intact. Earlier partial days outside the window need a [separate reconciliation](./architecture/EMBED-RECOVERY.md). Review any `contact_retry_error` and failed scheduled invocations alongside the inbox.
+
+Review record ages monthly against the [published retention periods](../src/app/privacy/page.tsx). Start with aggregate counts on the verified database. Review exceptions with the owner before any removal, including open correspondence, pending mail and historical records needed for reconciliation.
+
+```sql
+SELECT
+  (SELECT COUNT(*) FROM contact_submissions WHERE created_at < date('now', '-24 months')) AS older_contacts,
+  (SELECT COUNT(*) FROM embed_events WHERE created_at < date('now', '-12 months')) AS older_embed_events;
+```
+
 ## Investigate a regression
 
 The `uptime` field counts milliseconds since the first health probe in the responding Worker isolate. It resets on a cold start and can vary between requests. Measure site availability with external probes over time.

@@ -141,8 +141,8 @@ async function fetchSiteContext(body: Record<string, unknown>) {
     if (!response.ok || !contentType.toLowerCase().includes("text/html")) return "";
     const html = await response.text();
     return extractSiteContext(html.slice(0, 250000), siteUrl);
-  } catch (error) {
-    console.warn("Site exploration failed", error);
+  } catch {
+    console.warn({ type: "embed_site_context_unavailable" });
     return "";
   } finally {
     clearTimeout(timeout);
@@ -188,7 +188,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "GEMINI_API_KEY is not configured" }, { status: 503 });
   }
 
-  const body = (await request.json()) as Record<string, unknown>;
+  const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Expected a JSON object" }, { status: 400 });
+  }
   const style = coerceStyle(body.style);
   const surface = coerceSurface(body.surface);
   const messages = coerceMessages(body.messages);
@@ -216,6 +219,8 @@ export async function POST(request: NextRequest) {
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: "POST",
+      signal: AbortSignal.timeout(30_000),
+      redirect: "manual",
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": env.GEMINI_API_KEY,
@@ -231,29 +236,31 @@ export async function POST(request: NextRequest) {
         },
       }),
     }
-  );
+  ).catch(() => null);
 
-  if (!response.ok) {
-    const detail = await response.text();
-    console.error("Gemini HTML generation failed", detail);
+  // Provider errors and malformed output can include private draft content.
+  if (!response?.ok) {
+    console.error({ type: "embed_generation_failed", status: response?.status });
     return NextResponse.json({ error: "Gemini request failed" }, { status: 502 });
   }
 
-  const result = await response.json();
-  const text = (result.candidates || [])
-    .flatMap((candidate: Record<string, unknown>) => {
-      const content = candidate.content as { parts?: { text?: string }[] } | undefined;
-      return content?.parts || [];
-    })
-    .map((part: { text?: string }) => part.text || "")
-    .join("\n")
-    .trim();
-
   let parsed: Record<string, unknown>;
   try {
+    const result = await response.json();
+    const text = (result.candidates || [])
+      .flatMap((candidate: Record<string, unknown>) => {
+        const content = candidate.content as { parts?: { text?: string }[] } | undefined;
+        return content?.parts || [];
+      })
+      .map((part: { text?: string }) => part.text || "")
+      .join("\n")
+      .trim();
     parsed = extractJsonObject(text);
-  } catch (error) {
-    console.error("Gemini HTML generation returned invalid JSON", error, text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("Expected an object");
+    }
+  } catch {
+    console.error({ type: "embed_generation_invalid_json" });
     return NextResponse.json({ error: "Gemini returned invalid JSON" }, { status: 502 });
   }
 

@@ -81,6 +81,9 @@ export default function EmbedPageClient({ instructionsText }: EmbedPageClientPro
   useEffect(() => {
     const script = document.createElement("script");
     script.src = "/embed/credit.js";
+    // The preview should not register installations or apply client rules.
+    script.setAttribute("data-no-track", "");
+    script.setAttribute("data-no-rules", "");
     script.async = true;
     script.onerror = () => setPreviewError(true);
     document.head.appendChild(script);

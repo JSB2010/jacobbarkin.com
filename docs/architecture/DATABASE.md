@@ -22,13 +22,13 @@ The optional `bun run d1:pull` exports remote records and replaces the developme
 | `contact_notifications` | Delivery attempts, retry schedule, provider message IDs and outcomes. Deleting the parent submission also deletes its notification row. |
 | `embed_events`, `embed_installations`, `embed_daily_metrics` | Event history, current installation summaries and scheduled reporting aggregates. |
 | `embed_sites`, `embed_templates`, `embed_rules`, `embed_custom_content` | Per-site settings, reusable content and rules evaluated for embed requests. |
-| `embed_analytics`, `embed_heartbeat` | Historical records read by the upgrade script when backfilling the current tables. |
+| `embed_analytics`, `embed_heartbeat` | Historical records retained for reference. The release migration leaves them untouched. |
 
 ## Change a schema
 
-Update the fresh-database schema and record migration SQL under [`migrations/`](../../migrations/). Review [`scripts/migrate-d1.mjs`](../../scripts/migrate-d1.mjs) too. It applies the schema, adds specific missing columns, backfills events and rebuilds aggregates. It does not automatically execute every file in the migrations directory.
+Update the fresh-database schema and record migration SQL under [`migrations/`](../../migrations/). Review [the migration runner](../../scripts/migrate-d1.mjs) too. Local mode applies the bootstrap schema. Hosted mode verifies the configured account and target database metadata before applying only the additive [contact notification migration](../../migrations/2026-12-23-contact-notifications.sql). The runner rejects omitted targets and the old `--remote` flag. It never rebuilds historical metrics or installation records.
 
-Run `bun run d1:migrate:local` on representative local state. Check that existing data survives and that a second run produces the expected counts. Run the Worker test suite separately to check a fresh database. Treat production migration as a separate operation and follow the [deployment guide](../DEPLOYMENT.md).
+Run `bun run d1:migrate:local` on representative local state. Check that existing data survives and that a second run produces the expected counts. Run `bun run test:recovery` to rehearse the release migration twice and verify both records and metadata. After verifying the target and capturing a checkpoint, use `bun run d1:migrate staging` or `bun run d1:migrate production` for the approved environment. Run the Worker test suite separately to check a fresh database. Treat production migration as a separate operation and follow the [deployment guide](../DEPLOYMENT.md).
 
 ## Rehearse recovery locally
 

@@ -65,6 +65,8 @@
   let instanceCounter = 0;
   let pageViewCounter = 0;
   const ruleSubscribers = [];
+  const connectedCredits = new Set();
+  let rulesStarted = false;
 
   function generateId(prefix) {
     const bytes = window.crypto.getRandomValues(new Uint8Array(16));
@@ -100,17 +102,15 @@
   function getPageContext() {
     if (window.__jbCreditPageContext) return window.__jbCreditPageContext;
 
-    const pageUrl = window.location.href.substring(0, 2048);
-    const referrerUrl = (document.referrer || '').substring(0, 2048);
-    const pageParts = getUrlParts(pageUrl);
-    const referrerParts = getUrlParts(referrerUrl);
+    const pageParts = getUrlParts(window.location.href);
+    const referrerParts = getUrlParts(document.referrer);
     const language = navigator.language || (navigator.languages && navigator.languages[0]) || null;
     const timezoneOffset = new Date().getTimezoneOffset();
     const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
 
     window.__jbCreditPageContext = {
-      pageUrl,
-      referrerUrl,
+      pageUrl: pageParts ? pageParts.pageUrl : '',
+      referrerUrl: referrerParts ? referrerParts.origin : null,
       pageParts,
       referrerParts,
       language,
@@ -121,25 +121,34 @@
     return window.__jbCreditPageContext;
   }
 
-  function sanitizeRuleCacheUrl(pageUrl) {
+  // Only rule evaluation needs query parameters (exact_url and query_contains).
+  function getRuleUrl(pageUrl) {
     try {
       const url = new URL(pageUrl);
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+      url.username = '';
+      url.password = '';
       url.hash = '';
       RULE_CACHE_REFRESH_PARAMS.forEach((param) => url.searchParams.delete(param));
       return url.toString();
     } catch {
-      return pageUrl;
+      return '';
     }
   }
 
   function getRuleCacheKey(context) {
+    // Keep arbitrary query values out of the embedding site's session storage.
+    const params = new URL(context.page_url).searchParams;
+    for (const name of params.keys()) {
+      if (!['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].includes(name)) return null;
+    }
     return [
       RULE_CACHE_PREFIX,
       VERSION,
       API_BASE,
       context.installation_id || '',
       context.site_key || '',
-      sanitizeRuleCacheUrl(context.page_url || ''),
+      context.page_url,
       context.referrer_host || '',
       context.device_type || '',
       context.language || '',
@@ -227,12 +236,36 @@
     return source && source.getAttribute ? source.getAttribute(name) : null;
   }
 
-  function hasGlobalFlag(name) {
-    const source = getGlobalEmbedSource();
+  function hasFlag(element, name) {
     return Boolean(
-      (currentScript && currentScript.hasAttribute && currentScript.hasAttribute(name)) ||
-      (source && source.hasAttribute && source.hasAttribute(name))
+      (currentScript && currentScript.hasAttribute(name)) ||
+      (element && element.hasAttribute(name))
     );
+  }
+
+  function canTrack(element) {
+    return navigator.globalPrivacyControl !== true &&
+      !hasFlag(element || document.querySelector('jb-credit'), 'data-no-track');
+  }
+
+  function getRuleSource() {
+    // Connected credits may live inside a shadow root.
+    if (connectedCredits.size) {
+      for (const credit of connectedCredits) {
+        if (!credit.hasAttribute('data-no-rules')) return credit;
+      }
+      return null;
+    }
+    const manual = document.querySelector('jb-credit');
+    if (!manual) return currentScript;
+    if (!manual.hasAttribute('data-no-rules')) return manual;
+    return document.querySelector('jb-credit:not([data-no-rules])');
+  }
+
+  function startRules(source) {
+    if (rulesStarted || !source || hasFlag(source, 'data-no-rules')) return;
+    rulesStarted = true;
+    checkCustomContent({ source });
   }
 
   function onReady(callback) {
@@ -412,22 +445,22 @@
     return false;
   }
 
-  async function runLegacyCustomContentFallback() {
+  async function runLegacyCustomContentFallback(element, pageParts) {
+    if (hasFlag(element, 'data-no-rules')) return false;
     try {
-      const pageUrl = window.location.href;
-      const pageHost = window.location.hostname;
-      const legacyResponse = await fetch(`${CUSTOM_CONTENT_ENDPOINT}?url=${encodeURIComponent(pageUrl)}&host=${encodeURIComponent(pageHost)}`, {
+      const legacyResponse = await fetch(`${CUSTOM_CONTENT_ENDPOINT}?url=${encodeURIComponent(pageParts.pageUrl)}&host=${encodeURIComponent(pageParts.host)}`, {
         method: 'GET',
         mode: 'cors',
         credentials: 'omit',
+        referrerPolicy: 'no-referrer',
         cache: 'default',
       });
       if (legacyResponse.ok) {
         const result = await legacyResponse.json();
-        if (result.match && result.content_html) {
+        if (!hasFlag(element, 'data-no-rules') && result.match && result.content_html) {
           showTakeoverFrame(result.content_html);
-          Analytics.replacementApplied(null, { action_type: 'page_takeover' });
-          Analytics.flush(null);
+          Analytics.replacementApplied(element, { action_type: 'page_takeover' });
+          Analytics.flush(element);
           return true;
         }
       }
@@ -440,21 +473,24 @@
   // Check for rules-based replacement on page load.
   async function checkCustomContent(options) {
     const forceRefresh = options && options.forceRefresh === true;
-    if (hasGlobalFlag('data-no-rules')) return false;
+    const source = (options && options.source) || getRuleSource();
+    if (!source || hasFlag(source, 'data-no-rules')) return false;
+    const element = source === currentScript ? null : source;
+    const rulePageUrl = getRuleUrl(window.location.href);
+    const pageParts = getUrlParts(rulePageUrl);
+    if (!pageParts) return false;
+    let timeoutId;
     try {
-      const pageUrl = window.location.href;
-      const rulePageUrl = sanitizeRuleCacheUrl(pageUrl);
-      const pageHost = window.location.hostname;
-      const pageParts = getUrlParts(rulePageUrl);
-      const siteKey = getGlobalDataAttribute('data-site');
+      const pageHost = pageParts.host;
+      const siteKey = source.getAttribute('data-site') || getGlobalDataAttribute('data-site');
       const installationId = deriveInstallationId(siteKey, pageHost);
-      const debugEnabled = currentScript && currentScript.hasAttribute('data-debug');
+      const debugEnabled = isDebugEnabled(element);
       const referrerParts = getUrlParts(document.referrer || '');
       const requestPayload = {
         page_url: rulePageUrl,
         host: pageHost,
         path: pageParts ? pageParts.path : '/',
-        referrer: document.referrer || null,
+        referrer: referrerParts ? referrerParts.origin : null,
         referrer_host: referrerParts ? referrerParts.host : null,
         utm_source: pageParts ? pageParts.utm_source : null,
         utm_medium: pageParts ? pageParts.utm_medium : null,
@@ -469,28 +505,29 @@
       const cacheKey = getRuleCacheKey(requestPayload);
       const bypassCache = forceRefresh || shouldBypassRuleCache();
       if (forceRefresh) clearRuleCache();
-      const cachedResult = debugEnabled || bypassCache ? null : getCachedRuleResult(cacheKey);
+      const cachedResult = !cacheKey || debugEnabled || bypassCache ? null : getCachedRuleResult(cacheKey);
       if (cachedResult) {
         publishRuleResult(cachedResult);
         if (applyRuleResult(cachedResult, null)) {
-          Analytics.replacementApplied(null, {
+          Analytics.replacementApplied(element, {
             rule_id: cachedResult.rule_id || null,
             template_id: cachedResult.template_id || null,
             action_type: cachedResult.action_type || null,
           });
-          Analytics.flush(null);
+          Analytics.flush(element);
           return true;
         }
         return false;
       }
       const supportsAbort = typeof AbortController !== 'undefined';
       const controller = supportsAbort ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 2000) : null;
+      timeoutId = controller ? setTimeout(() => controller.abort(), 2000) : null;
       
       const fetchOptions = {
         method: 'POST',
         mode: 'cors',
         credentials: 'omit',
+        referrerPolicy: 'no-referrer',
         headers: {
           'Content-Type': PUBLIC_JSON_CONTENT_TYPE,
         },
@@ -499,54 +536,41 @@
       if (controller) fetchOptions.signal = controller.signal;
       const response = await fetch(RULES_ENDPOINT, fetchOptions);
       
-      if (timeoutId) clearTimeout(timeoutId);
-
       if (response.ok) {
         const result = await response.json();
-        if (!debugEnabled) setCachedRuleResult(cacheKey, result);
+        if (hasFlag(element, 'data-no-rules')) return false;
+        if (cacheKey && !debugEnabled) setCachedRuleResult(cacheKey, result);
         publishRuleResult(result);
         if (applyRuleResult(result, null)) {
-          Analytics.replacementApplied(null, {
+          Analytics.replacementApplied(element, {
             rule_id: result.rule_id || null,
             template_id: result.template_id || null,
             action_type: result.action_type || null,
           });
-          Analytics.flush(null);
+          Analytics.flush(element);
           return true;
         }
         if (result && result.matched && result.action_type !== 'credit_variant_override' && result.action_type !== 'inline_replace') {
-          Analytics.replacementSkipped(null, {
+          Analytics.replacementSkipped(element, {
             rule_id: result.rule_id || null,
             template_id: result.template_id || null,
             action_type: result.action_type || null,
           });
-          Analytics.flush(null);
+          Analytics.flush(element);
         }
         return false;
       }
       debugLog(null, 'Rules evaluation returned a non-OK response, trying legacy replacement.', { status: response.status });
-      Analytics.error(null, { error_code: 'rule_evaluation_non_ok' });
-      return runLegacyCustomContentFallback();
+      Analytics.error(element, { error_code: 'rule_evaluation_non_ok' });
+      return runLegacyCustomContentFallback(element, pageParts);
     } catch (err) {
       debugLog(null, 'Rules evaluation failed, trying legacy replacement.', err);
-      Analytics.error(null, { error_code: 'rule_evaluation_failed' });
-      return runLegacyCustomContentFallback();
+      Analytics.error(element, { error_code: 'rule_evaluation_failed' });
+      return runLegacyCustomContentFallback(element, pageParts);
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
-    return false;
   }
-
-  // Run custom content check immediately but asynchronously
-  // This prevents blocking the main thread and embed rendering
-  (function runEarlyCheck() {
-    // Check if custom content feature should run
-    // Only run on pages where the script is actually embedded
-    if (!hasGlobalFlag('data-no-rules') && (document.currentScript || document.querySelector('jb-credit'))) {
-      // Run check asynchronously without blocking
-      checkCustomContent().catch(() => {
-        // Errors are already handled in checkCustomContent
-      });
-    }
-  })();
 
   function getTrackKey(element) {
     if (!element) return 'default';
@@ -568,7 +592,10 @@
   function getUrlParts(value) {
     try {
       const url = new URL(value);
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
       return {
+        origin: url.origin,
+        pageUrl: (url.origin + url.pathname).substring(0, 2048),
         host: url.hostname,
         path: url.pathname || '/',
         utm_source: url.searchParams.get('utm_source'),
@@ -605,8 +632,7 @@
   }
 
   function scheduleHeartbeat(element) {
-    if (!element || element.hasAttribute('data-no-track')) return;
-    if (navigator && navigator.globalPrivacyControl === true) return;
+    if (!element || !canTrack(element)) return;
     const isDataOnly = (element.getAttribute('data-variant') || 'prominent') === 'data-only';
 
     const state = window.__jbHeartbeat || {
@@ -704,7 +730,7 @@
     flushTimer: null,
 
     enqueue(endpoint, payload, element) {
-      this.queue.push({ endpoint, payload });
+      this.queue.push({ endpoint, payload, element });
       if (this.flushTimer) return;
       const schedule = window.requestIdleCallback || function(cb) { return window.setTimeout(cb, 250); };
       this.flushTimer = schedule(() => {
@@ -717,6 +743,7 @@
       if (!this.queue.length) return;
 
       const batches = this.queue.reduce((acc, item) => {
+        if (!canTrack(item.element)) return acc;
         acc[item.endpoint] = acc[item.endpoint] || [];
         acc[item.endpoint].push(item.payload);
         return acc;
@@ -727,7 +754,9 @@
       Object.keys(batches).forEach((endpoint) => {
         const payload = JSON.stringify(batches[endpoint]);
         try {
-          if (navigator && navigator.sendBeacon && typeof Blob !== 'undefined') {
+          // sendBeacon has no referrerPolicy option. When there's a query,
+          // use keepalive fetch to avoid leaking it in the Referer header.
+          if (!window.location.search && navigator.sendBeacon && typeof Blob !== 'undefined') {
             const blob = new Blob([payload], { type: PUBLIC_JSON_CONTENT_TYPE });
             if (navigator.sendBeacon(endpoint, blob)) {
               debugLog(element, 'Flushed event batch', { endpoint, count: batches[endpoint].length });
@@ -743,16 +772,15 @@
             keepalive: true,
             mode: 'cors',
             credentials: 'omit',
+            referrerPolicy: 'no-referrer',
           }).catch(() => {});
         } catch {}
       });
     },
 
     send(eventType, element, endpoint, extraData) {
-      // Skip if tracking disabled
-      if (element && element.hasAttribute && element.hasAttribute('data-no-track')) return;
-      if (!element && currentScript && currentScript.hasAttribute('data-no-track')) return;
-      if (navigator && navigator.globalPrivacyControl === true) return;
+      if (!canTrack(element)) return;
+      if (element && element.getAttribute('data-variant') === 'data-only' && eventType !== 'heartbeat') return;
 
       // Skip localhost/development
       const host = window.location.hostname;
@@ -764,6 +792,7 @@
       this.tracked.add(trackKey);
 
       const pageContext = getPageContext();
+      if (!pageContext.pageUrl) return;
       const viewportWidth = window.innerWidth || null;
       const viewportHeight = window.innerHeight || null;
       const deviceType = getDeviceType(viewportWidth);
@@ -846,8 +875,10 @@
     }
 
     connectedCallback() {
+      connectedCredits.add(this);
       const renderStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
       try {
+        startRules(this);
         let elementRuleApplied = false;
         const ruleEvaluation = window.__jbRuleEvaluation;
         if (ruleEvaluation && ruleEvaluation.matched &&
@@ -861,7 +892,7 @@
             });
           }
         }
-        if (!this.ruleUnsubscribe) {
+        if (!this.ruleUnsubscribe && !hasFlag(this, 'data-no-rules')) {
           this.ruleUnsubscribe = subscribeRuleResult((result) => {
             if (!result || !result.matched) return;
             if (result.action_type !== 'credit_variant_override' && result.action_type !== 'inline_replace') return;
@@ -879,7 +910,7 @@
         if (!elementRuleApplied) {
           this.refresh();
         }
-        if (!this.loadTracked && !this.hasAttribute('data-no-track') && (this.getAttribute('data-variant') || 'prominent') !== 'data-only') {
+        if (!this.loadTracked && canTrack(this) && (this.getAttribute('data-variant') || 'prominent') !== 'data-only') {
           this.loadTracked = true;
           Analytics.load(this, {
             load_ms: Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - SCRIPT_BOOT_TS),
@@ -894,6 +925,7 @@
     }
 
     setupTracking() {
+      if (!canTrack(this)) return;
       const variant = this.getAttribute('data-variant') || 'prominent';
       const isDataOnly = variant === 'data-only';
       
@@ -904,7 +936,7 @@
       }
       
       // Track impression when component becomes visible
-      if (!this.impressionTracked && !this.hasAttribute('data-no-track')) {
+      if (!this.impressionTracked) {
         // Use IntersectionObserver to track when actually visible
         if ('IntersectionObserver' in window) {
           if (!this.impressionObserver) {
@@ -942,6 +974,7 @@
     }
 
     disconnectedCallback() {
+      connectedCredits.delete(this);
       if (this.themeObserver) {
         this.themeObserver.disconnect();
         this.themeObserver = null;
@@ -986,7 +1019,9 @@
     }
 
     attributeChangedCallback() {
-      this.refresh();
+      // Automatic and dynamically created credits can receive privacy flags
+      // after their visual attributes, before insertion into the document.
+      if (this.isConnected) this.refresh();
     }
 
     getRuleKey(result) {
@@ -1001,6 +1036,7 @@
     }
 
     applyElementRuleResult(result) {
+      if (hasFlag(this, 'data-no-rules')) return false;
       const key = this.getRuleKey(result);
       if (key && this.appliedRuleKey === key) return false;
       this.appliedRuleKey = key;
@@ -1567,6 +1603,7 @@
         logo.alt = '';
         logo.loading = 'lazy';
         logo.decoding = 'async';
+        logo.referrerPolicy = 'no-referrer';
         logo.src = SITE_URL + '/embed/jb-logo.png';
         chip.prepend(logo);
       } else {
@@ -1604,6 +1641,16 @@
 
       document.body.appendChild(credit);
     });
+  }
+
+  // The documented manual snippet places the element *after* the script.
+  // Connected credits start rules above. Preserve script-only installations
+  // once the parser has had a chance to expose manual opt-outs.
+  const checkAtReady = () => startRules(getRuleSource());
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', checkAtReady, { once: true });
+  } else {
+    Promise.resolve().then(checkAtReady);
   }
 
   // Expose version

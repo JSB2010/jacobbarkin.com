@@ -17,7 +17,7 @@ If you manage Node.js without nvm, select the version in `.nvmrc` yourself. Open
 ### Local data and credentials
 
 - **Routine development.** The Next.js dev server uses Node’s SQLite support. On first database access, it initializes `.wrangler/local-d1.sqlite` with `src/lib/db/schema.sql`. Set `LOCAL_D1_PATH` to use a separate file.
-- **Sensitive data.** Both `bun run d1:pull` and `bun run dev` export remote D1 rows and replace the local SQLite file. Use them only when authorized to work with those records. Stop the dev server before refreshing the snapshot, then restart it. Keep the export, database and `.wrangler` state private.
+- **Sensitive data.** Development starts locally with either `bun run dev` or `bun run dev:no-pull`. Only `bun run d1:pull` exports remote records and replaces the local SQLite file. Use it only when authorized to work with those records. Stop the dev server before refreshing the snapshot, then restart it. Keep the export, database and `.wrangler` state private.
 - **Sign-in and email.** Configure development credentials in an untracked `.env.local` as needed. Keep `CLERK_SECRET_KEY` and `RESEND_API_KEY` server-side. Browser code can read `NEXT_PUBLIC_*` values. A configured local server can send real mail. Use `bun run test:contact` for simulated submissions.
 - **Schema work.** Keep `src/lib/db/schema.sql` and `migrations/` in sync. Exercise `bun run d1:migrate:local` against Wrangler’s local D1 state. It is separate from the Next.js SQLite file and from the temporary database used by the Worker tests. See [Deployment](./docs/DEPLOYMENT.md) for remote changes.
 

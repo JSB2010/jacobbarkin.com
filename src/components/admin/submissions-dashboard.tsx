@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -673,9 +674,12 @@ export function SubmissionsDashboard() {
                   </Button>
                 </div>
 
-                <div className="flex gap-2 w-full sm:w-auto">
-                  {/* Mark as read button removed */}
-
+                <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+                  <Button asChild size="sm" variant="outline" className="flex-1 sm:flex-initial">
+                    <Link href={`/admin/submissions/${encodeURIComponent(selectedSubmission.id)}`}>
+                      Edit status
+                    </Link>
+                  </Button>
                   <Button
                     size="sm"
                     className="flex-1 sm:flex-initial"

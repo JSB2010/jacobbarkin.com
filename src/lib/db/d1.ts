@@ -109,7 +109,7 @@ async function getLocalD1Database(): Promise<D1Database | null> {
     return localDb;
   } catch (error) {
     localDbInitError = error instanceof Error ? error : new Error("Failed to initialize local D1");
-    console.warn("Local D1 fallback unavailable:", localDbInitError.message);
+    console.warn({ type: "local_d1_unavailable" });
     return null;
   }
 }

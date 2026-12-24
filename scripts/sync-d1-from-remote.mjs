@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
+// Both the export and the SQLite files can contain private contact submissions.
+process.umask(0o077);
 const dbName = process.env.D1_DATABASE_NAME || "jacobbarkin-db";
 const exportPath =
   process.env.D1_EXPORT_PATH ||
@@ -15,6 +17,13 @@ if (path.resolve(exportPath) === path.resolve(dbPath)) {
   throw new Error("D1_EXPORT_PATH and LOCAL_D1_PATH must be different files.");
 }
 fs.mkdirSync(path.dirname(exportPath), { recursive: true });
+const previousExport = fs.lstatSync(exportPath, { throwIfNoEntry: false });
+if (previousExport) {
+  if (!previousExport.isFile() || previousExport.nlink !== 1) {
+    throw new Error("D1_EXPORT_PATH must be a regular, unlinked file.");
+  }
+  fs.chmodSync(exportPath, 0o600);
+}
 
 const exportResult = spawnSync(
   "bunx",

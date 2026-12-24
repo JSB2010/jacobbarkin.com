@@ -11,7 +11,7 @@ export function isConfiguredAdmin(userId: string | null | undefined): boolean {
   switch (process.env.DEPLOYMENT_ENV) {
     case "staging":
       return userId === process.env.STAGING_ADMIN_ID;
-    case undefined: // The production Worker has no DEPLOYMENT_ENV override.
+    case undefined: // Compatibility for older deployments without an explicit mode.
     case "production":
       return userId === process.env.ADMIN_USER_ID;
     default:

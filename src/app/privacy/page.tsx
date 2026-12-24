@@ -20,7 +20,7 @@ const shortcuts = [
   ["contact", "Contact"],
 ] as const;
 
-const lastUpdated = "December 23, 2026";
+const lastUpdated = "December 24, 2026";
 
 const collectedData = [
   {
@@ -29,7 +29,7 @@ const collectedData = [
   },
   {
     title: "Embed telemetry",
-    body: "Page URL, host, path, title, referrer, UTM parameters, viewport size, device type, language, timezone offset, connection type, embed configuration, event type, session ID, page-view ID, and a daily session fingerprint derived from IP address, user agent, and page host.",
+    body: "Embed analytics include the page origin, path, title, referring origin, campaign parameters, viewport size, device type, language, timezone offset, connection type, embed configuration, event type, session ID, page-view ID, and a daily session fingerprint derived from IP address, user agent, and page host.",
   },
   {
     title: "Website performance",
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
       <header className={styles.intro}>
         <p className="eyebrow flex items-center gap-2.5">
           <ShieldCheck size={21} aria-hidden />
-          <span>Last updated <time dateTime="2026-12-23">{lastUpdated}</time></span>
+          <span>Last updated <time dateTime="2026-12-24">{lastUpdated}</time></span>
         </p>
         <h1 className="display">Privacy Policy</h1>
         <p className="lead">
@@ -178,12 +178,14 @@ export default function PrivacyPage() {
               debugging, and rule reporting, not for targeted advertising.
             </p>
             <p>
-              Browser &quot;Do Not Track&quot; signals are not standardized, and the site does not respond to them in
-              a separate way. The credit embed does honor Global Privacy Control by disabling embed analytics
-              and heartbeat telemetry when that signal is available in the visitor&apos;s browser. Visitors and
-              site owners may also disable embed telemetry by using
-              {" "}
-              <code>data-no-track</code>.
+              Public page performance reports stop when the browser signals Do Not Track or Global
+              Privacy Control. The credit embed disables analytics and heartbeat reports for Global
+              Privacy Control. Site owners can also disable these reports with <code>data-no-track</code>.
+            </p>
+            <p>
+              The embed checks display rules separately. To match a page, it can send the page
+              address including query parameters, even when analytics are off. Site owners can
+              disable these checks with <code>data-no-rules</code>.
             </p>
           </PolicySection>
 

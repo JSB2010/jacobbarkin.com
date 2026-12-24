@@ -138,9 +138,9 @@ export async function GET(request: NextRequest) {
               }
             });
           }
-        } catch (err) {
+        } catch {
           // Invalid regex, skip
-          console.error('Invalid regex pattern:', rule.url_pattern, err);
+          console.warn({ type: 'embed_invalid_pattern' });
         }
       }
     }
@@ -155,11 +155,11 @@ export async function GET(request: NextRequest) {
       }
     });
 
-  } catch (error: unknown) {
-    console.error('Error checking custom content:', error);
+  } catch {
+    console.error({ type: 'embed_content_lookup_failed' });
     return NextResponse.json({
       match: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: 'Unable to process custom content',
     }, { status: 500, headers: corsHeaders });
   }
 }
@@ -208,10 +208,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, id }, { status: 201 });
 
-  } catch (error: unknown) {
-    console.error('Error creating custom content:', error);
+  } catch {
+    console.error({ type: 'embed_content_create_failed' });
     return NextResponse.json({
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: 'Unable to process custom content',
     }, { status: 500 });
   }
 }
@@ -291,10 +291,10 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true });
 
-  } catch (error: unknown) {
-    console.error('Error updating custom content:', error);
+  } catch {
+    console.error({ type: 'embed_content_update_failed' });
     return NextResponse.json({
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: 'Unable to process custom content',
     }, { status: 500 });
   }
 }
@@ -326,10 +326,10 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
 
-  } catch (error: unknown) {
-    console.error('Error deleting custom content:', error);
+  } catch {
+    console.error({ type: 'embed_content_delete_failed' });
     return NextResponse.json({
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: 'Unable to process custom content',
     }, { status: 500 });
   }
 }

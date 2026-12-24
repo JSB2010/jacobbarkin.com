@@ -4,11 +4,14 @@ import { pageMetadata } from "@/lib/page-metadata";
 import styles from "../../utility.module.css";
 import EmbedDebugClient from "./EmbedDebugClient";
 
-export const metadata = pageMetadata(
-  "Embed checker",
-  "Check a designer credit snippet for common configuration mistakes.",
-  "/embed/debug",
-);
+export const metadata = {
+  ...pageMetadata(
+    "Embed checker",
+    "Check a designer credit snippet for common configuration mistakes.",
+    "/embed/debug",
+  ),
+  robots: { index: false },
+};
 
 export default function EmbedDebugPage() {
   return (

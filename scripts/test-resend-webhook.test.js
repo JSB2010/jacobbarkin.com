@@ -125,6 +125,21 @@ test("accepted and delayed are distinct from delivered, and replays cannot undo 
   expect(row().status).toBe("complained");
 });
 
+test("the newest delay wins over stale events, while exact replays remain a no-op", async () => {
+  const latest = "2026-12-01T10:30:00.000Z";
+  await event("email.delivery_delayed");
+  await event("email.delivery_delayed", { time: latest });
+  expect(row().last_event_at).toBe(latest);
+  // Use a sentinel so even a same-millisecond rewrite can be detected.
+  db.exec("UPDATE contact_notifications SET updated_at = '2026-12-01T10:31:00.000Z'");
+  const delayed = row();
+  await event("email.delivery_delayed", { time: latest });
+  await event("email.delivered", { time: "2026-12-01T10:15:00.000Z" });
+  expect(row()).toEqual(delayed);
+  await event("email.delivered", { time: "2026-12-01T10:45:00.000Z" });
+  expect(row().status).toBe("delivered");
+});
+
 for (const status of ["failed", "bounced", "suppressed", "complained"]) {
   test(`${status} is terminal and does not enqueue a new message`, async () => {
     await event("email." + status);

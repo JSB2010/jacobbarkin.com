@@ -6,15 +6,25 @@ import { useReportWebVitals } from "next/web-vitals";
 // identifier is sent to the Worker. Only measure pages open to visitors.
 const groups = new Set(["about", "advocacy", "contact", "projects", "writing", "public-transportation"]);
 
+// A metric can arrive after a client-side navigation. Keep the section of
+// the original document, even when hydration starts on a different route.
+export function documentSection(pathname: string, navigationUrl?: string) {
+  const path = navigationUrl ? new URL(navigationUrl).pathname : pathname;
+  const section = path.split("/")[1];
+  if (path === "/") return "home";
+  return groups.has(section) ? section : null;
+}
+
+const page = typeof window === "undefined" ? null
+  : documentSection(location.pathname, performance.getEntriesByType?.("navigation")[0]?.name);
+
 const report: Parameters<typeof useReportWebVitals>[0] = ({ name, value }) => {
-  if (!["LCP", "INP", "CLS"].includes(name) || !Number.isFinite(value)) return;
+  if (!page || !["LCP", "INP", "CLS"].includes(name) || !Number.isFinite(value)) return;
   if (navigator.doNotTrack === "1" || ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl)) return;
   if (!["jacobbarkin.com", "www.jacobbarkin.com", "jacobbarkin-staging.jacobbarkin.workers.dev"].includes(location.hostname)) return;
-  const section = location.pathname.split("/")[1];
-  if (section && !groups.has(section)) return;
 
   const data = {
-    page: section || "home",
+    page,
     viewport: window.innerWidth < 768 ? "small" : "large",
     metric: name,
     value: name === "CLS" ? Number(value.toFixed(4)) : Math.round(value),

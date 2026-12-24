@@ -1,2 +1,23 @@
 .DS_Store
 **/.DS_Store
+
+# Local development fixture, never served by the deployed Worker.
+/embed/smoke.html
+
+# Authoring sources used only to generate smaller display images.
+/photos/snow.webp
+/photos/station.webp
+/photos/train.webp
+/photos/dusk.webp
+/photos/canopy.webp
+/photos/gaza-city-2007.webp
+/photos/jfk-1973.webp
+/photos/summer.webp
+/photos/youth-board.webp
+/photos/skiing.webp
+/photos/biking.webp
+/photos/wash-park.webp
+/photos/turkey-trot.webp
+/projects/kenzis/preview.webp
+/projects/lucky-sparrow/preview.webp
+/projects/crestmoor/preview.webp

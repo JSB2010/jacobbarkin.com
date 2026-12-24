@@ -82,12 +82,12 @@ Make sure this `.d.ts` file is included by your `tsconfig.json` (e.g., in a `src
 - Add the script tag once per page. You can render multiple `<jb-credit>` elements after the script is loaded.
 - `data-auto` injects the element automatically; if you use `data-auto`, do not also add `<jb-credit>`.
 - For React/Next.js, only inject the script on the client (e.g., `useEffect`) to avoid SSR issues.
-- If the site uses a strict Content Security Policy, allow `https://jacobbarkin.com` in `script-src`, `connect-src`, and `img-src` or set `data-no-track` to disable analytics/heartbeat.
-- `data-no-track` disables both analytics and heartbeat pings.
+- If the site uses a strict Content Security Policy, allow `https://jacobbarkin.com` in `script-src` and `img-src`. Allow it in `connect-src` when using analytics or remote rules.
+- `data-no-track` disables analytics and heartbeats, including error and replacement reports.
 - The embed honors Global Privacy Control by disabling analytics and heartbeat telemetry when that browser signal is present.
 - `data-no-rules` disables remote rule/custom-content evaluation while keeping analytics and heartbeat enabled.
 - `data-effects="none"` removes hover glow/border/pulse markup for performance-sensitive host pages.
-- The public `/embed/credit.js` file is the recommended install URL for existing and new sites. The auxiliary immutable `/embed/credit.v3.js` file is generated from the same source, but snippets should continue using `/embed/credit.js`; run `npm run build:embed` after runtime changes.
+- The public `/embed/credit.js` file is the recommended install URL for existing and new sites. The compatibility alias `/embed/credit.v3.js` receives the same updates. Both cache for five minutes and may serve a stale copy while refreshing for up to an hour. Run `bun run build:embed` after runtime changes.
 - The script targets Safari 12+ and current evergreen Chrome, Firefox, and Edge.
 
 ---
@@ -112,7 +112,14 @@ All options are optional. Set via `data-*` attributes on the `<jb-credit>` eleme
 | `data-experiment`| string                                                           | none      | Experiment identifier for analytics              |
 | `data-debug`     | (boolean)                                                        | false     | Log rule evaluation + runtime diagnostics        |
 
-Note: When using `data-auto`, you can set these `data-*` attributes (including `data-no-track`) on the `<script>` tag and they will be applied to the injected `<jb-credit>`.
+Set options on the script when using `data-auto`. For manual placement, set options on the element before inserting it. Privacy flags on the script apply to all credits, including manual ones. A flag on one element applies to that element. Another eligible credit can still trigger a page-wide rule.
+
+To disable all analytics and remote rules, use both flags on the script. This also covers credits added after the document loads.
+
+```html
+<script src="https://jacobbarkin.com/embed/credit.js" data-no-track data-no-rules></script>
+<jb-credit></jb-credit>
+```
 
 ---
 
@@ -120,7 +127,7 @@ Note: When using `data-auto`, you can set these `data-*` attributes (including `
 
 By default, the embed tracks **impressions** (when visible) and **clicks**. It also captures limited metadata to make the dashboard more useful:
 
-- Page URL + title, referrer, and UTM parameters
+- Page origin, path and title, referring origin, and separate UTM source, medium, campaign, term and content fields. Page and referrer URLs exclude credentials, query strings and fragments.
 - Embed configuration (variant, size, theme, position, alignment, version, auto vs manual)
 - Device context (viewport size, device type), language, and timezone offset
 - Session-aware telemetry (`session_id`, `page_view_id`) for better unique session reporting
@@ -145,7 +152,9 @@ By default, the script checks `/api/embed-rules/evaluate` for remote rules. Matc
 
 If rule evaluation fails or returns a non-OK response, the script falls back to the legacy `/api/embed-custom-content` check and renders matching legacy content in a sandboxed takeover iframe. Add `data-no-rules` to skip both rule systems without disabling analytics.
 
-Rule checks are sent as CORS-safelisted text/plain JSON to reduce preflight overhead, and low-risk no-match/style/inline/variant results are cached briefly in session storage. Admin preview rules are not evaluated publicly.
+Rule checks use a separate JSON POST with a CORS-safelisted `text/plain` content type. Exact URL and query matching need the page query string. The rules POST includes it even with `data-no-track`, excluding refresh switches, credentials and fragments. The legacy fallback sends only the page origin, path and hostname. On pages with sensitive query parameters, set `data-no-rules` on the script. Keep personal information out of public paths, titles and campaign fields.
+
+The script checks rules when the first eligible credit connects. Existing script-only installs run the check once the document is ready. The script briefly caches no-match, style, inline and variant results in session storage, skipping URLs with non-UTM parameters. Admin preview rules are excluded.
 
 To manually bypass the rule cache while testing a change, load the page with `?jb-credit-rules=refresh` or run `window.JBCredit.refreshRules({ clearCache: true })` in the browser console after the embed has loaded.
 

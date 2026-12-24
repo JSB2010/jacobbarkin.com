@@ -2,7 +2,7 @@
 
 ## The development server fails
 
-Check `node --version` against [`.nvmrc`](../.nvmrc) and `bun --version` against [`package.json`](../package.json). Run `bun install --frozen-lockfile`. Use `bun run dev:no-pull` for a local start or `bun run dev:no-pull:no-turbo` to compare webpack. The shorter `bun run dev` command replaces local data from remote D1.
+Check `node --version` against [`.nvmrc`](../.nvmrc) and `bun --version` against [`package.json`](../package.json). Run `bun install --frozen-lockfile`. Use `bun run dev:no-pull` for a local start or `bun run dev:no-pull:no-turbo` to compare webpack. The shorter `bun run dev` also uses local data. Only `bun run d1:pull` refreshes the snapshot.
 
 For sign-in failures, check that `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` belong to the same development instance. Restart the server after changing the local environment. Review [administrator access](./security-guide.md) before enabling any accounts.
 

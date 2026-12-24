@@ -107,11 +107,11 @@ export async function POST(request: Request) {
           status IN ('accepted', 'delayed', 'delivered')
           AND (status = 'accepted' OR ? != 'accepted')
           AND (status != 'delivered' OR ? IN ('bounced', 'complained'))
-          AND (last_event_at IS NULL OR status != ?)
+          AND (last_event_at IS NULL OR status != ? OR last_event_at < ?)
         ))
     `).bind(
       data.email_id, status, eventTime, new Date().toISOString(),
-      data.email_id, submissionId, submissionId, submissionId, eventTime, status, status, status
+      data.email_id, submissionId, submissionId, submissionId, eventTime, status, status, status, eventTime
     ).run();
     return new Response(null, { status: 204 });
   } catch {

@@ -48,11 +48,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/redesign/personal-site" --jq .object.sha)" = "$GITHUB_SHA"
-      - name: Publish only to the staging Worker
+      - name: Publish and verify the serving staging version
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
           node_modules/.bin/wrangler deploy --config wrangler.staging.json --message "Staging $GITHUB_SHA"
+          node_modules/.bin/wrangler deployments status --config wrangler.staging.json --json |
+            jq -e --arg message "Staging $GITHUB_SHA" '
+              .annotations["workers/message"] == $message and
+              (.versions | length) == 1 and
+              .versions[0].percentage == 100 and
+              (.versions[0].version_id | length) > 0
+            '
       - name: Verify the deployed site still requires Access
         run: node scripts/test-staging.mjs --check-access

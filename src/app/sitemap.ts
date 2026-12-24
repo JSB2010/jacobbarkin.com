@@ -8,7 +8,7 @@ export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "/", "/about", "/writing", "/advocacy", "/projects", "/contact",
-    "/public-transportation",
+    "/public-transportation", "/embed",
     ...[...articles, ...papers].map(({ slug }) => `/writing/${slug}`),
     ...projects.map(({ slug }) => `/projects/${slug}`),
     "/privacy", "/credits", "/macbook-pro-opencore", "/macos-apple-tv",

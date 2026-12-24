@@ -55,7 +55,7 @@ const processClientEnv = () => {
     return clientEnvSchema.parse(clientEnv);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      console.error('❌ Invalid client environment variables:', error.issues);
+      console.error({ type: "invalid_client_environment", fields: error.issues.map(issue => issue.path[0]) });
     }
     return clientEnvSchema.parse({});
   }
@@ -79,7 +79,7 @@ const processServerEnv = () => {
     return serverEnvSchema.parse(serverEnv);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      console.error('❌ Invalid server environment variables:', error.issues);
+      console.error({ type: "invalid_server_environment", fields: error.issues.map(issue => issue.path[0]) });
     }
     return serverEnvSchema.parse({});
   }

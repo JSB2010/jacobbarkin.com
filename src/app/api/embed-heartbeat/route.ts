@@ -2,17 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/admin/auth";
 import { getD1Database } from "@/lib/db/d1";
-import { ingestTelemetryPayloads, parsePublicJsonBody } from "@/lib/embed/ingestion";
-import {
-  buildSessionFingerprint,
-  deriveInstallationId,
-  getUrlParts,
-  normalizeEventName,
-  parseBooleanInt,
-  parseNumber,
-  truncateText,
-  type EmbedTelemetryPayload,
-} from "@/lib/embed/utils";
+import { ingestTelemetryPayloads, parsePublicJsonBody, toTelemetryPayload } from "@/lib/embed/ingestion";
+import type { EmbedTelemetryPayload } from "@/lib/embed/utils";
 
 const publicCorsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,69 +14,6 @@ const publicCorsHeaders = {
 
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: publicCorsHeaders });
-}
-
-function toTelemetryPayload(body: Record<string, unknown>, request: NextRequest, now: string): EmbedTelemetryPayload | null {
-  const pageUrl = truncateText(body?.page_url, 2048);
-  if (!pageUrl) return null;
-
-  const ipAddress = request.headers.get("cf-connecting-ip") ||
-    request.headers.get("x-forwarded-for")?.split(",")[0] ||
-    "unknown";
-  const userAgent = request.headers.get("user-agent") || "unknown";
-  const pageParts = getUrlParts(pageUrl);
-  const referrerValue = truncateText(body.referrer, 2048);
-  const referrerParts = getUrlParts(referrerValue);
-  const pageHost = truncateText(body.page_host, 255) || pageParts?.host || "unknown";
-  const siteKey = truncateText(body.site_key || body.site || body.data_site, 128);
-  const installationId = truncateText(body.installation_id, 128) || deriveInstallationId(siteKey, pageHost);
-  const sessionFingerprint = buildSessionFingerprint(ipAddress, userAgent, pageHost);
-  const sessionId = truncateText(body.session_id, 128) || `sess_${sessionFingerprint.slice(0, 20)}`;
-
-  return {
-    page_url: pageUrl,
-    page_host: pageHost,
-    page_path: truncateText(body.page_path, 1024) || pageParts?.path || null,
-    page_title: truncateText(body.page_title, 512),
-    referrer: referrerValue,
-    referrer_host: truncateText(body.referrer_host, 255) || referrerParts?.host || null,
-    utm_source: truncateText(body.utm_source, 128) || pageParts?.utm_source || null,
-    utm_medium: truncateText(body.utm_medium, 128) || pageParts?.utm_medium || null,
-    utm_campaign: truncateText(body.utm_campaign, 128) || pageParts?.utm_campaign || null,
-    utm_term: truncateText(body.utm_term, 128) || pageParts?.utm_term || null,
-    utm_content: truncateText(body.utm_content, 128) || pageParts?.utm_content || null,
-    event_name: normalizeEventName(body.event_name || "heartbeat"),
-    event_type: "heartbeat",
-    embed_version: truncateText(body.embed_version, 32),
-    embed_variant: truncateText(body.embed_variant, 32),
-    embed_size: truncateText(body.embed_size, 32),
-    embed_theme: truncateText(body.embed_theme, 16),
-    embed_position: truncateText(body.embed_position, 16),
-    embed_align: truncateText(body.embed_align, 16),
-    embed_instance_id: truncateText(body.embed_instance_id, 64),
-    is_auto: parseBooleanInt(body.is_auto) ?? 0,
-    language: truncateText(body.language, 32),
-    timezone_offset: parseNumber(body.timezone_offset),
-    viewport_width: parseNumber(body.viewport_width),
-    viewport_height: parseNumber(body.viewport_height),
-    device_type: truncateText(body.device_type, 16),
-    connection_type: truncateText(body.connection_type, 16),
-    installation_id: installationId,
-    site_key: siteKey,
-    session_id: sessionId,
-    page_view_id: truncateText(body.page_view_id, 128) || `pv_${sessionId}_${Date.now()}`,
-    page_group: truncateText(body.page_group, 128),
-    experiment_id: truncateText(body.experiment_id, 128),
-    variant_key: truncateText(body.variant_key, 128),
-    rule_id: truncateText(body.rule_id, 128),
-    template_id: truncateText(body.template_id, 128),
-    action_type: truncateText(body.action_type, 64),
-    error_code: truncateText(body.error_code, 128),
-    load_ms: parseNumber(body.load_ms),
-    render_ms: parseNumber(body.render_ms),
-    session_fingerprint: sessionFingerprint,
-    created_at: now,
-  };
 }
 
 export async function POST(request: NextRequest) {
@@ -104,7 +32,7 @@ export async function POST(request: NextRequest) {
     let invalidCount = 0;
 
     for (const body of bodies) {
-      const telemetryPayload = toTelemetryPayload(body || {}, request, new Date().toISOString());
+      const telemetryPayload = toTelemetryPayload(body || {}, request, new Date().toISOString(), "heartbeat");
       if (!telemetryPayload) {
         invalidCount += 1;
         continue;
@@ -126,10 +54,10 @@ export async function POST(request: NextRequest) {
       { success: true, id: ids[0], ids, accepted: ids.length, rejected: invalidCount },
       { status: 200, headers: publicCorsHeaders }
     );
-  } catch (error) {
-    console.error("Error recording embed heartbeat:", error);
+  } catch {
+    console.error({ type: "embed_heartbeat_record_failed" });
     return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : "Failed to record heartbeat" },
+      { success: false, error: "Failed to record heartbeat" },
       { status: 500, headers: publicCorsHeaders }
     );
   }
@@ -231,10 +159,10 @@ export async function GET(request: NextRequest) {
       offset,
       days,
     });
-  } catch (error) {
-    console.error("Error fetching embed heartbeat:", error);
+  } catch {
+    console.error({ type: "embed_heartbeat_fetch_failed" });
     return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : "Failed to fetch heartbeat" },
+      { success: false, error: "Failed to fetch heartbeat" },
       { status: 500 }
     );
   }

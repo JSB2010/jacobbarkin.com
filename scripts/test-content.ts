@@ -2,10 +2,29 @@ import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { classOf, schoolYears } from "../src/app/about/school-years";
+import { changedDetails, replyHref } from "../src/app/admin/submissions/[id]/client-page";
 import { projects } from "../src/app/projects/projects";
 import sitemap from "../src/app/sitemap";
 import { articles, newsroomRoles, papers, research } from "../src/app/writing/collection";
 import { getPrintLayout, previews } from "../src/app/writing/print/layouts";
+import { documentSection } from "../src/components/site-vitals";
+
+// A delayed metric belongs to the document load, even after navigation.
+assert.equal(documentSection("/contact", "https://example.test/"), "home");
+assert.equal(documentSection("/", "https://example.test/projects/kenzis?view=1#heading"), "projects");
+assert.equal(documentSection("/writing", "https://example.test/admin/dashboard"), null);
+assert.equal(documentSection("/about"), "about");
+assert.equal(documentSection("/sign-in"), null);
+
+// Opening the mail app must leave status and priority for an explicit save.
+const message = Object.freeze({ email: "hello+inbox@example.test", subject: "Q&A #1", status: "new", priority: 2 } as const);
+const draft = new URL(replyHref(message));
+assert.equal(draft.protocol, "mailto:");
+assert.equal(decodeURIComponent(draft.pathname), message.email);
+assert.deepEqual([...draft.searchParams], [["subject", "Re: Q&A #1"]]);
+assert.deepEqual(changedDetails(message, message), {});
+assert.deepEqual(changedDetails(message, { ...message, status: "replied" }), { status: "replied" });
+assert.deepEqual(changedDetails(message, { ...message, priority: 3 }), { priority: 3 });
 
 function unique(values: string[], label: string) {
   assert.equal(new Set(values).size, values.length, `Duplicate ${label}`);

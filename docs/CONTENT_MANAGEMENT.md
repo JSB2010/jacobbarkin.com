@@ -41,7 +41,7 @@ Edit the files below on a review branch. These pages are built from the reposito
 
 - Check permission and credit requirements before adding original photos, illustrations, screenshots or scans. Record attributions on the [credits page](../src/app/credits/page.tsx) or beside the work.
 - Remove location and camera metadata from originals before placing them in `public`. Check screenshots at full resolution for names, contact details, account data and private identifiers.
-- Add source dimensions or the card’s source filename to [the image script](../scripts/optimize-images.js). Run `bun run optimize-images` to generate the display WebPs and `bun run test:images` to check them. Review crops on mobile and desktop. Keep the larger screenshots available to the viewer.
+- Add source dimensions or the card’s source filename to [the image script](../scripts/optimize-images.js). Run `bun run optimize-images` to generate the display WebPs and `bun run test:images` to check them. Review crops on mobile and desktop. Keep the larger screenshots available to the viewer. Update [the asset exclusions](../public/.assetsignore) if an authoring source becomes a public download.
 - Commit the generated `mobile/` variants alongside the larger display files. The phone portrait uses an 8∶5 crop positioned 20% from the top. Keep the crop in sync with the Home layout when changing that photo.
 - Give informative images a short description of what matters in context. Keep purely decorative images out of the reading order. Make essential text and data available outside images.
 

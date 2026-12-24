@@ -1,27 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getD1Database, type D1Database } from "@/lib/db/d1";
 
 const privateResponse = { headers: { "Cache-Control": "private, no-store" } };
 
+const submissionStatus = z.enum(["new", "read", "replied", "archived"]);
+const submissionUpdate = z.strictObject({
+  status: submissionStatus.optional(),
+  priority: z.int().min(1).max(5).optional(),
+}).refine(({ status, priority }) => status !== undefined || priority !== undefined);
+
+function failure(status: number, error: string) {
+  return NextResponse.json({ success: false, error }, { status, ...privateResponse });
+}
+
+function databaseFailure(method: "GET" | "PATCH" | "DELETE") {
+  console.error({ type: "admin_submissions_failed", method });
+  return failure(500, "Could not access submissions. Please try again.");
+}
+
 export async function GET(request: NextRequest) {
-  // Check authentication
-  const userId = await requireAdmin();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!(await requireAdmin())) return failure(401, "Unauthorized");
 
   try {
     // Get D1 database from Cloudflare context
     const db = await getD1Database();
 
-    if (!db) {
-      console.error("D1 database not available");
-      return NextResponse.json(
-        { success: false, error: "Database not available" },
-        { status: 500 }
-      );
-    }
+    if (!db) return databaseFailure("GET");
 
     const { searchParams } = new URL(request.url);
     try {
@@ -35,10 +41,7 @@ export async function GET(request: NextRequest) {
       return await readSubmissions(db, searchParams, false);
     }
   } catch {
-    return NextResponse.json(
-      { success: false, error: "Failed to fetch submissions" },
-      { status: 500 }
-    );
+    return databaseFailure("GET");
   }
 }
 
@@ -64,12 +67,7 @@ async function readSubmissions(db: D1Database, searchParams: URLSearchParams, tr
   if (id) {
     const submission = await db.prepare(`${selectSubmissions} WHERE s.id = ?`).bind(id).first();
 
-    if (!submission) {
-      return NextResponse.json(
-        { success: false, error: "Submission not found" },
-        { status: 404 }
-      );
-    }
+    if (!submission) return failure(404, "Submission not found");
 
     return NextResponse.json({
       success: true,
@@ -85,7 +83,7 @@ async function readSubmissions(db: D1Database, searchParams: URLSearchParams, tr
   if (searchParams.get("stats") === "1") {
     const starts = ["today", "week", "month"].map(key => searchParams.get(key));
     if (starts.some(value => !value || !Number.isFinite(Date.parse(value)))) {
-      return NextResponse.json({ error: "Invalid date range" }, { status: 400 });
+      return failure(400, "Invalid date range");
     }
     const stats = await db.prepare(`
       SELECT COUNT(*) AS total,
@@ -104,7 +102,7 @@ async function readSubmissions(db: D1Database, searchParams: URLSearchParams, tr
   const limit = Number(searchParams.get("limit") || 10);
   const offset = Number(searchParams.get("offset") || 0);
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || !Number.isSafeInteger(offset) || offset < 0) {
-    return NextResponse.json({ error: "Invalid pagination" }, { status: 400 });
+    return failure(400, "Invalid pagination");
   }
   const status = searchParams.get("status");
   const search = searchParams.get("search");
@@ -118,14 +116,16 @@ async function readSubmissions(db: D1Database, searchParams: URLSearchParams, tr
   const conditions: string[] = [];
 
   if (status && status !== "all") {
+    if (!submissionStatus.safeParse(status).success) return failure(400, "Invalid status");
     conditions.push("s.status = ?");
     params.push(status);
   }
 
   const priority = searchParams.get("priority");
   if (priority && priority !== "all") {
+    if (!/^[1-5]$/.test(priority)) return failure(400, "Invalid priority");
     conditions.push("s.priority = ?");
-    params.push(priority);
+    params.push(Number(priority));
   }
 
   if (searchParams.get("attention") === "1") conditions.push(needsAttention);
@@ -165,98 +165,49 @@ async function readSubmissions(db: D1Database, searchParams: URLSearchParams, tr
 }
 
 export async function PATCH(request: NextRequest) {
-  const userId = await requireAdmin();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!(await requireAdmin())) return failure(401, "Unauthorized");
+
+  const id = new URL(request.url).searchParams.get("id")?.trim();
+  if (!id) return failure(400, "Missing submission ID");
+  const parsed = submissionUpdate.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return failure(400, "Provide a valid status or a priority from 1 to 5.");
 
   try {
     const db = await getD1Database();
+    if (!db) return databaseFailure("PATCH");
 
-    if (!db) {
-      return NextResponse.json(
-        { success: false, error: "Database not available" },
-        { status: 500 }
-      );
+    // A repeat save must not change updated_at or overwrite untouched fields.
+    const { status = null, priority = null } = parsed.data;
+    const result = await db.prepare(`
+      UPDATE contact_submissions
+      SET status = COALESCE(?, status), priority = COALESCE(?, priority), updated_at = ?
+      WHERE id = ? AND (status IS NOT COALESCE(?, status) OR priority IS NOT COALESCE(?, priority))
+    `).bind(status, priority, new Date().toISOString(), id, status, priority).run();
+    if (!result.meta.changes) {
+      const row = await db.prepare("SELECT 1 FROM contact_submissions WHERE id = ?").bind(id).first();
+      if (!row) return failure(404, "Submission not found");
     }
 
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
-
-    if (!id) {
-      return NextResponse.json({ error: "Missing submission ID" }, { status: 400 });
-    }
-
-    const body = await request.json();
-    const { status, priority } = body;
-    const now = new Date().toISOString();
-
-    // Build update query dynamically
-    const updates: string[] = ["updated_at = ?"];
-    const params: unknown[] = [now];
-
-    if (status !== undefined) {
-      updates.push("status = ?");
-      params.push(status);
-    }
-
-    if (priority !== undefined) {
-      updates.push("priority = ?");
-      params.push(priority);
-    }
-
-    params.push(id);
-
-    const query = `UPDATE contact_submissions SET ${updates.join(", ")} WHERE id = ?`;
-    await db.prepare(query).bind(...params).run();
-
-    return NextResponse.json({
-      success: true,
-      message: `Submission ${id} updated`,
-    });
-  } catch (error) {
-    console.error("Error updating submission:", error);
-    return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : "Failed to update submission" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: true, message: "Submission updated" }, privateResponse);
+  } catch {
+    return databaseFailure("PATCH");
   }
 }
 
 export async function DELETE(request: NextRequest) {
-  const userId = await requireAdmin();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!(await requireAdmin())) return failure(401, "Unauthorized");
+
+  const id = new URL(request.url).searchParams.get("id")?.trim();
+  if (!id) return failure(400, "Missing submission ID");
 
   try {
     const db = await getD1Database();
+    if (!db) return databaseFailure("DELETE");
 
-    if (!db) {
-      return NextResponse.json(
-        { success: false, error: "Database not available" },
-        { status: 500 }
-      );
-    }
-
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
-
-    if (!id) {
-      return NextResponse.json({ error: "Missing submission ID" }, { status: 400 });
-    }
-
-    await db.prepare("DELETE FROM contact_submissions WHERE id = ?").bind(id).run();
-
-    return NextResponse.json({
-      success: true,
-      message: `Submission ${id} deleted`,
-    });
-  } catch (error) {
-    console.error("Error deleting submission:", error);
-    return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : "Failed to delete submission" },
-      { status: 500 }
-    );
+    const result = await db.prepare("DELETE FROM contact_submissions WHERE id = ?").bind(id).run();
+    if (!result.meta.changes) return failure(404, "Submission not found");
+    return NextResponse.json({ success: true, message: "Submission deleted" }, privateResponse);
+  } catch {
+    return databaseFailure("DELETE");
   }
 }
