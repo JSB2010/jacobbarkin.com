@@ -1,0 +1,203 @@
+/* Registered, so the conductor can read where the scene is going while it's still on its way there. */
+@property --scene { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.stage {
+  --platform: 8.5rem;
+  --tall: calc(clamp(38rem, 100svh - 5rem, 64rem) - var(--platform));
+  --scene: clamp(22rem, 51svh, 32rem);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.stage[data-size="local"] { --scene: clamp(16rem, 38svh, 22rem); }
+.stage[data-size="home"] { --scene: var(--tall); }
+/* Room to look around once someone starts dragging. It stays, so the text below only moves that once. */
+.stage[data-size="roomy"] { --scene: clamp(24rem, 58svh, 34rem); }
+/* Grows if the title does, when someone has changed their text size or spacing. */
+.scene { display: flow-root; position: relative; min-height: var(--scene); overflow: clip; }
+.sky { position: absolute; inset: 0 0 2rem; overflow: clip; background: linear-gradient(#0a3f82, #0d66ab 38%, #2b97c6 66%, #a5dbe2 88%); }
+.sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background-image:
+    radial-gradient(1.4px 1.4px at 14% 22%, #fff, transparent), radial-gradient(1.8px 1.8px at 38% 68%, #cfe3ff, transparent),
+    radial-gradient(1.1px 1.1px at 57% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 76% 46%, #fff, transparent),
+    radial-gradient(1px 1px at 91% 82%, #cfe3ff, transparent), radial-gradient(1px 1px at 25% 91%, #fff, transparent);
+  background-size: 23rem 15rem;
+  mask-image: linear-gradient(black 40%, transparent 78%);
+}
+/* The sky warms as the train climbs toward the pass. */
+.dusk { position: absolute; inset: 0; opacity: 0; background: linear-gradient(transparent 30%, #f6b48f80 62%, #ffd9a6 90%); }
+/* The margin keeps at least this much room under the title for the train. */
+.clouds {
+  height: 300px;
+  margin: 0 -900px calc(8rem - 300px) 0;
+  opacity: .5;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='300' fill='%23fff'%3E%3Cpath d='M70 96a17 17 0 0 1 3-34 30 30 0 0 1 55-10 23 23 0 0 1 37 12 16 16 0 0 1 2 32z' opacity='.55'/%3E%3Cpath d='M430 176a14 14 0 0 1 2-28 25 25 0 0 1 46-8 19 19 0 0 1 30 9 14 14 0 0 1 2 27z' opacity='.8'/%3E%3Cpath d='M690 70a11 11 0 0 1 2-22 20 20 0 0 1 37-7 15 15 0 0 1 24 8 11 11 0 0 1 1 21z' opacity='.45'/%3E%3C/svg%3E") 0 0 / 900px 300px repeat-x;
+  will-change: transform;
+}
+.canvas { position: absolute; bottom: 0; left: 0; width: calc(100% + 2px); height: var(--tall); touch-action: pan-y; cursor: grab; }
+.canvas:is([data-over], [data-pet]) { cursor: pointer; }
+.canvas[data-dragging] { cursor: grabbing; }
+/* The title stays in front of whatever flies past, and lets clicks through. */
+.stage[data-away] h1 { opacity: 0; }
+.title, .name { position: relative; z-index: 1; color: #fff; pointer-events: none; }
+.title {
+  padding-top: clamp(1.1rem, calc(var(--scene) * .07), 2.2rem);
+  font-size: min(9.4vw, var(--scene) * .27, 7rem);
+  font-weight: 800;
+  line-height: .98;
+  letter-spacing: -.06em;
+  text-indent: -.04em;
+}
+.name {
+  padding-top: clamp(1.1rem, calc(var(--tall) * .045), 2.8rem);
+  font-size: calc(.7rem + min(2.4vw, var(--tall) * .05));
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -.045em;
+}
+.name span {
+  display: block;
+  margin-left: -.055em;
+  /* 12rem is the largest size that keeps the name on one line in .wrap. */
+  font-size: calc(.8rem + min(12.6vw, var(--tall) * .3, 12rem));
+  font-weight: 800;
+  line-height: .93;
+  letter-spacing: -.064em;
+}
+/* The last page's title, on its way out. */
+.scene .gone { position: absolute; inset: 0 0 auto; opacity: 0; }
+/* The sign's own box reaches down to its landmark, so the pointer can cross between them. */
+.sign {
+  position: absolute;
+  bottom: 50%;
+  left: 0;
+  z-index: 2;
+  padding-bottom: 1.25rem;
+  transform: translate(-50%, .6rem) scale(.96);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  visibility: hidden;
+}
+.sign a {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding: .4rem 1.1rem;
+  border-radius: .8rem;
+  background: #fff;
+  color: #0c1a2a;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgb(3 24 48 / 28%);
+}
+.sign[data-shown] { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+.controls:not([data-ready]) { visibility: hidden; }
+.controls { position: absolute; inset: clamp(.7rem, 2.2svh, 1.3rem) 0 auto; z-index: 2; display: flex; justify-content: flex-end; pointer-events: none; }
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgb(255 255 255 / 34%);
+  border-radius: 50%;
+  background: rgb(4 28 62 / 46%);
+  color: #fff;
+  pointer-events: auto;
+}
+.controls button:focus-visible { outline-color: #fff; }
+
+/* Below the rails on the homepage: what the stop is about, and the way there. The captions share
+   one spot, as tall as the longest, so neither the button nor the page below ever moves. */
+.platform { overflow: clip; }
+.platform[inert] { height: 0; }
+.platform > div { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem clamp(2.5rem, 7vw, 6rem); min-height: var(--platform); }
+.captions { display: grid; align-items: center; }
+.captions p {
+  grid-area: 1 / 1;
+  justify-self: start;
+  max-width: 35em;
+  font-size: clamp(1.2rem, 1.9vw, 1.7rem);
+  font-weight: 600;
+  line-height: 1.34;
+  letter-spacing: -.028em;
+  text-wrap: balance;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(2.5rem);
+}
+.captions p[data-gone] { transform: translateX(-2.5rem); }
+.captions p[data-told] { opacity: 1; visibility: visible; transform: none; }
+.platform :global(.cta) { flex: none; min-width: 10.5rem; justify-content: space-between; }
+
+/* The page's own content, and the train to the next one. */
+.page { position: relative; }
+.next a { position: relative; display: block; height: clamp(18rem, 45svh, 27rem); overflow: clip; color: #fff; background: linear-gradient(#0d1a45, #2c3672 36%, #7d5383 64%, #e58f6d 88%); }
+.next canvas { position: absolute; inset: 0; width: calc(100% + 2px); height: 100%; }
+.next a:focus-visible { outline-offset: -6px; outline-color: #fff; }
+.departure { position: relative; display: block; padding-top: clamp(1.6rem, 4svh, 2.6rem); font-size: 1.15rem; font-weight: 550; }
+.departure strong { display: flex; align-items: center; gap: .3em; font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; line-height: 1.05; letter-spacing: -.055em; }
+.departure svg { flex: none; width: .72em; height: .72em; stroke-width: 2.6; }
+
+:global(.dark) .sky { background: linear-gradient(#050b1a, #0c1a3e 42%, #223768 72%, #6b5577 92%); }
+:global(.dark) .sky::before { opacity: .9; }
+:global(.dark) .clouds { opacity: .1; }
+:global(.dark) .dusk { background: linear-gradient(transparent 40%, #a75f7d55 70%, #e2927099 92%); }
+
+@media (hover: hover) and (pointer: fine) {
+  .sign a:hover { background: #e4f2fb; }
+  .controls button:hover { background: rgb(4 28 62 / 72%); }
+  .departure svg { transition: transform 260ms var(--ease-out); }
+  .next a:hover .departure svg { transform: translateX(.22em); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene { transition: min-height 640ms cubic-bezier(.5, 0, .15, 1); }
+  .scene h1 { transition: opacity 220ms ease; }
+  .stage[data-moved] h1 { animation: arrive 500ms var(--ease-out) 200ms backwards; }
+  .gone { animation: leave 200ms ease-in; }
+  .sign { transition: transform 260ms var(--ease-out), opacity 160ms ease, visibility 0s 260ms; }
+  .sign[data-shown] { transition-delay: 0s; }
+  .sign a { animation: pop 260ms var(--ease-out); }
+  /* The old caption is gone before the next one is there. */
+  .captions p { transition: opacity 180ms ease, transform 320ms ease-in, visibility 0s 180ms; }
+  .captions p[data-told] { transition: opacity 380ms ease 170ms, transform 620ms var(--ease-out) 170ms, visibility 0s 170ms; }
+  .platform [data-changed] { animation: swap 420ms ease; }
+}
+@keyframes pop { from { transform: translateY(.45rem) scale(.96); } }
+@keyframes arrive { from { opacity: 0; transform: translateY(1.2rem); } }
+@keyframes leave { from { opacity: 1; } to { opacity: 0; transform: translateY(-.8rem); } }
+@keyframes swap { from { opacity: 0; } }
+
+@media (max-width: 62rem) {
+  .stage { --platform: 0rem; --tall: clamp(26rem, 56svh, 38rem); }
+  .platform > div { padding-block: 1rem 1.25rem; }
+  .name { padding-top: 1.2rem; font-size: 1.6rem; }
+}
+@media (max-width: 43.75rem) {
+  .stage { --scene: clamp(18rem, 42svh, 23rem); }
+  .stage[data-size="local"] { --scene: clamp(14rem, 32svh, 18rem); }
+  .stage[data-size="roomy"] { --scene: clamp(20rem, 52svh, 30rem); }
+  /* Leaves room for the pause button beside the title. */
+  .title { padding: 1.15rem 3.4rem 0 0; font-size: 8.2vw; }
+}
+@media (max-width: 40rem) {
+  .stage { --tall: clamp(26.5rem, 59svh, 36rem); }
+  .name span { font-size: min(27vw, var(--tall) * .23); line-height: .84; max-width: 5em; }
+  .platform > div { flex-direction: column; align-items: start; }
+}
+/* A phone on its side still gets to see the train. */
+@media (max-height: 30rem) and (min-width: 30rem) {
+  .stage { --tall: clamp(15rem, 84svh, 24rem); }
+  .stage, .stage[data-size="roomy"] { --scene: clamp(12rem, 72svh, 20rem); }
+  .name { padding-top: .6rem; font-size: 1.2rem; }
+}
+@media print, (forced-colors: active) {
+  .sky, .clouds, .canvas, .sign, .controls, .next, .scene .gone { display: none; }
+  .stage .scene { min-height: 0; padding-bottom: .5rem; }
+  .stage .scene h1 { color: CanvasText; }
+}

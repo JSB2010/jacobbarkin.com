@@ -127,7 +127,6 @@ export default function WritingPage() {
   return (
     <div className={`wrap ${styles.index}`} data-portfolio>
       <header className={styles.header}>
-        <h1 className="display">Writing and editing</h1>
         <nav aria-label="On this page">
           <a className="text-link" href="#reporting">The Advocate <ArrowDown size={18} aria-hidden="true" /></a>
           <a className="text-link" href="#research">Research <ArrowDown size={18} aria-hidden="true" /></a>

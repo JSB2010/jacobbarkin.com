@@ -33,9 +33,21 @@ Edit the files below on a review branch. These pages are built from the reposito
 
 ## Add a project
 
-1. Add the slug, title, HTTPS website URL, description and card image alt text to [projects.ts](../src/app/projects/projects.ts). The array order controls both the carousel and the next-project link.
+1. Add the slug, title, HTTPS website URL, description and card image alt text to [projects.ts](../src/app/projects/projects.ts). The array order controls the carousel.
 2. Create `src/app/projects/<slug>/page.tsx`. Use the same slug in `projectMetadata` and the [project frame](../src/app/projects/project-frame.tsx). Design the body around the user’s task, implementation and outcome. Use the shared [screenshot viewer](../src/app/projects/project-image.tsx).
 3. Save a sanitized screenshot in `public/projects/<slug>/preview.webp`. Map the slug to `"preview"` in the image script’s `cards` object and regenerate the cards. Check that the live link works on the carousel and case study. Update the expected slugs in [the project test](../scripts/test-projects-github.js).
+
+## Give a page its stop
+
+Every public page is a stop on the train line. The menu sections are on the main line. Projects and pieces of writing are on branches, so a train from Projects to Contact passes them by. The content check fails if a page in the sitemap has no stop.
+
+1. Add the stop to [stops.ts](../src/components/ride/stops.ts) in order of `x`, about 700 units from its neighbors. `label` names the page in links. `place` is what the train stops at, and only the code uses it. Give a project or piece of writing a `branch` and keep it inside that branch’s range. Extend the range and move later stops along if it’s full.
+2. Draw a landmark in [landmarks.ts](../src/components/ride/landmarks.ts) around `x = 0` with the track at `y = 0`. A stopped train covers the lowest 95 units. The scene zooms in until a landmark 276 units tall would touch the page’s title, so keep everything in it under that, including smoke and anything that moves. Hagen and the riders wait between `x = 245` and `x = 380`. Add it to `sights` in [scenery.ts](../src/components/ride/scenery.ts) with the same `branch`. `clear` keeps trees away from it.
+3. Check the stop in light and dark mode, on a phone and on a wide screen. Ride to it from its section and from another branch.
+
+New articles stop at the newsstand without any changes. Add a new paper’s path to `papers` in `stops.ts` so it stops at the library.
+
+A new menu section also needs a `title`, which moves the page’s `h1` into the sky, and a `text` caption for the homepage. The homepage shows one caption at a time beside a button to the page, and the train waits at each stop long enough to read it, so keep it under about 25 words. Leave the `h1` out of the page itself. The header has room for six sections.
 
 ## Prepare images
 

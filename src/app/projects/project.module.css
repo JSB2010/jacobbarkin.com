@@ -38,32 +38,6 @@
 
 .path span:last-child { font-weight: 600; }
 
-.next { position: relative; overflow-x: clip; }
-.next > svg {
-  position: absolute;
-  width: min(100%, 92rem);
-  overflow: visible;
-  pointer-events: none;
-  inset-inline: 0;
-  margin-inline: auto;
-  top: 0;
-  transform: translateY(-72.22%);
-}
-
-.navLinks {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1.5rem;
-  min-height: 6rem;
-  padding-block: 1.35rem;
-}
-
-.navLinks a { min-height: 44px; }
-.navLinks a:last-child { margin-left: auto; color: var(--green); text-align: right; }
-.navLinks a svg { flex: none; }
-
 @media (hover: hover) and (pointer: fine) {
   .path a { transition: text-decoration-color 125ms ease; }
   .path a:hover { text-decoration-color: currentColor; }
@@ -71,7 +45,4 @@
 
 @media (max-width: 44rem) {
   .path { font-size: 0.93rem; gap: 0.65em; }
-  .navLinks { font-size: 0.95rem; gap: 0.75rem; }
-  .navLinks a:first-child { flex: none; }
-  .navLinks a:first-child svg { display: none; }
 }

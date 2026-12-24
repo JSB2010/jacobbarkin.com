@@ -7,11 +7,13 @@
   --column-gap: clamp(2.2rem, 6vw, 6rem);
 }
 
-:global(.dark) .toyShop {
-  --story-ink: #d7f0e2;
-  --story-paper: #102a27;
-  --story-accent: #ffcc78;
-  --track: #e2b55e;
+@media not print {
+  :global(.dark) .toyShop {
+    --story-ink: #d7f0e2;
+    --story-paper: #102a27;
+    --story-accent: #ffcc78;
+    --track: #e2b55e;
+  }
 }
 
 .toyShop h1 {

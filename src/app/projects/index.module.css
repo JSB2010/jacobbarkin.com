@@ -1,4 +1,4 @@
-.index { padding-block: clamp(2rem, 3.5vw, 4rem) 6rem; container-type: inline-size; }
+.index { padding-block: clamp(1rem, 2vw, 2rem) 6rem; container-type: inline-size; }
 .intro {
   display: flex;
   justify-content: space-between;
@@ -130,7 +130,6 @@
   .actions a:first-child svg { display: none; }
 }
 @container (width < 17rem) {
-  .intro h1 { font-size: min(2.75rem, 25cqi); }
   .copy { padding-inline: .6rem; }
   .track { --gap: .5rem; --peek: 6vw; }
 }

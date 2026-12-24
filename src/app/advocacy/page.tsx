@@ -14,7 +14,6 @@ export default function AdvocacyPage() {
   return (
     <article className={`wrap ${styles.advocacy}`}>
       <header className={styles.intro}>
-        <h1 className="display">Youth advocacy</h1>
         <nav aria-label="On this page">
           <a className="text-link" href="#financial-education">Young Americans <ArrowDown size={18} aria-hidden /></a>
           <a className="text-link" href="#coyac">COYAC <ArrowDown size={18} aria-hidden /></a>
@@ -26,7 +25,7 @@ export default function AdvocacyPage() {
           <p className={styles.role}><PiggyBank aria-hidden /> Youth Advisory Board</p>
           <h2>Young Americans Center for Financial Education</h2>
           <Image className={styles.board} src="/photos/display/youth-board.webp" width={1208} height={1440}
-            alt="Jacob at the Spotlight on YouthBiz Stars Gala." unoptimized />
+            alt="Jacob at the Spotlight on YouthBiz Stars Gala." unoptimized loading="eager" fetchPriority="high" />
         </div>
         <div className={styles.prose}>
           <p>

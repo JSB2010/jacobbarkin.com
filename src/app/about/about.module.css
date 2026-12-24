@@ -7,12 +7,8 @@
   container-type: inline-size;
 }
 
-.about :is(h1, h2, h3) {
+.about :is(h2, h3) {
   color: var(--ink);
-}
-
-.about h1 {
-  margin-bottom: 0.3em;
 }
 
 .about h2 {
@@ -67,13 +63,15 @@
 .intro {
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   row-gap: 1.1em;
-  padding-top: clamp(2rem, 4vw, 4rem);
+  padding-top: clamp(1.5rem, 3vw, 3rem);
 }
 
-.intro > div:first-child {
+.intro > p:first-child {
   align-self: end;
 }
 
+.intro picture { display: contents; }
+.intro source { display: none; }
 .intro .portrait {
   grid-row: 1 / 3;
   grid-column: 2;
@@ -83,6 +81,7 @@
 }
 
 .prose > * + *,
+.mountains p + p,
 .timeline p + p {
   margin-top: 0.95em;
 }
@@ -280,20 +279,29 @@
   margin-bottom: 0.4em;
 }
 
-.gallery,
-.capstone {
-  grid-column: 1 / -1;
-}
-
+/* One tall photo beside two rows. The middle track lets each row split where its photos
+   need it to, so they keep their shape and every edge still lines up. */
 .gallery {
   display: grid;
-  grid-template-columns: 1fr 1.155fr 1fr 1fr;
-  gap: clamp(0.75rem, 1.5vw, 1.4rem);
+  grid-column: 1 / -1;
+  grid-template-columns: 581fr 258fr 45fr 279fr;
+  gap: clamp(0.75rem, 1.6vw, 1.25rem);
 }
 
-.capstone {
-  max-width: 62ch;
+.gallery figure {
+  display: flex;
+  flex-direction: column;
 }
+
+.gallery img {
+  flex: 1 0 auto;
+}
+
+.gallery figure:nth-child(1) { grid-area: 1 / 1 / 3 / 2; }
+.gallery figure:nth-child(2) { grid-area: 1 / 2 / 2 / 4; }
+.gallery figure:nth-child(3) { grid-area: 1 / 4 / 2 / 5; }
+.gallery figure:nth-child(4) { grid-area: 2 / 2 / 3 / 3; }
+.gallery figure:nth-child(5) { grid-area: 2 / 3 / 3 / 5; }
 
 .mountains h2 svg {
   color: var(--green);
@@ -324,17 +332,19 @@
     position: static;
   }
 
+  /* The tall photo goes on top of the same two rows. */
   .gallery {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 1.6rem;
+    grid-template-columns: 258fr 45fr 279fr;
   }
 
-  .gallery img {
-    aspect-ratio: 1360 / 1570;
-  }
+  .gallery figure:nth-child(1) { grid-area: 1 / 1 / 2 / 4; }
+  .gallery figure:nth-child(2) { grid-area: 2 / 1 / 3 / 3; }
+  .gallery figure:nth-child(3) { grid-area: 2 / 3 / 3 / 4; }
+  .gallery figure:nth-child(4) { grid-area: 3 / 1 / 4 / 2; }
+  .gallery figure:nth-child(5) { grid-area: 3 / 2 / 4 / 4; }
 
-  .gallery figure:nth-child(n+3) img {
-    aspect-ratio: 3 / 4;
+  .gallery figure:nth-child(1) img {
+    aspect-ratio: 1 / 1.1;
   }
 
   .timeline h3 {
@@ -346,8 +356,9 @@
   }
 }
 
-@container (width < 31rem) {
+/* The phone's photo is already cropped to this shape. */
+@media (max-width: 34rem) {
   .intro .portrait {
-    aspect-ratio: 1.2;
+    aspect-ratio: 1.6;
   }
 }

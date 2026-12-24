@@ -11,7 +11,10 @@ const nextConfig = {
   experimental: { agentUpgrade: false },
   // Keep this site's development scripts separate from other apps on localhost.
   deploymentId: process.env.NODE_ENV === "development" ? "jacobbarkin-dev" : undefined,
+  // Let the dev tunnel load scripts and styles. Next ignores this in production.
+  allowedDevOrigins: ["dev.jacobbarkin.com"],
   devIndicators: false,
+  poweredByHeader: false,
   reactStrictMode: true,
   crossOrigin: "anonymous",
   async headers() {
@@ -68,8 +71,8 @@ const nextConfig = {
             value: "SAMEORIGIN",
           },
           {
-            key: "X-XSS-Protection",
-            value: "1; mode=block",
+            key: "Strict-Transport-Security",
+            value: "max-age=31536000",
           },
           {
             key: "Referrer-Policy",

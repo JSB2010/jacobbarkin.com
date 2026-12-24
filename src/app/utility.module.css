@@ -30,6 +30,12 @@
   padding: clamp(1rem, 2vw, 1.5rem);
   min-width: 0;
 }
+/* Hold each credit's place until its script has drawn it. */
+.panel jb-credit:not(:defined) { display: block; height: 65px; }
+.panel [data-variant="prominent"]:not(:defined) { height: 78px; }
+.panel [data-variant="badge"]:not(:defined) { height: 123px; }
+.panel [data-variant="logo"]:not(:defined) { height: 86px; }
+.panel :is([data-variant="minimal"], [data-variant="text"]):not(:defined) { height: 56px; }
 .preview {
   display: block;
   width: 100%;

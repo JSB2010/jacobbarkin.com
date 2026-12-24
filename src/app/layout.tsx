@@ -6,6 +6,8 @@ import Header from "@/components/header";
 import Footer from "@/components/footer";
 import JsonLd from "@/components/json-ld";
 import SiteVitals from "@/components/site-vitals";
+import { NextStop } from "@/components/ride/next-stop";
+import { Page, Stage } from "@/components/ride/stage";
 import { siteDescription, siteUrl } from "@/lib/page-metadata";
 
 export { viewport } from "./viewport";
@@ -37,7 +39,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="jacob-barkin-theme">
           <a className="skip" href="#main">Skip to content</a>
           <Header />
-          <main id="main" tabIndex={-1}>{children}</main>
+          <main id="main" tabIndex={-1}>
+            <Stage />
+            <Page>{children}</Page>
+          </main>
+          <NextStop />
           <Footer />
           <JsonLd />
           <SiteVitals />

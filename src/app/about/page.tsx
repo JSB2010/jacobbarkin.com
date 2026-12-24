@@ -97,23 +97,15 @@ export default function AboutPage() {
   return (
     <article className={styles.about}>
       <header className={`wrap ${styles.intro}`}>
-        <div>
-          <h1 className="display">About me</h1>
-          <p className="lead">
-            I’m Jacob Barkin, a student at Kent Denver School in Colorado.
-            I edit our school newspaper, run cross-country and build software.
-          </p>
-        </div>
-        <Image
-          className={styles.portrait}
-          src="/photos/display/jacob.webp"
-          alt="Jacob Barkin in the mountains at Boreas Pass."
-          width={960}
-          height={1707}
-          loading="eager"
-          fetchPriority="high"
-          unoptimized
-        />
+        <p className="lead">
+          I’m Jacob Barkin, a student at Kent Denver School in Colorado.
+          I edit our school newspaper, run cross-country and build software.
+        </p>
+        <picture>
+          <source media="(max-width: 34rem)" srcSet="/photos/display/mobile/jacob.webp" />
+          <Image className={styles.portrait} src="/photos/display/jacob.webp" alt="Jacob Barkin in the mountains at Boreas Pass."
+            width={768} height={1366} unoptimized loading="eager" fetchPriority="high" />
+        </picture>
         <div className={styles.prose}>
           <p>
             One thing I love about building software at my own school is that I know
@@ -173,13 +165,13 @@ export default function AboutPage() {
           <TransitPhotos />
           <h3 id="transit">Getting around Denver</h3>
           <p>
-            I’ve been riding trains in Denver since I was little. In 2026, I got
-            to visit the workshop where RTD keeps its light rail cars running.
-          </p>
-          <p>
             I’m still not sure whether I’ll be able to drive, so I rely on public
             transit. When I look at a route, I want to know two things. Can I get
             there on time? Will there still be a bus when I’m ready to go home?
+          </p>
+          <p>
+            In 2026, I got to visit the workshop where RTD keeps its light rail
+            cars running.
           </p>
         </div>
       </section>
@@ -189,17 +181,25 @@ export default function AboutPage() {
           <div>
             <h2 id="outside"><MountainSnow size={34} aria-hidden /> Outside</h2>
             <p>
-              I’ve been skiing at Breckenridge since I was four. In the summer
-              I trade my skis for a bike or a pair of hiking boots. Fall is
-              cross-country season at Kent.
+              I love being outside in Colorado. In the winter I ski at Breckenridge.
+              In the summer I trade my skis for a bike or a pair of hiking boots,
+              and fall is cross-country season at Kent.
             </p>
-          </div>
-          <div>
             <p>
               I’ve run two very different races at Washington Park. At the Wash
               Park Invite I’m in a Kent Denver singlet, racing with my teammates.
               On Thanksgiving morning I’m back for the Turkey Trot.
             </p>
+          </div>
+          <div>
+            <p>
+              My love of skiing and my interest in transit came together in
+              2024, when I set out to answer a question for my capstone project.
+              What would it take to get from Denver to the slopes on a single transit ticket?
+            </p>
+            <Link href="/public-transportation" className="text-link">
+              My research on public transit <ArrowRight size={18} aria-hidden />
+            </Link>
           </div>
           <div className={styles.gallery}>
             <figure>
@@ -222,16 +222,11 @@ export default function AboutPage() {
                 alt="Giving a thumbs up in my hat and sunglasses at the Turkey Trot." />
               <figcaption>Turkey Trot</figcaption>
             </figure>
-          </div>
-          <div className={styles.capstone}>
-            <p>
-              My love of skiing and my interest in transit came together in
-              2024, when I set out to answer a question for my capstone project.
-              What would it take to get from Denver to the slopes on a single transit ticket?
-            </p>
-            <Link href="/public-transportation" className="text-link">
-              My research on public transit <ArrowRight size={18} aria-hidden />
-            </Link>
+            <figure>
+              <Image src="/photos/display/hagen.webp" width={640} height={640} unoptimized
+                alt="Hagen, a chocolate Lab in an orange bandana, looking up at the camera." />
+              <figcaption>My dog, Hagen</figcaption>
+            </figure>
           </div>
         </div>
       </section>

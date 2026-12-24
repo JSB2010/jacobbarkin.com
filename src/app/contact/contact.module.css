@@ -7,12 +7,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 46%;
   column-gap: 10%;
-  padding-top: clamp(3rem, 5.4vw, 4.875rem);
-}
-
-.intro h1 {
-  margin-block: 1.75rem;
-  margin-left: -0.05em;
+  padding-top: clamp(1.5rem, 3vw, 3rem);
 }
 
 .intro p {
@@ -221,11 +216,6 @@
   .content {
     grid-template-columns: minmax(0, 1fr);
     max-width: 40rem;
-    padding-top: 2.5rem;
-  }
-
-  .intro h1 {
-    margin-block: 1rem;
   }
 
   .profiles {

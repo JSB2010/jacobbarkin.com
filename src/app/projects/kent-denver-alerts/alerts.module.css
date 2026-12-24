@@ -6,10 +6,12 @@
   --spread: clamp(2rem, 5vw, 5rem);
 }
 
-:global(.dark) .alerts {
-  --story-ink: #eff7ff;
-  --story-paper: #091829;
-  --story-accent: #9deee0;
+@media not print {
+  :global(.dark) .alerts {
+    --story-ink: #eff7ff;
+    --story-paper: #091829;
+    --story-accent: #9deee0;
+  }
 }
 
 .opening,
