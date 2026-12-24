@@ -4,7 +4,8 @@ import React, { memo } from 'react';
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Eye, Trash2 } from "lucide-react";
-import type { ContactSubmission } from "@/lib/db/submissions";
+import type { Submission as ContactSubmission } from "@/lib/api/submissions";
+import { NotificationStatusText } from "./notification-status";
 import { formatDistanceToNow } from "date-fns";
 
 interface SubmissionRowProps {
@@ -36,7 +37,10 @@ function SubmissionRowComponent({
   return (
     <TableRow>
       <TableCell className="font-medium">{submission.name}</TableCell>
-      <TableCell>{submission.subject}</TableCell>
+      <TableCell>
+        {submission.subject}
+        <NotificationStatusText submission={submission} />
+      </TableCell>
       <TableCell className="hidden md:table-cell">
         {formatDate(submission.created_at)}
       </TableCell>

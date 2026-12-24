@@ -1,96 +1,57 @@
-# Embed Feature ("Designed by Jacob Barkin")
+# Installing the Jacob Barkin credit
 
-This project hosts a distributable credit component that other sites can embed.
-The public install URL is the standalone browser script at `/embed/credit.js`. Existing and new installations should use this URL so central updates continue to roll out without snippet changes.
+Use `https://jacobbarkin.com/embed/credit.js` for new and existing sites. That URL receives updates without a snippet change. The build also emits `credit.v3.js` for compatibility.
 
-## Technical Implementation
+## Place a credit
 
-### Components
-1. **Static Script Asset**: `public/embed/credit.js`
-   - Generated from authored source at `src/embed/credit.js` by `npm run build:embed`.
-   - Also emits `public/embed/credit.v3.js` as an auxiliary immutable copy, but public install snippets should still use `/embed/credit.js`.
-   - Defines the `<jb-credit>` custom element.
-   - Supports manual placement and `data-auto` injection.
-   - Evaluates remote rules unless `data-no-rules` is present.
-2. **Web Component**: `<jb-credit>`
-   - Uses Shadow DOM when available so host-page styles do not leak in.
-   - Falls back defensively when optional browser APIs are unavailable.
-   - Targets Safari 12+ and current evergreen Chrome, Firefox, and Edge.
-3. **Rules Engine**
-   - Public evaluation endpoint: `/api/embed-rules/evaluate`.
-   - Supported actions: `banner`, `redirect`, `credit_variant_override`, `page_takeover`, and `inline_replace`.
-   - Legacy custom content fallback endpoint: `/api/embed-custom-content`, rendered through the same sandboxed takeover frame when used.
-4. **Telemetry**
-   - Analytics endpoint: `/api/embed-analytics`.
-   - Heartbeat endpoint: `/api/embed-heartbeat`.
-   - Canonical storage: `embed_events`.
-   - Immediate site summaries: `embed_installations`.
-   - Rollup reporting: `embed_daily_metrics`, rebuilt by the scheduled worker.
+Include the script once and position the custom element where the credit should appear.
 
-## Usage
-
-Manual placement:
 ```html
 <script src="https://jacobbarkin.com/embed/credit.js"></script>
 <jb-credit data-variant="chip"></jb-credit>
 ```
 
-Auto inject:
+For automatic placement, use a single script tag.
+
 ```html
 <script src="https://jacobbarkin.com/embed/credit.js" data-auto></script>
 ```
 
-Disable remote rules while keeping analytics enabled:
+The component uses Shadow DOM where available. The [installation reference](../../public/embed/INSTRUCTIONS.md) lists configuration options. With automatic placement, set options on the script. With manual placement, set them on `<jb-credit>`.
+
+| Option | Effect |
+| --- | --- |
+| `data-position="fixed" data-bottom-offset="16px"` | Position the credit above the bottom edge. |
+| `data-effects="none"` | Disable decorative hover effects. |
+| `data-no-rules` | Skip remote rules while retaining analytics. |
+| `data-no-track` | Disable analytics and heartbeat telemetry. |
+
+For a page with no analytics or rule requests, put both flags on the script.
+
 ```html
-<script src="https://jacobbarkin.com/embed/credit.js" data-auto data-no-rules></script>
+<script src="https://jacobbarkin.com/embed/credit.js" data-no-track data-no-rules></script>
+<jb-credit></jb-credit>
 ```
 
-AI/agent-generated installs should use the default configuration unless the prompt explicitly asks for an option. Do not add `data-no-track`, `data-no-rules`, or `data-effects="none"` by default.
+Script flags cover every credit. Element flags cover that individual credit. Another eligible credit can still trigger page-wide actions. The script checks rules once the first eligible credit connects, with a fallback at DOM readiness for script-only installations. Use script flags when adding credits dynamically after page load. Global Privacy Control also disables telemetry, including error and replacement reports.
 
-Disable analytics and heartbeat:
-```html
-<jb-credit data-no-track></jb-credit>
-```
+## Rules and reporting
 
-Fixed footer with an offset:
-```html
-<jb-credit data-position="fixed" data-bottom-offset="16px"></jb-credit>
-```
+The admin generator parses suggested HTML before display. It keeps static text, document structure, supported CSS and safe links. Use absolute HTTPS URLs for images. The [generator tests](../../scripts/test-embed-html.test.js) cover the allowed output. Existing manually authored templates are separate.
 
-Disable decorative hover effects:
-```html
-<jb-credit data-effects="none"></jb-credit>
-```
+Remote rules can display banners, redirect a visitor, change the credit variant, take over the page or replace inline content. `POST /api/embed-rules/evaluate` uses page, referring origin, device, language, installation and site information. Exact URL and query matching use the page query string, even with analytics disabled. The script removes credentials, fragments and refresh switches. Disable rules on pages with sensitive query parameters. The `/api/embed-custom-content` fallback sends only the page origin, path and hostname. Use the rules POST for query-specific matches.
 
-## Analytics Payload
+Keep rule evaluations out of shared caches. The script skips session caching for page URLs with non-UTM query parameters. To refresh during testing, append `?jb-credit-rules=refresh` or call `window.JBCredit.refreshRules({ clearCache: true })`.
 
-The embed sends batched text/plain JSON events for `load`, `impression`, `click`, `heartbeat`,
-`replacement_applied`, `replacement_skipped`, and `error`.
+The script sends batched JSON events under `text/plain` to `/api/embed-analytics` and reports heartbeats through `/api/embed-heartbeat`. Events include loads, impressions, clicks, heartbeats, replacement outcomes and errors. The `data-only` variant only sends heartbeats.
 
-The `data-only` variant is invisible and emits heartbeat telemetry only.
+Telemetry includes the page origin and path, referring origin, title, separate UTM fields, embed settings, installation and session identifiers, viewport, language, timing and rule outcomes. Keep private details out of paths, titles and campaign fields. See [Database](../architecture/DATABASE.md) for storage and [Monitoring](../MONITORING.md) for scheduled reports.
 
-Manual rule-cache bypass is available for testing with `?jb-credit-rules=refresh` or `window.JBCredit.refreshRules({ clearCache: true })`.
+The analytics and heartbeat APIs also normalize URLs from older clients before writing new events or updating an installation. They accept HTTP and HTTPS pages and discard invalid referrers. This change leaves historical records in place. Run `bun test scripts/test-embed-ingestion.test.js` to check both write paths against in-memory SQLite.
 
-Payload fields include:
-- Page context: `page_url`, `page_host`, `page_path`, `page_title`, `referrer`, `referrer_host`, and UTM fields.
-- Embed context: `embed_version`, `embed_variant`, `embed_size`, `embed_theme`, `embed_position`, `embed_align`, `embed_instance_id`, and `is_auto`.
-- Reporting context: `site_key`, `installation_id`, `page_group`, `experiment_id`, `session_id`, and `page_view_id`.
-- Runtime context: viewport size, `device_type`, `language`, `timezone_offset`, `connection_type`, `load_ms`, and `render_ms`.
-- Rule context when present: `rule_id`, `template_id`, `action_type`, and `error_code`.
+## Change and test the component
 
-## Development
-
-To modify the embed:
-1. Edit `src/embed/credit.js`.
-2. Run `npm run build:embed` to generate `public/embed/credit.js` and `public/embed/credit.v3.js`.
-3. Update `public/embed/INSTRUCTIONS.md`.
-4. Run `npm run test:embed`.
-5. Run `npm run generate:embed-instructions` so `src/app/embed/instructions.ts` stays in sync.
-6. Use `/embed/smoke.html` or the `/embed` page to browser-check manual, auto, data-only, fixed, and duplicate-script scenarios.
-
-## Cloudflare Notes
-
-- `wrangler.jsonc` keeps Workers observability enabled with sampled persisted logs/traces so public embed traffic remains debuggable without full-volume log ingestion.
-- The unversioned `/embed/credit.js` keeps a short cache window for central updates and remains the recommended install URL. `/embed/credit.v3.js` is immutable as an auxiliary generated artifact, not the default snippet URL.
-- Do not cache `/api/embed-rules/evaluate` at the Cloudflare edge by default. It is POST-based and depends on URL, referrer, device, language, installation, and site context.
-- Public ingestion uses D1 batch writes where available. Further D1 improvements should focus on query/index design for admin reports, not the host-page critical path.
+1. Edit [the authored script](../../src/embed/credit.js) and update [the installation instructions](../../public/embed/INSTRUCTIONS.md) for any public changes.
+2. Run `bun run test:embed` to regenerate and check both distributed scripts. Its browser simulation intercepts fetch and beacon calls. Run `bun run generate:embed-instructions` to refresh `src/app/embed/instructions.ts`.
+3. Run `bun run dev:no-pull` and open [the local smoke fixture](http://localhost:3000/embed/smoke.html) and [the preview](http://localhost:3000/embed). Check manual, automatic, data-only and fixed placement, including duplicate script loading. Localhost suppresses telemetry. The fixture disables rules, so expect script and logo requests without embed API calls. Use the mocked tests for telemetry, failed requests and privacy flags.
+4. Review the generated changes with the source. GitHub Actions checks that the tracked files match a fresh build.

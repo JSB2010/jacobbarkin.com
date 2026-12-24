@@ -1,13 +1,12 @@
-import type { Viewport } from 'next';
+import type { Viewport } from "next";
 
-// Enhanced viewport configuration for the home page
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
-  minimumScale: 1,
-  userScalable: true,
   viewportFit: "cover",
-  themeColor: "#3b82f6",
-  colorScheme: "dark light",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c1520" },
+  ],
+  colorScheme: "light dark",
 };

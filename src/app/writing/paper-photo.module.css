@@ -1,0 +1,24 @@
+.photo > div {
+  position: relative;
+  aspect-ratio: 1.75;
+  overflow: hidden;
+  border-radius: 0.875rem;
+}
+
+.photo img {
+  object-fit: cover;
+}
+
+.wide {
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 46rem) {
+  .wide > div {
+    aspect-ratio: 2.45;
+  }
+}
+
+@media print {
+  .wide { display: none; }
+}

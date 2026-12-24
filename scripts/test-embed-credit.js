@@ -57,6 +57,11 @@ class FakeElement {
     return child;
   }
 
+  prepend(child) {
+    child.parentNode = this;
+    this.children.unshift(child);
+  }
+
   removeChild(child) {
     this.children = this.children.filter((item) => item !== child);
     child.parentNode = null;
@@ -92,6 +97,7 @@ class FakeShadowRoot {
     this._innerHTML = value;
     this.nodes = {};
     if (value.includes("jb-credit-chip")) this.nodes[".jb-credit-chip"] = new FakeElement("a");
+    if (value.includes("<style>")) this.nodes.style = new FakeElement("style");
     if (value.includes("glow-bg")) this.nodes[".glow-bg"] = new FakeElement("div");
   }
 
@@ -131,6 +137,7 @@ function makeContext(options = {}) {
 
   const document = {
     currentScript: options.noCurrentScript ? null : currentScript,
+    readyState: options.readyState || "complete",
     body,
     documentElement,
     referrer: options.referrer || "",
@@ -144,7 +151,12 @@ function makeContext(options = {}) {
       return element;
     },
     querySelector(selector) {
-      if (selector === "jb-credit") return options.existingCredit || null;
+      const credits = body.children.filter(child => child.tagName === "JB-CREDIT");
+      if (options.existingCredit) credits.unshift(options.existingCredit);
+      if (selector === "jb-credit") return credits[0] || null;
+      if (selector === "jb-credit:not([data-no-rules])") {
+        return credits.find(child => !child.hasAttribute("data-no-rules")) || null;
+      }
       return null;
     },
     contains(element) {
@@ -171,7 +183,7 @@ function makeContext(options = {}) {
 
   class HTMLElement extends FakeElement {
     constructor() {
-      super("element");
+      super("jb-credit");
     }
   }
 
@@ -187,6 +199,7 @@ function makeContext(options = {}) {
 
   const context = {
     console,
+    crypto: require("node:crypto").webcrypto,
     URL,
     Blob,
     AbortController,
@@ -194,6 +207,7 @@ function makeContext(options = {}) {
     customElements,
     document,
     navigator: {
+      globalPrivacyControl: options.globalPrivacyControl,
       language: "en-US",
       languages: ["en-US"],
       sendBeacon(endpoint, blob) {
@@ -201,7 +215,7 @@ function makeContext(options = {}) {
         return options.sendBeaconResult !== undefined ? options.sendBeaconResult : true;
       },
     },
-    location: new URL(options.pageUrl || "https://example.com/path?utm_campaign=spring"),
+    location: new URL(options.pageUrl || "https://example.com/path"),
     sessionStorage: {
       values: sessionValues,
       get length() {
@@ -253,7 +267,7 @@ function makeContext(options = {}) {
     },
     clearInterval() {},
     requestIdleCallback(handler) {
-      handler();
+      if (!options.deferIdle) handler();
       return 3;
     },
     fetch(input, init) {
@@ -336,6 +350,18 @@ async function collectBeaconBatches(env) {
   );
 }
 
+function connectCredit(env, attributes = {}) {
+  const element = new (env.getCtor())();
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  env.body.appendChild(element);
+  element.connectedCallback();
+  return element;
+}
+
+function telemetryFetches(env) {
+  return env.fetchCalls.filter(call => /\/api\/embed-(analytics|heartbeat)$/.test(call.input));
+}
+
 async function testSafari12Syntax() {
   assert.equal(source.includes("?."), false, "public embed script must not use optional chaining");
   assert.equal(source.includes("??"), false, "public embed script must not use nullish coalescing");
@@ -384,6 +410,164 @@ async function testAutoInjectCopiesNoRules() {
   assert.equal(injected.getAttribute("data-site"), "client-site");
 }
 
+async function testNoTrackCoversRulesErrorsAndFallbacks() {
+  for (const settings of [
+    { scriptAttrs: ["data-no-track"] },
+    { elementAttrs: { "data-no-track": "" } },
+    { globalPrivacyControl: true },
+  ]) {
+    for (const network of [
+      { fetchReject: new Error("offline") },
+      { fetchResponses: [
+        { ok: false, status: 503 },
+        { json: { match: true, content_html: "<p>Legacy replacement</p>" } },
+      ] },
+      { fetchJson: { matched: true, action_type: "inline_replace", html: "<p>Alternate</p>" } },
+    ]) {
+      const env = makeContext({ ...settings, ...network, runTimersImmediately: true, sendBeaconResult: false });
+      const element = connectCredit(env, settings.elementAttrs);
+      element.shadowRoot.querySelector(".jb-credit-chip")?.listeners.get("click")?.();
+      await flushMicrotasks();
+      env.context.JBCredit.analytics.heartbeat(element);
+      env.windowListeners.get("pagehide")();
+      assert.ok(env.fetchCalls[0].input.endsWith("/api/embed-rules/evaluate"), "no-track still permits rules");
+      assert.equal(env.beacons.length, 0);
+      assert.equal(telemetryFetches(env).length, 0);
+      assert.equal(env.context.sessionStorage.getItem("jb-credit-session-id"), null);
+      assert.equal(env.documentListeners.has("visibilitychange"), false);
+    }
+  }
+}
+
+async function testManualOptOutBeforeDomReady() {
+  const env = makeContext({ readyState: "loading", fireDomContentLoaded: false });
+  await flushMicrotasks();
+  assert.equal(env.fetchCalls.length, 0, "don't send the host URL before reading the manual flags");
+  const element = connectCredit(env, { "data-no-rules": "", "data-no-track": "" });
+  env.documentListeners.get("DOMContentLoaded")();
+  await env.context.JBCredit.refreshRules();
+  env.context.JBCredit.analytics.flush(element);
+  assert.equal(env.fetchCalls.length, 0);
+  assert.equal(env.beacons.length, 0);
+  assert.equal(env.context.sessionStorage.length, 0);
+  assert.ok(element.shadowRoot.querySelector(".jb-credit-chip"), "the credit should still render");
+}
+
+async function testPreviewDisablesRulesAndAnalytics() {
+  const preview = fs.readFileSync(path.join(repoRoot, "src/app/embed/EmbedPageClient.tsx"), "utf8");
+  const flags = Array.from(preview.matchAll(/script\.setAttribute\("(data-no-track|data-no-rules)", ""\)/g),
+    match => match[1]);
+  assert.deepEqual(flags.sort(), ["data-no-rules", "data-no-track"]);
+  const env = makeContext({ scriptAttrs: flags, runTimersImmediately: true });
+  const chip = connectCredit(env, { "data-variant": "chip" });
+  connectCredit(env, { "data-variant": "data-only" });
+  await flushMicrotasks();
+  await env.context.JBCredit.refreshRules();
+  env.windowListeners.get("pagehide")();
+  assert.ok(chip.shadowRoot.querySelector(".jb-credit-chip"));
+  assert.equal(env.fetchCalls.length, 0);
+  assert.equal(env.beacons.length, 0);
+  assert.equal(env.context.sessionStorage.length, 0);
+}
+
+async function testScriptOnlyRulesWhenDocumentReady() {
+  const env = makeContext({ readyState: "loading", fireDomContentLoaded: false });
+  assert.equal(env.fetchCalls.length, 0);
+  env.documentListeners.get("DOMContentLoaded")();
+  await flushMicrotasks();
+  assert.equal(env.fetchCalls.length, 1);
+  assert.ok(env.fetchCalls[0].input.endsWith("/api/embed-rules/evaluate"));
+}
+
+async function testMixedManualCreditsRespectLocalFlags() {
+  const env = makeContext({ fetchJson: { matched: true, action_type: "inline_replace", html: "<p>Alternate</p>" } });
+  const first = connectCredit(env, { "data-no-rules": "" });
+  await flushMicrotasks();
+  assert.equal(env.fetchCalls.length, 0);
+  const second = connectCredit(env, { "data-site": "client", "data-no-track": "" });
+  await flushMicrotasks();
+  const last = connectCredit(env, { "data-no-rules": "", "data-no-track": "" });
+  env.context.JBCredit.analytics.flush(null);
+  assert.equal(env.fetchCalls.length, 1, "share one rule request across eligible elements");
+  assert.equal(JSON.parse(env.fetchCalls[0].init.body).site_key, "client");
+  assert.ok(first.shadowRoot.querySelector(".jb-credit-chip"));
+  assert.equal(second.shadowRoot.innerHTML, "<p>Alternate</p>");
+  assert.ok(last.shadowRoot.querySelector(".jb-credit-chip"), "no-rules ignores previously published rules");
+  const events = await collectBeaconEvents(env);
+  assert.deepEqual(events.map(event => event.event_name), ["impression", "load"]);
+}
+
+async function testOptOutBeforeSendingBatch() {
+  const env = makeContext({ scriptAttrs: ["data-no-rules"], deferIdle: true });
+  const element = connectCredit(env);
+  assert.ok(env.context.JBCredit.analytics.queue.length > 0);
+  element.setAttribute("data-no-track", "");
+  env.windowListeners.get("pagehide")();
+  assert.equal(env.beacons.length, 0);
+  assert.equal(env.fetchCalls.length, 0);
+}
+
+async function testApiCallsNeverMeetARedirect() {
+  for (const [scriptSrc, origin] of [
+    ["http://jacobbarkin.com/embed/credit.js", "https://jacobbarkin.com"],
+    ["https://www.jacobbarkin.com/embed/credit.v3.js", "https://jacobbarkin.com"],
+    ["http://localhost:3000/embed/credit.js", "http://localhost:3000"],
+  ]) {
+    const env = makeContext({ scriptSrc, pageUrl: "http://example.com/" });
+    env.context.JBCredit.analytics.heartbeat(connectCredit(env));
+    await flushMicrotasks();
+    env.windowListeners.get("pagehide")();
+    const calls = [...env.fetchCalls, ...env.beacons].map(call => call.input ?? call.endpoint);
+    assert.ok(calls.length > 1);
+    for (const url of calls) assert.equal(new URL(url).origin, origin);
+  }
+}
+
+async function testPrivateUrlsStayOutOfTelemetryAndLegacyRequests() {
+  const env = makeContext({
+    pageUrl: "https://private:password@example.com/work?tab=details&utm_campaign=launch&jb-credit-refresh=1#fragment",
+    referrer: "https://other.example.com/internal?token=private#fragment",
+    fetchOk: false,
+  });
+  const credit = connectCredit(env);
+  await flushMicrotasks();
+  env.context.JBCredit.analytics.heartbeat(credit);
+  env.windowListeners.get("pagehide")();
+  const rules = env.fetchCalls.find(call => call.input.endsWith("/api/embed-rules/evaluate"));
+  const ruleBody = JSON.parse(rules.init.body);
+  assert.equal(ruleBody.page_url, "https://example.com/work?tab=details&utm_campaign=launch",
+    "exact_url and query_contains need query values in the rules POST only");
+  assert.equal(ruleBody.referrer, "https://other.example.com");
+  const legacy = env.fetchCalls.find(call => call.input.includes("/api/embed-custom-content?"));
+  assert.equal(new URL(legacy.input).searchParams.get("url"), "https://example.com/work");
+  assert.ok(env.fetchCalls.every(call => call.init.referrerPolicy === "no-referrer"));
+  assert.equal(env.beacons.length, 0, "use explicit no-referrer fetch on pages with query strings");
+  const events = telemetryFetches(env).flatMap(call => JSON.parse(call.init.body));
+  assert.ok(events.some(event => event.event_name === "heartbeat"));
+  assert.ok(events.some(event => event.event_name === "error"));
+  for (const event of events) {
+    assert.equal(event.page_url, "https://example.com/work");
+    assert.equal(event.referrer, "https://other.example.com");
+    assert.equal(event.utm_campaign, "launch");
+  }
+  assert.doesNotMatch(JSON.stringify([...env.context.sessionStorage.values]), /details|private|password|fragment/);
+  assert.doesNotMatch(JSON.stringify(env.fetchCalls), /private|password|fragment|internal/);
+  assert.doesNotMatch(JSON.stringify(events), /details/);
+}
+
+async function testBeaconExcludesFragmentAndReferrerPath() {
+  const env = makeContext({
+    pageUrl: "https://example.com/work#fragment",
+    referrer: "https://other.example.com/internal?token=private",
+    scriptAttrs: ["data-no-rules"],
+  });
+  connectCredit(env);
+  env.windowListeners.get("pagehide")();
+  const events = await collectBeaconEvents(env);
+  assert.ok(events.length);
+  assert.doesNotMatch(JSON.stringify(events), /fragment|internal|private/);
+}
+
 async function testDataOnlyDoesNotRenderUiOrImpression() {
   const env = makeContext({ scriptAttrs: ["data-no-rules"], runTimersImmediately: true });
   const Ctor = env.getCtor();
@@ -414,7 +598,7 @@ async function testAnalyticsPayloadAndDuplicateImpression() {
 
   env.context.JBCredit.analytics.impression(element);
   env.context.JBCredit.analytics.flush(element);
-  const events = await collectBeaconEvents(env);
+  const events = telemetryFetches(env).flatMap(call => JSON.parse(call.init.body));
   const impressions = events.filter((event) => event.event_name === "impression");
   const load = events.find((event) => event.event_name === "load");
 
@@ -427,11 +611,20 @@ async function testAnalyticsPayloadAndDuplicateImpression() {
   assert.equal(load.site_key, "Client Site");
   assert.equal(load.installation_id, "client-site");
   assert.equal(load.page_group, "portfolio");
-  assert.ok(load.session_id.startsWith("sess-"));
+  assert.match(load.session_id, /^sess-[0-9a-f]{32}$/);
   assert.ok(load.page_view_id.startsWith("pv-"));
 }
 
 async function testRuleActionsAreExplicit() {
+  const banner = makeContext({
+    fetchJson: { matched: true, action_type: "banner", html: '<a href="https://example.test/news" target="_blank" rel="noopener noreferrer">News</a>' },
+  });
+  await flushMicrotasks();
+  const bannerFrame = banner.context.document.body.children.find((child) => child.tagName === "IFRAME");
+  assert.ok(bannerFrame, "banner should mount an isolated iframe");
+  assert.equal(bannerFrame.getAttribute("sandbox"), "allow-popups allow-popups-to-escape-sandbox",
+    "banner links need independent tabs without enabling scripts or navigation of the host");
+
   const pageTakeover = makeContext({
     fetchJson: { matched: true, action_type: "page_takeover", html: "<html><body>takeover</body></html>" },
   });
@@ -765,7 +958,15 @@ async function testFixedBottomOffsetIsSupported() {
   element.setAttribute("data-position", "fixed");
   element.setAttribute("data-bottom-offset", "16px");
   element.connectedCallback();
-  assert.ok(element.shadowRoot.innerHTML.includes("bottom: var(--jb-credit-bottom-offset, 16px)"));
+  assert.ok(element.shadowRoot.querySelector("style").textContent.includes("bottom: var(--jb-credit-bottom-offset, 16px)"));
+  element.setAttribute("data-bottom-offset", "not a length");
+  element.setAttribute("data-align", "not an alignment");
+  element.render();
+  const styles = element.shadowRoot.querySelector("style").textContent;
+  assert.ok(styles.includes("bottom: var(--jb-credit-bottom-offset, 0px)"));
+  assert.ok(styles.includes("justify-content: center"));
+  assert.equal(element.shadowRoot.querySelector(".jb-credit-chip").href, "https://jacobbarkin.com");
+  assert.equal(element.shadowRoot.querySelector(".jb-credit-chip").children[0].src, "https://jacobbarkin.com/embed/jb-logo.png");
 }
 
 async function testEffectsCanBeDisabled() {
@@ -775,7 +976,7 @@ async function testEffectsCanBeDisabled() {
   element.setAttribute("data-effects", "none");
   element.connectedCallback();
   assert.equal(element.shadowRoot.innerHTML.includes('<div class="glow-bg">'), false, "data-effects=none should omit glow markup");
-  assert.equal(element.shadowRoot.innerHTML.includes("animated-border"), true, "base stylesheet can still include effect classes");
+  assert.equal(element.shadowRoot.querySelector("style").textContent.includes("animated-border"), true, "base stylesheet can still include effect classes");
 }
 
 async function testPublicRuntimeEndpointsAreNotGloballyProtected() {
@@ -864,9 +1065,9 @@ async function testRuleEvaluationUsesFilteredRulesAndStableRollout() {
 
 async function testEmbedAssetCacheHeadersExist() {
   assert.match(nextConfigSource, /source: "\/embed\/credit\.js"/, "embed script should have explicit cache headers");
-  assert.match(nextConfigSource, /stale-while-revalidate=86400/, "embed script should use stale-while-revalidate");
+  assert.match(nextConfigSource, /max-age=300, stale-while-revalidate=3600/, "mutable scripts should refresh");
   assert.match(nextConfigSource, /source: "\/embed\/credit\.v3\.js"/, "versioned embed script should have explicit cache headers");
-  assert.match(nextConfigSource, /max-age=31536000, immutable/, "versioned embed script should be immutable");
+  assert.doesNotMatch(nextConfigSource, /max-age=31536000, immutable/, "the v3 alias can change between releases");
   assert.match(nextConfigSource, /source: "\/embed\/jb-logo\.png"/, "embed logo should have explicit cache headers");
 }
 
@@ -905,6 +1106,15 @@ async function run() {
     testSmallEmbedLogoIsUsed,
     testNoRulesSkipsRuleFetchOnly,
     testAutoInjectCopiesNoRules,
+    testNoTrackCoversRulesErrorsAndFallbacks,
+    testManualOptOutBeforeDomReady,
+    testPreviewDisablesRulesAndAnalytics,
+    testScriptOnlyRulesWhenDocumentReady,
+    testMixedManualCreditsRespectLocalFlags,
+    testOptOutBeforeSendingBatch,
+    testApiCallsNeverMeetARedirect,
+    testPrivateUrlsStayOutOfTelemetryAndLegacyRequests,
+    testBeaconExcludesFragmentAndReferrerPath,
     testDataOnlyDoesNotRenderUiOrImpression,
     testAnalyticsPayloadAndDuplicateImpression,
     testRuleActionsAreExplicit,

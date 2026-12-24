@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { SQLInputValue, StatementSync } from "node:sqlite";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export interface D1Database {
@@ -21,26 +22,13 @@ interface CloudflareEnv {
 let localDb: D1Database | null = null;
 let localDbInitError: Error | null = null;
 
-const importOptionalModule = <T = unknown>(specifier: string): Promise<T> => {
-  const dynamicImport = new Function(
-    "moduleSpecifier",
-    "return import(moduleSpecifier);",
-  ) as (moduleSpecifier: string) => Promise<T>;
-
-  return dynamicImport(specifier);
-};
-
 class LocalPreparedStatement implements D1PreparedStatement {
-  private stmt: {
-    get: (...values: unknown[]) => unknown;
-    all: (...values: unknown[]) => unknown[];
-    run: (...values: unknown[]) => { changes?: number };
-  };
-  private values: unknown[];
+  private stmt: StatementSync;
+  private values: SQLInputValue[];
 
   constructor(stmt: LocalPreparedStatement["stmt"], values: unknown[] = []) {
     this.stmt = stmt;
-    this.values = values;
+    this.values = values as SQLInputValue[];
   }
 
   bind(...values: unknown[]) {
@@ -58,8 +46,12 @@ class LocalPreparedStatement implements D1PreparedStatement {
   }
 
   async run() {
+    return this.runSync();
+  }
+
+  runSync() {
     const info = this.stmt.run(...this.values);
-    return { meta: { changes: info?.changes ?? 0 } };
+    return { meta: { changes: Number(info.changes) } };
   }
 }
 
@@ -72,46 +64,16 @@ async function getLocalD1Database(): Promise<D1Database | null> {
     const fs = await import("node:fs");
     const path = await import("node:path");
 
-    type LocalDatabase = {
-      exec: (sql: string) => void;
-      prepare: (query: string) => {
-        get: (...values: unknown[]) => unknown;
-        all: (...values: unknown[]) => unknown[];
-        run: (...values: unknown[]) => { changes?: number };
-      };
-      close?: () => void;
-    };
-
-    type LocalDatabaseConstructor = new (path: string) => LocalDatabase;
-
-    let Database: LocalDatabaseConstructor | null = null;
-
-    try {
-      const sqliteModule = await importOptionalModule<{ DatabaseSync?: unknown }>("node:sqlite");
-      const DatabaseSync = (sqliteModule as { DatabaseSync?: unknown }).DatabaseSync;
-      if (DatabaseSync) {
-        Database = DatabaseSync as LocalDatabaseConstructor;
-      }
-    } catch {
-      // Ignore and try better-sqlite3.
-    }
-
-    if (!Database) {
-      try {
-        const sqliteModule = await importOptionalModule<{ default?: unknown }>("better-sqlite3");
-        const defaultExport = (sqliteModule as { default?: unknown }).default ?? sqliteModule;
-        Database = defaultExport as LocalDatabaseConstructor;
-      } catch {
-        throw new Error("No local SQLite driver available");
-      }
-    }
+    // Node-only development path. Keep node:sqlite out of the Worker module graph.
+    const sqlite = process.getBuiltinModule("node:sqlite");
+    if (!sqlite) throw new Error("Local D1 requires Node.js 24 or newer");
 
     const dbPath =
       process.env.LOCAL_D1_PATH ||
       path.join(process.cwd(), ".wrangler", "local-d1.sqlite");
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
-    const db = new Database(dbPath);
+    const db = new sqlite.DatabaseSync(dbPath);
     try {
       db.exec("PRAGMA journal_mode = WAL;");
     } catch {
@@ -124,13 +86,30 @@ async function getLocalD1Database(): Promise<D1Database | null> {
 
     localDb = {
       prepare: (query: string) => new LocalPreparedStatement(db.prepare(query)),
-      batch: (statements: D1PreparedStatement[]) => Promise.all(statements.map((statement) => statement.run())),
+      async batch(statements) {
+        // D1 batches are atomic. Keep this connection synchronous until commit
+        // so another dev request cannot join a partially written batch.
+        db.exec("BEGIN");
+        try {
+          const results = statements.map((statement) => {
+            if (!(statement instanceof LocalPreparedStatement)) {
+              throw new TypeError("Expected a local SQLite statement");
+            }
+            return statement.runSync();
+          });
+          db.exec("COMMIT");
+          return results;
+        } catch (error) {
+          if (db.isTransaction) db.exec("ROLLBACK");
+          throw error;
+        }
+      },
     };
 
     return localDb;
   } catch (error) {
     localDbInitError = error instanceof Error ? error : new Error("Failed to initialize local D1");
-    console.warn("Local D1 fallback unavailable:", localDbInitError.message);
+    console.warn({ type: "local_d1_unavailable" });
     return null;
   }
 }

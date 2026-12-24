@@ -1,0 +1,64 @@
+name: Worker verification
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run lint && bun run test:app
+      - run: bun run test:recovery
+      # Next runs the TypeScript check during the production build.
+      - run: bun run build:worker
+      - name: Check generated embed files
+        run: |
+          node scripts/test-embed-credit.js
+          git diff --exit-code -- public/embed/credit.js public/embed/credit.v3.js src/app/embed/instructions.ts
+      - run: bunx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/package"
+      - name: Test isolated Worker and run Lighthouse
+        run: |
+          log="$RUNNER_TEMP/preview.log"
+          node scripts/test-worker.mjs --serve > "$log" 2>&1 &
+          server=$!
+          trap 'kill -TERM "$server" 2>/dev/null || true; wait "$server" || true; cat "$log"' EXIT
+          for i in {1..120}; do
+            kill -0 "$server"
+            if grep -q '^Worker ready at ' "$log"; then break; fi
+            sleep 1
+          done
+          grep -q '^Worker ready at ' "$log"
+          bun run test:lighthouse
+      - name: Save Lighthouse results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse
+          path: .lighthouseci/*.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

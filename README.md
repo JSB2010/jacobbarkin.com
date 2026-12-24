@@ -1,41 +1,43 @@
-# Jacob Barkin Portfolio
+# Jacob Barkin
 
-A modern, responsive portfolio website built with **Next.js 15**, **Tailwind CSS 4**, and **OpenNext**, deployed to **Cloudflare Workers**.
+[Jacob’s personal site](https://jacobbarkin.com) brings together his story, journalism, research, advocacy and software projects. It uses Next.js 16 App Router, React 19 and TypeScript. OpenNext packages the application for Cloudflare Workers.
 
-## 🚀 Quick Start
+## Run locally
 
-For detailed setup instructions, see [DEVELOPMENT.md](./DEVELOPMENT.md).
+Use the Node.js version in [`.nvmrc`](./.nvmrc) and Bun 1.5.0. With nvm installed, run the following from the repository root.
 
-```bash
-git clone https://github.com/JSB2010/jacobbarkin.com.git
-cd jacobbarkin.com
-npm install
-npm run dev
+```sh
+nvm install
+bun install --frozen-lockfile
+bun run dev:no-pull
 ```
 
-## ✨ Metrics
+Open [localhost:3000](http://localhost:3000). This starts the public site with local data. Both `bun run dev` and `bun run dev:no-pull` use local data. Only an explicit `bun run d1:pull` refreshes the database from remote D1. Use test credentials for integrations. A live Resend key can send real email even on localhost.
 
--   **Performance**: 95+ Lighthouse Score
--   **Architecture**: Serverless SSR on the Edge
--   **Database**: Cloudflare D1 (SQLite)
+## Where to edit
 
-## 📚 Documentation
+| Area | Source |
+| --- | --- |
+| Home, About, Advocacy and Contact | Start with `src/app/page.tsx` or the matching directory under `src/app`. |
+| The train | Every page is a stop, listed in `src/components/ride/stops.ts`. The menu sections are on the main line. Projects and writing have branches that passing trains skip. The header, homepage captions, scenery and next-stop links all read that table. The landmarks are drawn in `landmarks.ts` and placed in `scenery.ts`. `conductor.ts` drives the train and `stage.tsx` keeps it mounted between pages. |
+| Newspaper | Edit `src/app/writing/reporting.ts`. The latest `issueMonth` determines the featured story. Register the preview in `writing/print/layouts.ts` and place the full scans in `public/writing/advocate`. |
+| Research | Update `src/app/writing/collection.ts`, `writing/papers/index.tsx` and the mapping in `writing/[slug]/page.tsx`. PDFs live in `public/writing`. The transit paper has its own route at `/public-transportation`. |
+| Projects | Set the slug, description, image description and live URL in `src/app/projects/projects.ts`. Each case study has its own route, with screenshots in `public/projects/<slug>`. The card image sources are listed in `scripts/optimize-images.js`. |
+| GitHub directory | Review the public repository list and offline descriptions in `src/app/projects/github-data.ts`. |
+| Photography | Update originals in `public/photos` and attribution in `src/app/credits/page.tsx`. Run `bun run optimize-images` after replacing photos or project screenshots. Review the generated files before committing. |
+| Shared design | See `src/app/globals.css`, `src/components/navigation.module.css` and the CSS modules beside each page. |
+| Search and sharing | Update `src/lib/page-metadata.ts`, `src/app/robots.ts` and `src/app/sitemap.ts`. The sitemap includes the writing and project collections automatically. |
 
--   [Development Guide](./DEVELOPMENT.md) - Setup, scripts, and environment variables.
--   [Architecture](./docs/ARCHITECTURE.md) - Tech stack, project structure, and data flow.
--   [Deployment](./docs/DEPLOYMENT.md) - Building and deploying to Cloudflare Workers.
--   [All Documentation](./docs/index.md) - Complete documentation index.
+Keep the published wording of newspaper articles and papers intact. Label editorial notes separately. Check image rights, remove private metadata and use fictional records in project screenshots. Files under `public` are accessible even when no page links to them.
 
-## 🛠 Tech Stack
+## Check a change
 
--   **Framework**: Next.js 15 (App Router)
--   **Platform**: Cloudflare Workers (via OpenNext)
--   **UI**: Tailwind CSS 4, shadcn/ui, Aceternity UI
--   **Database**: Cloudflare D1
--   **Email**: Resend
--   **Auth**: Clerk (Admin Dashboard)
+```sh
+bun run verify
+bun run build:worker
+bun run test:worker
+```
 
-## 📞 Contact
+These commands check the source, build the deployment package and test that package with an isolated local database. GitHub Actions validates changes. Cloudflare Workers Builds handles deployment.
 
--   **Website**: [jacobbarkin.com](https://jacobbarkin.com)
--   **GitHub**: [JSB2010](https://github.com/JSB2010)
+[Documentation index](./docs/index.md) · [Development](./DEVELOPMENT.md) · [Architecture](./docs/ARCHITECTURE.md) · [Contributing](./CONTRIBUTING.md) · [Deployment](./docs/DEPLOYMENT.md)

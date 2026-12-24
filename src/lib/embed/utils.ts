@@ -244,10 +244,6 @@ export function prepareUpsertInstallation(db: D1Database, payload: EmbedTelemetr
   );
 }
 
-export async function upsertInstallation(db: D1Database, payload: EmbedTelemetryPayload) {
-  await prepareUpsertInstallation(db, payload).run();
-}
-
 export function prepareInsertEmbedEvent(db: D1Database, id: string, payload: EmbedTelemetryPayload): D1PreparedStatement {
   return db.prepare(
     `INSERT INTO embed_events (
@@ -341,8 +337,4 @@ export function prepareInsertEmbedEvent(db: D1Database, id: string, payload: Emb
     payload.session_fingerprint,
     payload.created_at
   );
-}
-
-export async function insertEmbedEvent(db: D1Database, id: string, payload: EmbedTelemetryPayload) {
-  await prepareInsertEmbedEvent(db, id, payload).run();
 }

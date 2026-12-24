@@ -1,0 +1,117 @@
+.sparrow {
+  --story-paper: #fffcf8;
+  --story-ink: #132846;
+  --story-accent: #a71359;
+  background: var(--story-paper);
+  line-height: 1.65;
+}
+
+@media not print {
+  :global(.dark) .sparrow {
+    --story-paper: #091a31;
+    --story-ink: #fffaf8;
+    --story-accent: #ffa3c8;
+  }
+}
+
+.sparrow nav, .intro em { color: var(--story-accent); }
+
+.sparrow h1, .sparrow h2, .diagram figcaption {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  line-height: 1.09;
+  letter-spacing: -.032em;
+}
+
+.sparrow h1 { font-size: clamp(2.8rem, 5.3vw, 5.3rem); }
+.sparrow h2, .diagram figcaption { font-size: clamp(2rem, 3.2vw, 3.1rem); }
+.copy p { margin-top: 1.05em; max-width: 62ch; text-wrap: pretty; }
+.intro em { display: block; }
+.sparrow figure:not(.diagram) figcaption { color: var(--muted-ink); }
+
+.intro, .spread, .roster, .payment {
+  display: grid;
+  align-items: center;
+  gap: 2rem 6%;
+}
+
+.intro, .spread, .roster, .system { padding-block: clamp(3rem, 5.75vw, 5.6rem); }
+.intro {
+  grid-template-columns: minmax(0, 40fr) minmax(0, 55fr);
+  padding-top: clamp(.6rem, 1.7vw, 1.6rem);
+}
+
+.spread, .roster { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.spread figure { order: -1; }
+.roster figure { width: min(100%, 32rem); margin-inline: auto; }
+.roster { padding-bottom: clamp(5rem, 8vw, 8rem); }
+
+.system {
+  background: #0e2341;
+  color: #fffaf8;
+  --signal: #ffb6d3;
+}
+
+@media not print {
+  :global(.dark) .system { background: #102b4b; }
+}
+.diagram { text-align: center; }
+.diagram figcaption { margin-bottom: 2.25rem; }
+.diagram p, .diagram li { font-size: 1rem; line-height: 1.55; }
+.diagram strong {
+  display: block;
+  font-weight: 600;
+  color: var(--signal);
+  margin-bottom: .2em;
+  font-size: 1.18rem;
+}
+.diagram svg { display: block; margin-inline: auto; color: var(--signal); }
+.diagram > svg:first-of-type { margin-block: .9rem; }
+.diagram > svg:last-of-type { width: 100%; margin-top: .8rem; }
+.diagram ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: .75rem;
+}
+.diagram li { padding-inline: 1rem; text-wrap: balance; }
+.diagram li svg { margin-bottom: .6rem; }
+.payment {
+  margin-top: clamp(2.5rem, 4vw, 3.8rem);
+  border-top: 1px solid #405672;
+  padding-top: clamp(2rem, 3.8vw, 3.4rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.payment h2 { font-size: clamp(1.85rem, 2.6vw, 2.45rem); }
+
+@media (max-width: 58rem) {
+  .intro, .spread, .roster { grid-template-columns: minmax(0, 1fr); }
+  .intro, .spread, .roster, .payment { max-width: 42rem; margin-inline: auto; }
+  .intro em { display: inline; }
+  .spread figure { order: 0; }
+  .payment { grid-template-columns: minmax(0, 1fr); }
+  .diagram li { padding-inline: .5rem; }
+}
+
+@media (max-width: 44rem) {
+  .diagram > svg:last-of-type { display: none; }
+  .diagram ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.4rem;
+    margin: 1.5rem auto 0;
+    max-width: 29rem;
+  }
+  .diagram li {
+    display: flex;
+    text-align: left;
+    text-wrap: pretty;
+    gap: 1rem;
+    padding: 0;
+    align-items: flex-start;
+  }
+  .diagram li svg { flex: none; margin: .2rem 0 0; }
+}
+@media print {
+  .sparrow, .system { background: white; color: #111; --signal: #111; }
+  .diagram, .sparrow figure { break-inside: avoid; }
+}

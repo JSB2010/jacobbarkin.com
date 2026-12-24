@@ -1,43 +1,33 @@
-# Security Guide
+# Access and data handling
 
-This document outlines the security measures implemented in the Jacob Barkin Portfolio.
+## Who can administer the site
 
-## Authentication & Authorization
+The [authorization helper](../src/lib/admin/auth.ts) compares the verified Clerk session’s user ID with one configured administrator. Keep enrollment restricted and review existing accounts and invitations.
 
-### Clerk Authentication
-We use **Clerk** for Identity and Access Management (IAM), specifically to protect the Admin Dashboard.
--   **Middleware**: `src/middleware.ts` uses `clerkMiddleware()` to intercept requests to `/admin*`.
--   **Edge Compatible**: Clerk's Edge Middleware runs natively on Cloudflare Workers, ensuring low latency.
--   **Policies**: Public routes are explicitly defined; everything else (admin) requires a session.
+| Environment | `DEPLOYMENT_ENV` | Required administrator ID |
+| --- | --- | --- |
+| Production Worker | `production` (legacy deployments may omit it) | `ADMIN_USER_ID` from the production Clerk instance |
+| Native Worker Previews | `staging` | `STAGING_ADMIN_ID` from the development Clerk instance |
 
-## Data Protection
+For local sign-in, set `DEPLOYMENT_ENV=staging` in the ignored `.env.local` alongside development Clerk credentials and the corresponding `STAGING_ADMIN_ID`. Missing or empty IDs, unknown deployment modes and mismatched accounts deny access. Neither environment falls back to the other’s ID. Public pages require no administrator ID.
 
-### Database (D1)
--   **Binding**: The D1 database is accessed via a binding (`env.DB`) that is only available within the secure Worker context. it is NOT exposed to the client.
--   **Prepared Statements**: All SQL queries use parameter binding (`?`) to prevent SQL Injection attacks.
+[Middleware](../src/middleware.ts) protects the dashboard and management APIs. The public credit script needs access to rule evaluation, event and heartbeat ingestion, and individual content lookups. Keep public exceptions narrow. Test any new management API while signed out and with an authorized development account.
 
-### Environment Variables
--   **Client-Side**: Only variables prefixed with `NEXT_PUBLIC_` are exposed to the browser (e.g., Clerk Publishable Key).
--   **Server-Side**: Sensitive keys (Resend API Key, Clerk Secret) are stored in Cloudflare Secrets and accessed via `process.env` or the context binding.
+Run `bun run test:admin-auth` to check access with simulated sessions. After building, run `bun run test:worker` to exercise anonymous access. Follow the [branch Preview checks](./DEPLOYMENT.md#branch-previews) for a real development login.
 
-## API Security
+## Branch access
 
-### Rate Limiting
--   **Cloudflare WAF**: The application sits behind Cloudflare, providing automatic DDoS protection.
--   **Application Logic**: The contact form logs IP addresses (`contact_submissions.ip_address`), allowing for future rate-limiting logic at the application layer if abuse is detected.
+Cloudflare Access protects Preview URLs on `workers.dev`. Clerk separately protects the admin area. Branch code can use Preview base secrets and shared staging D1, so publish only trusted branches. Check Access and the Preview bindings before entering synthetic test data. Ordinary version URLs can share production bindings.
 
-### Validation
--   **Zod**: We use Zod schemas for both Client-side and Server-side validation of all inputs (Contact Form, Embed Analytics). This strictly enforces data shapes and prevents malformed data from reaching the DB.
+Keep development Clerk credentials, `STAGING_ADMIN_ID` and the separate send-only Resend key in Preview configuration. Keep production secrets, database copies and deployment tokens out of Previews. GitHub Actions needs no Cloudflare credentials. Previews use public GitHub access and can show saved repositories without a token.
 
-## Content Security Policy (CSP)
+## Keep private data out of builds
 
-Next.js automatically handles many security headers. We enhance this by:
--   **Strict Strict-Transport-Security (HSTS)**: Enforced by Cloudflare.
--   **X-Content-Type-Options**: `nosniff`.
+- Use local test credentials in ignored files. Put deployed credentials in Worker secrets. Only use `NEXT_PUBLIC_*` for values safe to distribute to every visitor.
+- Keep database exports, live submissions, email addresses, cookies, tokens and raw request logs out of screenshots, issue reports and test fixtures.
+- Validate API input on the server. Use bound parameters for database values. Return only the fields needed by the caller.
+- Confirm a preview’s actual bindings before submitting any data. Use the [isolated local Worker](../DEVELOPMENT.md#validate-a-production-build) for routine tests.
 
-## Incident Response
+## If exposure is suspected
 
-If a security vulnerability is discovered:
-1.  **Isolate**: If the issue is with the Worker, rollback to a previous deployment via `wrangler rollback`.
-2.  **Rotate**: Rotate compromised keys (Clerk, Resend, Cloudflare API Token) immediately.
-3.  **Patch**: Push a fix through the CI/CD pipeline.
+Restrict the affected access, revoke compromised sessions and rotate affected credentials. Record the deployment version, time window and affected routes privately. Follow [Deployment](./DEPLOYMENT.md) for rollback and verification. Review stored data and affected accounts separately because a code rollback leaves data changes in place.

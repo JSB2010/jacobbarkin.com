@@ -2,107 +2,62 @@ const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
 
-// Define directories for optimization
-const publicInputDir = path.join(__dirname, '../public/images');
-const publicOutputDir = path.join(__dirname, '../public/images/optimized');
-
-// Add src/app directory for app icons
-const appInputDir = path.join(__dirname, '../src/app');
-const appOutputDir = path.join(__dirname, '../src/app/optimized');
-
-// Create output directories if they don't exist
-if (!fs.existsSync(publicOutputDir)) {
-  fs.mkdirSync(publicOutputDir, { recursive: true });
-}
-
-if (!fs.existsSync(appOutputDir)) {
-  fs.mkdirSync(appOutputDir, { recursive: true });
-}
-
-// Get all image files from public/images
-const publicImageFiles = fs.readdirSync(publicInputDir).filter(file => {
-  const ext = path.extname(file).toLowerCase();
-  return ['.jpg', '.jpeg', '.png'].includes(ext) && !file.includes('optimized');
-});
-
-// Get specific large icon files from src/app
-const appImageFiles = fs.readdirSync(appInputDir).filter(file => {
-  return ['apple-icon.png', 'icon.png'].includes(file);
-});
-
-// Process images from a directory
-async function processDirectoryImages(inputDir, outputDir, files, options = {}) {
-  console.log(`Processing ${files.length} images from ${inputDir}`);
-
-  for (const file of files) {
-    const inputPath = path.join(inputDir, file);
-    const outputPath = path.join(outputDir, file);
-
-    // Skip directories
-    if (fs.statSync(inputPath).isDirectory()) continue;
-
-    try {
-      const ext = path.extname(file).toLowerCase();
-
-      if (ext === '.png') {
-        // For app icons, use higher quality settings
-        if (options.isAppIcon) {
-          console.log(`Optimizing app icon: ${file} (${fs.statSync(inputPath).size / 1024} KB)`);
-          await sharp(inputPath)
-            .resize(options.resize || { width: 512, height: 512 }) // Resize large app icons
-            .png({ compressionLevel: 9, quality: 90 })
-            .toFile(outputPath);
-          console.log(`Optimized app icon: ${file} (${fs.statSync(outputPath).size / 1024} KB)`);
-        } else {
-          await sharp(inputPath)
-            .png({ compressionLevel: 9 })
-            .toFile(outputPath);
-          console.log(`Optimized PNG: ${file}`);
-        }
-      } else if (['.jpg', '.jpeg'].includes(ext)) {
-        // For JPG files, check if they're empty
-        const stats = fs.statSync(inputPath);
-        if (stats.size === 0) {
-          console.log(`Skipping empty file: ${file}`);
-          // Create a small placeholder image
-          await sharp({
-            create: {
-              width: 800,
-              height: 600,
-              channels: 3,
-              background: { r: 100, g: 100, b: 100 }
-            }
-          })
-          .jpeg({ quality: 80 })
-          .toFile(outputPath);
-          console.log(`Created placeholder for: ${file}`);
-        } else {
-          // Process normal JPG file
-          const imageBuffer = fs.readFileSync(inputPath);
-          await sharp(imageBuffer)
-            .jpeg({ quality: 80 })
-            .toFile(outputPath);
-          console.log(`Optimized JPEG: ${file}`);
-        }
+// Generate the portfolio's display sizes separately. Keep the originals for
+// full-size viewers and future crops. These run at authoring time, not on Workers.
+async function portfolioImages(check = false) {
+  const root = path.join(__dirname, '../public');
+  const photos = {
+    canopy: 920, 'gaza-city-2007': 720, 'jfk-1973': 920, summer: 860,
+    jacob: 768, 'youth-board': 800, hike: 1100,
+    skiing: 720, biking: 720, 'wash-park': 720, 'turkey-trot': 720, hagen: 960,
+  };
+  const cards = {
+    kenzis: 'preview', 'kent-denver-alerts': 'cover', 'lucky-sparrow': 'preview',
+    crestmoor: 'preview', 'safe-online-exam': 'cover',
+  };
+  async function render(source, dest, width, quality, crop) {
+    const output = path.join(root, dest);
+    if (check) {
+      const info = await sharp(output).metadata();
+      const original = await sharp(path.join(root, source)).metadata();
+      if (info.format !== 'webp' || info.width !== Math.min(original.width, width) ||
+          Math.abs(info.height - info.width * (crop?.height ?? original.height) / (crop?.width ?? original.width)) > 1 ||
+          info.exif || info.xmp || fs.statSync(output).size > 250 * 1024) {
+        throw new Error(`Invalid size, metadata or format for ${dest}`);
       }
-    } catch (error) {
-      console.error(`Error processing ${file}:`, error);
+      return;
     }
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    const input = sharp(path.join(root, source));
+    if (crop) input.extract(crop);
+    const result = await input
+      .resize({ width, withoutEnlargement: true })
+      .webp({ quality, effort: 5 })
+      .toFile(output);
+    console.log(dest, result.width, result.height, result.size);
   }
-}
-
-// Main process function
-async function processImages() {
-  // Process public images
-  await processDirectoryImages(publicInputDir, publicOutputDir, publicImageFiles);
-
-  // Process app icons with special settings
-  await processDirectoryImages(appInputDir, appOutputDir, appImageFiles, { 
-    isAppIcon: true,
-    resize: { width: 512, height: 512 }
+  for (const [name, width] of Object.entries(photos)) {
+    await render(`photos/${name}.webp`, `photos/display/${name}.webp`, width, 81);
+  }
+  // Match the phone's 8:5 object-fit crop at 20% without transferring the
+  // invisible top and bottom of the tall portrait.
+  const { width, height } = await sharp(path.join(root, 'photos/jacob.webp')).metadata();
+  const cropHeight = Math.round(width * 5 / 8);
+  await render('photos/jacob.webp', 'photos/display/mobile/jacob.webp', 768, 81, {
+    width, height: cropHeight, top: Math.round((height - cropHeight) * 0.2), left: 0,
   });
-
-  console.log('Image optimization complete!');
+  for (const [slug, name] of Object.entries(cards)) {
+    await render(`projects/${slug}/${name}.webp`, `projects/cards/${slug}.webp`, 896, 86);
+    await render(`projects/${slug}/${name}.webp`, `projects/cards/mobile/${slug}.webp`, 640, 84);
+  }
+  await render('projects/crestmoor/cover.webp', 'projects/crestmoor/directory-preview.webp', 1120, 87);
 }
 
-processImages();
+module.exports = portfolioImages;
+
+if (require.main === module) {
+  portfolioImages().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

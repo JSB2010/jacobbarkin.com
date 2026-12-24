@@ -2,7 +2,7 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	// Custom wrapper around the OpenNext-generated worker.
 	"main": "worker/index.mjs",
-	// Worker name - this will be the subdomain at *.workers.dev
+	// Production and native branch Previews share a Worker, never a database.
 	"name": "jacobbarkin",
 	// Explicit account selection avoids non-interactive deploy/migration failures.
 	"account_id": "ad988b508d5b4a7a159944223e8b8ffb",
@@ -10,13 +10,35 @@
 	// See: https://opennext.js.org/cloudflare/howtos/keep_names
 	"keep_names": false,
 	// Compatibility settings for Node.js APIs
-	"compatibility_date": "2026-03-22",
+	"compatibility_date": "2026-12-01",
 	"compatibility_flags": [
 		// Enable Node.js API
 		"nodejs_compat",
 		// Allow to fetch URLs in your app
 		"global_fetch_strictly_public"
 	],
+	"version_metadata": { "binding": "CF_VERSION_METADATA" },
+	// Keep the self-reference and scheduled jobs in production only. Preview
+	// service bindings call the deployed Worker, not this branch.
+	"previews": {
+		"vars": {
+			"DEPLOYMENT_ENV": "staging",
+			"ADMIN_EMAIL": "delivered@resend.dev"
+		},
+		"version_metadata": { "binding": "CF_VERSION_METADATA" },
+		"images": { "binding": "IMAGES" },
+		"ratelimits": [
+			{ "name": "CONTACT_RATE_LIMITER", "namespace_id": "2843102", "simple": { "limit": 6, "period": 60 } }
+		],
+		"d1_databases": [
+			{
+				"binding": "DB",
+				"database_name": "jacobbarkin-staging-db",
+				"database_id": "4b44ebd9-79cb-4aa5-ae24-0e6ec2ce34f0"
+			}
+		],
+		"observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+	},
 	// Static assets configuration
 	"assets": {
 		"directory": ".open-next/assets",
@@ -33,6 +55,10 @@
 	"images": {
 		"binding": "IMAGES"
 	},
+	"ratelimits": [
+		{ "name": "CONTACT_RATE_LIMITER", "namespace_id": "2843101", "simple": { "limit": 6, "period": 60 } },
+		{ "name": "VITALS_RATE_LIMITER", "namespace_id": "2843103", "simple": { "limit": 60, "period": 60 } }
+	],
 	// D1 Database binding
 	"d1_databases": [
 		{
@@ -41,8 +67,21 @@
 			"database_id": "3b13bb0f-b103-47d9-aa5d-bfa6d8e3334c"
 		}
 	],
-	// Environment variables (can be overridden in Cloudflare dashboard)
+	// This binding takes effect with the release. No changes to the old Worker's
+	// credentials are needed to prepare or roll back the new version.
+	"secrets_store_secrets": [{
+		"binding": "CONTACT_MAIL_KEY",
+		"store_id": "75a0b03e3a83444695dbd3e06e109c45",
+		"secret_name": "jacobbarkin-portfolio-contact-release"
+	}, {
+		"binding": "RESEND_WEBHOOK_KEY",
+		"store_id": "75a0b03e3a83444695dbd3e06e109c45",
+		"secret_name": "jacobbarkin-portfolio-webhook-release"
+	}],
+	// Public configuration only.
 	"vars": {
+		"DEPLOYMENT_ENV": "production",
+		"CONTACT_MAIL_SOURCE": "secrets-store",
 		"SITE_URL": "https://jacobbarkin.com",
 		"ADMIN_EMAIL": "jacobsamuelbarkin@gmail.com",
 		"NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsuamFjb2JiYXJraW4uY29tJA",
@@ -56,7 +95,8 @@
 	//   wrangler secret put VARIABLE_NAME
 	// Required secrets:
 	//   - CLERK_SECRET_KEY
-	//   - RESEND_API_KEY
+	//   - ADMIN_USER_ID (exact production Clerk user ID)
+	// Previews use development Clerk and a separate send-only RESEND_API_KEY.
 	// Observability configuration
   "observability": {
     "enabled": true,

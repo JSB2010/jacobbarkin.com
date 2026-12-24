@@ -1,103 +1,44 @@
 version: 2
 updates:
-  # Enable version updates for npm/bun
-  - package-ecosystem: "bun"
-    directory: "/"
+  - package-ecosystem: bun
+    directory: /
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: weekly
+      day: monday
       time: "09:00"
-      timezone: "America/Denver"
-    labels:
-      - "dependencies"
-    open-pull-requests-limit: 20
+      timezone: America/Denver
+    labels: [dependencies]
     commit-message:
-      prefix: "deps"
-      include: "scope"
-    # Group updates to reduce PR noise
+      prefix: deps
+      include: scope
     groups:
-      react-ecosystem:
-        patterns:
-          - "react"
-          - "react-dom"
-          - "@types/react*"
-        update-types:
-          - "minor"
-          - "patch"
-      radix-ui:
-        patterns:
-          - "@radix-ui/*"
-        update-types:
-          - "minor"
-          - "patch"
-      next-ecosystem:
-        patterns:
-          - "next"
-          - "next-*"
-          - "@next/*"
-          - "eslint-config-next"
-        update-types:
-          - "minor"
-          - "patch"
+      next-and-react:
+        patterns: ["next", "react", "react-dom", "@types/react*"]
+        update-types: [minor, patch]
       cloudflare:
-        patterns:
-          - "wrangler"
-          - "@opennextjs/cloudflare"
-        update-types:
-          - "minor"
-          - "patch"
-      dev-dependencies:
-        dependency-type: "development"
-        exclude-patterns:
-          - "@types/react*"
-          - "next*"
-          - "@next/*"
-          - "eslint-config-next"
-        update-types:
-          - "minor"
-          - "patch"
-      production-dependencies:
-        dependency-type: "production"
-        exclude-patterns:
-          - "react*"
-          - "@radix-ui/*"
-          - "next*"
-          - "@next/*"
-          - "wrangler"
-          - "@opennextjs/cloudflare"
-        update-types:
-          - "minor"
-          - "patch"
-    # Ignore major version updates for framework packages
+        patterns: ["wrangler", "@opennextjs/cloudflare"]
+        update-types: [minor, patch]
+      radix-ui:
+        patterns: ["@radix-ui/*"]
+        update-types: [minor, patch]
+      tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+      app:
+        dependency-type: production
+        update-types: [minor, patch]
     ignore:
-      - dependency-name: "react"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "react-dom"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "next"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "framer-motion"
-        update-types: ["version-update:semver-major"]
-      # Next.js 16 and typescript-eslint 8 require TypeScript below 6.1/7.
-      # Keep receiving compatible 6.0.x patch updates.
-      - dependency-name: "typescript"
-        update-types:
-          - "version-update:semver-major"
-          - "version-update:semver-minor"
+      # typescript-eslint 8 currently requires TypeScript <6.1.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major, version-update:semver-minor]
 
-  # Enable version updates for GitHub Actions
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: github-actions
+    directory: /
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "America/Denver"
-    labels:
-      - "dependencies"
+      interval: weekly
+    labels: [dependencies]
     commit-message:
-      prefix: "ci"
+      prefix: ci
     groups:
       github-actions:
-        patterns:
-          - "*"
+        patterns: ["*"]

@@ -1,10 +1,12 @@
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Toaster } from "@/components/ui/toaster";
 import { getAdminAuth } from "@/lib/admin/auth";
+import { AuthProvider } from "@/components/auth-provider";
+import { StagingContext } from "@/components/admin/staging-context";
 
 export const metadata: Metadata = {
-  title: "Admin Dashboard | Jacob Barkin",
+  title: "Admin dashboard",
   description: "Admin dashboard for managing contact form submissions",
   robots: {
     index: false,
@@ -19,15 +21,15 @@ export default async function AdminLayout({
 }>) {
   const admin = await getAdminAuth();
 
-  // Redirect to sign-in if not authenticated
-  if (!admin.userId) {
-    redirect("/sign-in");
-  }
+  if (admin.status === 401) redirect("/sign-in");
+  if (!admin.isAdmin) notFound();
 
   return (
-    <>
-      {children}
+    <AuthProvider>
+      <StagingContext value={process.env.DEPLOYMENT_ENV === "staging"}>
+        <div className="container">{children}</div>
+      </StagingContext>
       <Toaster />
-    </>
+    </AuthProvider>
   );
 }

@@ -1,61 +1,21 @@
-# Troubleshooting Guide
+# Troubleshooting
 
-Solutions for common issues encountering during development and deployment of the Jacob Barkin Portfolio.
+## The development server fails
 
-## Development Issues
+Check `node --version` against [`.nvmrc`](../.nvmrc) and `bun --version` against [`package.json`](../package.json). Run `bun install --frozen-lockfile`. Use `bun run dev:no-pull` for a local start or `bun run dev:no-pull:no-turbo` to compare webpack. The shorter `bun run dev` also uses local data. Only `bun run d1:pull` refreshes the snapshot.
 
-### "Binding DB not found"
-**Symptom**: `env.DB` is undefined in the API route.
-**Cause**: The Wrangler proxy hasn't bound the local D1 database.
-**Solution**:
-1.  Ensure you are running `npm run dev`.
-2.  Verify `wrangler.jsonc` has the `d1_databases` binding correctly configured.
-3.  Run `npx wrangler types` to update TypeScript definitions.
+For sign-in failures, check that `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` belong to the same development instance. Restart the server after changing the local environment. Review [administrator access](./security-guide.md) before enabling any accounts.
 
-### "Clerk: Missing Publishable Key"
-**Symptom**: App crashes on load with a Clerk error.
-**Cause**: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is missing from `.env.local`.
-**Solution**: Copy the key from the Clerk Dashboard to your local environment file.
+## A database is empty or missing a table
 
-### OpenNext Build Failures
-**Symptom**: `npm run build:worker` fails.
-**Cause**: Using Node.js APIs not supported by the Edge runtime (like `fs`) in Client Components.
-**Solution**:
-1.  Move filesystem logic to Server Actions or API Routes.
-2.  Check for edge-incompatible dependencies.
-3.  Clear the cache: `rm -rf .open-next .next`.
+Identify the [database in use](./architecture/DATABASE.md#choose-the-right-database). Next.js, local Wrangler migrations and isolated Worker tests use separate stores. Check the `DB` binding and the schema before changing data. A successful health check only confirms that a simple query succeeded. Follow [the schema workflow](./architecture/DATABASE.md#change-a-schema) for an upgrade.
 
-## Deployment Issues
+## A generated file changed in CI
 
-### 500 Internal Server Error (Production)
-**Symptom**: The site loads but API routes fail, or the whole site is down.
-**Solution**:
-1.  Tail the logs: `npx wrangler tail`.
-2.  Check for missing secrets: Did you run `wrangler secret put CLERK_SECRET_KEY`?
-3.  Check Database Binding: Ensure the production D1 database ID in `wrangler.jsonc` matches your actual D1 database ID.
+Run `bun run test:embed` and `bun run generate:embed-instructions`. Review the generated diff alongside [the source and installation instructions](./features/EMBED.md). For missing portfolio images, check filename case and the source mapping in `scripts/optimize-images.js`, then run `bun run optimize-images` and `bun run test:images`.
 
-### Assets 404 Not Found
-**Symptom**: Images or styles are missing.
-**Cause**: The `ASSETS` binding in `wrangler.jsonc` might be misconfigured, or usage of `fs` to read files that weren't included in the build.
-**Solution**:
-1.  Ensure standard assets are in `/public`.
-2.  Verify `open-next.config.ts` settings.
+## Local pages work but the packaged Worker fails
 
-### Database Query Fails (Remote)
-**Symptom**: Contact form fails to save.
-**Solution**:
-1.  Check if the table exists: `npx wrangler d1 execute jacobbarkin-db --remote --command "SELECT count(*) FROM contact_submissions"`
-2.  If the table is missing, run migrations: `npx wrangler d1 migrations apply jacobbarkin-db --remote`
+Run `bun run build:worker` from the repository root, then `bun run test:worker --serve`. Check the first failing build or request and confirm the asset exists under `.open-next/assets/`. Check that Worker code can run without development-only Node APIs and private local environment files. If port 8793 is occupied, set `PORT` to a free port for both the server and Lighthouse.
 
-## Performance Issues
-
-### High TTFB (Time to First Byte)
-**Cause**: Cold starts or heavy server-side logic.
-**Solution**:
-1.  Cloudflare Workers generally have 0ms cold start, but heavy DB queries can slow it down.
-2.  Check lighthouse report (`npm run monitor-performance` is deprecated, use the GitHub Action).
-
-### Large Bundle Size
-**Solution**:
-1.  Use `next/dynamic` for heavy components.
-2.  Analyze bundle: `npm run analyze-bundle` (requires `@next/bundle-analyzer`).
+For hosted failures, compare the failing version, bindings and hostname against [Deployment](./DEPLOYMENT.md) and [Monitoring](./MONITORING.md).

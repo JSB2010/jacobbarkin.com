@@ -1,0 +1,80 @@
+.story, .notes, .contact, .interests {
+  padding-block: clamp(3.2rem, 5.6vw, 6rem);
+}
+.story {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 34%) 1fr;
+  gap: clamp(2.8rem, 7vw, 7rem);
+}
+.story img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 1.2rem;
+  object-position: center 18%;
+}
+.story h2, .interests h2, .contact h2 {
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  letter-spacing: -.045em;
+}
+.story p, .notes p, .contact p {
+  color: var(--muted-ink);
+  font-size: clamp(1.125rem, 1.36vw, 1.275rem);
+  line-height: 1.65;
+  max-width: 63ch;
+  margin: 1rem 0;
+}
+.interests, .invitation { background: var(--wash); }
+.interests ul {
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  column-gap: 1.2rem;
+  row-gap: 1.85rem;
+}
+.interests li {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  font-size: clamp(1rem, 1.24vw, 1.125rem);
+  font-weight: 500;
+  letter-spacing: -.02em;
+  line-height: 1.35;
+}
+.interests svg { color: var(--blue); flex: none; }
+.interests li:nth-child(even) svg { color: var(--green); }
+.notes { display: grid; grid-template-columns: 1fr 1fr; gap: 8%; }
+.notes h2 { font-size: clamp(1.65rem, 2.4vw, 2.15rem); }
+.notes a, .story a { font-size: 1.125rem; }
+.notes section:last-child a { color: var(--green); }
+.contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: clamp(2.5rem, 4vw, 4rem);
+  gap: 2rem;
+}
+.contact p { margin-bottom: 0; }
+.contact a { flex-shrink: 0; font-size: 1.2rem; }
+@media (max-width: 75rem) {
+  .interests ul { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 56rem) {
+  .story { grid-template-columns: 1fr; gap: 1.8rem; }
+  .story img { aspect-ratio: 4 / 2.5; object-position: center 20%; max-height: 24rem; }
+  .notes { gap: 2rem; }
+}
+@media (max-width: 48rem) {
+  .story, .notes, .contact, .interests { padding-block: 2.6rem; }
+  .notes, .contact { display: grid; grid-template-columns: 1fr; gap: 1.6rem; }
+  .story p, .notes p, .contact p { font-size: 1.075rem; line-height: 1.58; }
+  .interests ul { grid-template-columns: 1fr 1fr; gap: 1.45rem 1rem; }
+  .interests li { gap: .55rem; }
+  .interests svg { width: 21px; }
+  .notes a, .story a, .contact a { font-size: 1.02rem; }
+}
+@media (max-width: 22rem) {
+  .interests ul { grid-template-columns: 1fr; }
+}

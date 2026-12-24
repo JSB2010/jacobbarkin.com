@@ -1,59 +1,32 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules
 /.pnp
 .pnp.js
 
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
+# Next.js
 /deploy-temp/
 /deploy-static/
 .next
 out
-node_modules
 
 # Cloudflare Workers / OpenNext
-/.open-next/
 .open-next
 .wrangler
-/.wrangler-dry-run/
 .wrangler-dry-run
 cloudflare-env.d.ts
-**/.next/**/*.pack
-**/.next/cache/**
-**/node_modules/**
-**/node_modules/@cloudflare/**
-**/node_modules/@next/**
-**/node_modules/.cache/**
-**/.next/cache/webpack/**
-**/.next/server/**
-**/.next/static/**
-**/.next/trace
-**/.next/types/**
-
-# Specific large files
-node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node
-.next/cache/webpack/server-production/0.pack
-.next/cache/webpack/server-production/8.pack
-node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd
-.next/cache/webpack/client-production/0.pack
-.next/cache/webpack/server-production/4.pack
 
 # production
 /build
 
 # misc
 .DS_Store
+.impeccable/hook.cache.json
 *.pem
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
 
 # debug
 npm-debug.log*
@@ -63,8 +36,14 @@ build-output.log
 *.log
 
 # local env files
-.env
-.env*.local
+.env*
+!.env.example
+.dev.vars*
+!.dev.vars.example
+*.sqlite*
+remote-d1.sql
+.local-assets/
+.lighthouseci/
 .appwrite.json
 appwrite.json
 
@@ -78,6 +57,7 @@ next-env.d.ts
 # IDE
 .idea
 .vscode
+.sonarlint
 
 # Backup files
 *.new

@@ -1,9 +1,20 @@
 // Initialize OpenNext Cloudflare for development
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-initOpenNextCloudflareForDev();
+if (process.env.NODE_ENV === "development") {
+  initOpenNextCloudflareForDev();
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Keep the repository's own instructions intact when starting next dev.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  // Keep this site's development scripts separate from other apps on localhost.
+  deploymentId: process.env.NODE_ENV === "development" ? "jacobbarkin-dev" : undefined,
+  // Let the dev tunnel load scripts and styles. Next ignores this in production.
+  allowedDevOrigins: ["dev.jacobbarkin.com"],
+  devIndicators: false,
+  poweredByHeader: false,
   reactStrictMode: true,
   crossOrigin: "anonymous",
   async headers() {
@@ -13,7 +24,7 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=300, stale-while-revalidate=86400",
+            value: "public, max-age=300, stale-while-revalidate=3600",
           },
           {
             key: "Content-Type",
@@ -26,7 +37,7 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
+            value: "public, max-age=300, stale-while-revalidate=3600",
           },
           {
             key: "Content-Type",
@@ -49,7 +60,7 @@ const nextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://static.cloudflareinsights.com https://clerk.jacobbarkin.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://*.clerk.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdn.honey.io; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: https://img.clerk.com https://*.clerk.com; connect-src 'self' https://jacobbarkin.com https://api.github.com https://www.google-analytics.com https://www.google.com https://cloudflareinsights.com https://clerk-telemetry.com https://accounts.jacobbarkin.com https://clerk.jacobbarkin.com https://*.clerk.accounts.dev https://*.clerk.com; frame-src 'self' https://docs.google.com https://*.google.com https://1drv.ms https://*.onedrive.live.com https://*.office.com https://*.office365.com https://*.officeapps.live.com https://*.microsoftonline.com https://accounts.jacobbarkin.com https://clerk.jacobbarkin.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://*.clerk.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; worker-src 'self' blob:;",
+              "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://clerk.jacobbarkin.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://*.clerk.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: https://img.clerk.com https://*.clerk.com; connect-src 'self' https://jacobbarkin.com https://api.github.com https://cloudflareinsights.com https://clerk-telemetry.com https://accounts.jacobbarkin.com https://clerk.jacobbarkin.com https://*.clerk.accounts.dev https://*.clerk.com; frame-src 'self' https://docs.google.com https://*.google.com https://1drv.ms https://*.onedrive.live.com https://*.office.com https://*.office365.com https://*.officeapps.live.com https://*.microsoftonline.com https://accounts.jacobbarkin.com https://clerk.jacobbarkin.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://*.clerk.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; worker-src 'self' blob:;".replace("script-src 'self'", process.env.NODE_ENV === "development" ? "script-src 'self' 'unsafe-eval'" : "script-src 'self'"),
           },
           {
             key: "X-Content-Type-Options",
@@ -60,8 +71,8 @@ const nextConfig = {
             value: "SAMEORIGIN",
           },
           {
-            key: "X-XSS-Protection",
-            value: "1; mode=block",
+            key: "Strict-Transport-Security",
+            value: "max-age=31536000",
           },
           {
             key: "Referrer-Policy",
@@ -80,6 +91,9 @@ const nextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     qualities: [75, 80, 85, 90, 95, 100],
     localPatterns: [
+      { pathname: "/photos/**" },
+      { pathname: "/writing/**" },
+      { pathname: "/projects/**" },
       {
         pathname: "/images/**",
       },
@@ -106,7 +120,8 @@ const nextConfig = {
     removeConsole:
       process.env.NODE_ENV === "production"
         ? {
-            exclude: ["error", "warn"],
+            // The server emits structured delivery outcomes and Web Vitals at info.
+            exclude: ["error", "warn", "info"],
           }
         : false,
   },

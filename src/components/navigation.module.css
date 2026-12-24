@@ -1,0 +1,256 @@
+.header {
+  container-type: inline-size;
+  background: var(--background);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+/* The header runs along the same line as the train below it. */
+.header::before, .footer::after {
+  content: "";
+  display: block;
+  height: 5px;
+  background: var(--route);
+}
+.header::before { position: absolute; inset: auto 0 0; }
+.row, .bottom, .actions, .links, .drawerHead, .bottom nav, .brand {
+  display: flex;
+  align-items: center;
+}
+.row, .bottom, .drawerHead { justify-content: space-between; }
+.row {
+  width: min(79rem, 100% - 2 * var(--gutter));
+  margin: auto;
+  min-height: 72px;
+  padding-bottom: 5px; /* Center everything in the space above the line. */
+}
+.plain { display: none; }
+@media (scripting: none) {
+  .header { position: relative; }
+  .row { flex-wrap: wrap; }
+  .row .actions { display: none; }
+}
+.brand {
+  flex-shrink: 0;
+  gap: .3rem;
+  font-size: 1.3125rem;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  margin-left: max(-.55rem, -8px);
+  min-width: 44px;
+  min-height: 44px;
+}
+/* Equal columns put every section the same distance apart, like stations on a map. */
+.links {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-self: stretch;
+  width: min(42rem, 62cqi);
+  margin-inline: auto 2rem;
+}
+.links a, .bottom nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted-ink);
+  font-weight: 500;
+  letter-spacing: -.015em;
+  line-height: 1.2;
+}
+.links a[aria-current], .mobileLinks a[aria-current] { color: var(--blue); font-weight: 650; }
+.links a { justify-content: center; }
+.links a:focus-visible { outline-offset: -6px; }
+/* The train waits under the section you're in. It's small enough to pass below the words without moving them. */
+.marker {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  display: grid;
+  place-items: end center;
+  width: calc(100% / 6);
+  transform: translateX(calc(var(--at) * 100%));
+  pointer-events: none;
+}
+.marker svg { width: 40px; height: auto; }
+.marker[data-parked] { opacity: 0; }
+@media (forced-colors: active) {
+  .links [aria-current], .mobileLinks [aria-current] { text-decoration: underline; text-underline-offset: .26em; }
+  .option[aria-checked="true"] { font-weight: 700; }
+  .marker, .reading, .mobileLinks a svg { display: none; }
+}
+.drawerHead .menuButton { display: grid; }
+.theme, .menuButton {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  color: var(--ink);
+  background: var(--background);
+}
+.menuButton { display: none; }
+.fallback summary { cursor: pointer; list-style: none; }
+.fallback summary::-webkit-details-marker { display: none; }
+.fallback .mobileLinks {
+  position: absolute;
+  inset: 100% 0 auto;
+  padding-inline: var(--gutter);
+  max-height: calc(100dvh - 68px);
+  overflow: auto;
+  background: var(--background);
+  border-bottom: 1px solid var(--line);
+}
+.chooser { position: relative; display: flex; }
+.options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
+  box-shadow: 0 8px 26px rgb(6 40 56 / 12%);
+  background: var(--background);
+  color: var(--ink);
+  width: min(10rem, 100vw - var(--gutter) - 62px);
+  max-height: calc(100dvh - 84px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: .875rem;
+  padding: .35rem;
+  transform-origin: top right;
+}
+.option { display: flex; width: 100%; padding-inline: min(.75rem, 14px); align-items: center; gap: min(.75rem, 12px); min-height: 44px; font-size: .96rem; border-radius: .5rem; overflow-wrap: anywhere; }
+.option:focus-visible { outline-offset: -3px; }
+.option svg { flex: none; }
+.option:focus { background: var(--wash); color: var(--blue); }
+:global(html):has(.drawer[open]) { overflow: hidden; }
+.drawer::backdrop { background: rgb(3 18 32 / 40%); }
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  border: 0;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  background: var(--background);
+  color: var(--ink);
+  width: min(90%, 23rem);
+  overflow: auto;
+  padding: 0 clamp(16px, 6vw, 24px) max(1rem, env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.drawerHead { min-height: 80px; gap: .25rem; padding-block: 8px; }
+.drawerHead h2 { font-size: 1.4rem; }
+/* Safari shows the ring even when the menu was opened with a tap. */
+:global(html[data-pointer]) .drawerHead .menuButton { outline: none; }
+.mobileLinks a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.25rem;
+  font-weight: 550;
+  letter-spacing: -.02em;
+}
+/* You're at this stop, so its line becomes the track. */
+.mobileLinks a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--route);
+}
+.mobileLinks a svg { position: absolute; right: 14px; bottom: 1px; }
+.reading { display: none; }
+.footer { border-top: 1px solid var(--line); container-type: inline-size; }
+nav + .footer { border-top: 0; }
+.bottom { min-height: 6rem; padding-block: 1.25rem; gap: 1rem; }
+.bottom .brand { font-size: 1.125rem; }
+.bottom .brand img { width: 38px; }
+.bottom nav { gap: clamp(.85rem, 2vw, 1.8rem); font-size: .92rem; color: var(--subtle); flex-wrap: wrap; }
+.bottom nav a:last-child { justify-content: center; width: 44px; }
+@media (hover: hover) and (pointer: fine) {
+  .links a:hover { color: var(--blue); }
+  .bottom nav a:hover { color: var(--blue); text-decoration: underline; }
+  .theme:hover, .menuButton:hover { background-color: var(--wash); }
+}
+@container (width < 62rem) {
+  .plain { display: flex; flex-wrap: wrap; gap: 0 .85rem; padding-bottom: .5rem; }
+  .plain a { color: var(--blue); min-height: 44px; display: inline-flex; align-items: center; }
+  .plain [aria-current] { text-decoration: underline; text-underline-offset: .26em; }
+  .links { display: none; }
+  .menuButton { display: grid; }
+  .theme, .menuButton { width: 44px; border: 0; }
+  /* Line the icons up with the edge of the page, not of their touch targets. */
+  .row > .actions { margin-right: -11px; }
+  /* The train passes under the logo without touching it. */
+  .row { min-height: 68px; padding-bottom: 14px; }
+  .header::before { background: var(--line); }
+  /* The line fills in behind the train. It starts just out of sight, since the full-size train is right below. */
+  .reading { position: absolute; inset: auto 0 0; display: block; height: 24px; overflow: clip; pointer-events: none; }
+  .reading span {
+    position: absolute;
+    inset: auto 0 0;
+    height: 5px;
+    background: var(--route);
+    transform: translateX(calc(-100% - 44px + var(--read, 0) * (100% + 44px)));
+  }
+  .reading svg { position: absolute; right: 0; bottom: 4px; width: 36px; height: auto; }
+  .row .brand { font-size: 1.125rem; gap: .125rem; }
+  .row .brand img { width: 32px; }
+}
+@container (width < 21rem) {
+  .row .brand { font-size: 1rem; }
+  .actions { gap: 0; }
+}
+@container (width < 18rem) {
+  .row .brand span { display: none; }
+  .bottom .brand { font-size: 1rem; }
+}
+@container (width <= 42rem) {
+  .bottom { flex-direction: column; align-items: flex-start; gap: .3rem; }
+  .bottom nav { width: 100%; justify-content: space-between; gap: .35rem; font-size: .875rem; }
+}
+@container (width < 20rem) {
+  .bottom nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem 1rem; }
+  .bottom nav a { overflow-wrap: anywhere; }
+}
+@media (max-height: 24rem) {
+  .header { position: relative; }
+  .row, .drawerHead { min-height: 60px; }
+  .mobileLinks a { min-height: 48px; }
+}
+@media (max-width: 61.999rem) {
+  .links { display: none; }
+  .menuButton { display: grid; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marker { transition: transform 1.25s cubic-bezier(.6, 0, .16, 1), opacity 200ms ease; }
+  .reading span { transition: transform 260ms var(--ease-out); }
+  :global(html[data-pointer]) .drawer,
+  :global(html[data-pointer]) .drawer::backdrop,
+  :global(html[data-pointer]) .options {
+    transition-property: transform, opacity, display, overlay;
+    transition-behavior: allow-discrete;
+    transition-duration: var(--duration-shift);
+    transition-timing-function: var(--ease-out);
+  }
+  :global(html[data-pointer]) .drawer { transition-timing-function: var(--ease-drawer); }
+  :global(html[data-pointer]) .drawer[open] { transition-duration: var(--duration-route); }
+  :global(html[data-pointer]) .options { transition-duration: var(--duration-menu); }
+  .drawer:not([open]) { transform: translateX(100%); pointer-events: none; }
+  .drawer:not([open])::backdrop { opacity: 0; pointer-events: none; }
+  .options[hidden] { opacity: 0; transform: scale(.95); pointer-events: none; }
+  @starting-style {
+    .drawer[open] { transform: translateX(100%); }
+    .drawer[open]::backdrop { opacity: 0; }
+    .options:not([hidden]) { opacity: 0; transform: scale(.95); }
+  }
+}

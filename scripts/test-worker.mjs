@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+
+// Exercise the packaged Worker, including the scheduled handler and static assets.
+// Run with Node after bun run build:worker. Pass --serve to keep the tested
+// server running for Lighthouse. No Cloudflare login is needed.
+import assert from "node:assert/strict";
+import { execFileSync, fork } from "node:child_process";
+import { once } from "node:events";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const root = resolve(import.meta.dirname, "..");
+const wrangler = join(root, "node_modules/wrangler/bin/wrangler.js");
+const serve = process.argv.includes("--serve");
+const requestedPort = serve ? Number(process.env.PORT ?? 8793) : 0;
+assert(!serve || (Number.isInteger(requestedPort) && requestedPort > 0 && requestedPort <= 65535),
+  "PORT must be an integer from 1 to 65535.");
+assert(existsSync(join(root, ".open-next/worker.js")), "Run bun run build:worker first.");
+// A 204 alone can't tell us if the Next compiler removed the server's info logs.
+const handler = readFileSync(join(root, ".open-next/server-functions/default/handler.mjs"), "utf8");
+assert(handler.includes("web_vital"), "Missing Web Vitals logging in the packaged Worker");
+
+// A Worker built with local .env files may already contain credentials, even
+// when Wrangler runs with a clean environment. Reject it before spinning up.
+const bundledEnv = await import("../.open-next/cloudflare/next-env.mjs");
+for (const vars of Object.values(bundledEnv)) {
+  for (const [name, value] of Object.entries(vars)) {
+    assert(!value || !/(SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY|STAGING_ADMIN_ID|ADMIN_USER_ID)/i.test(name),
+      `Unexpected credential in packaged environment: ${name}. Rebuild without local secrets.`);
+  }
+}
+
+async function checkWorker(port) {
+  const origin = `http://127.0.0.1:${port}`;
+  async function check(path, status = 200, options = {}) {
+    const response = await fetch(origin + path, {
+      ...options, redirect: "manual", signal: AbortSignal.timeout(15_000),
+    });
+    assert.equal(response.status, status, `${path} returned ${response.status}, expected ${status}`);
+    return { headers: response.headers, body: await response.text() };
+  }
+
+  const health = JSON.parse((await check("/api/healthz")).body);
+  assert.equal(health.status, "healthy");
+  assert.equal(health.uptime, 0, "A new isolate should start its clock on the first probe");
+  assert.match(health.version, /^[a-f0-9-]{36}$/i, "Worker version metadata is missing");
+  assert.equal(health.checks.database.status, "ok");
+  await check("/api/healthz", 200, { method: "HEAD" });
+  await check("/api/healthz", 204, { method: "OPTIONS" });
+  const json = body => ({
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  // Invalid input stops before email or storage. The rules lookup exercises
+  // actual D1 tables in addition to the health endpoint's connection check.
+  await check("/api/contact", 400, json({}));
+  await check("/api/contact", 415, { method: "POST", body: "no form" });
+  await check("/api/contact", 413, json({ message: "x".repeat(33_000) }));
+  await check("/api/webhooks/resend", 401, json({}));
+  const report = json({ page: "home", viewport: "small", metric: "LCP", value: 1500 });
+  await check("/api/vitals", 403, report);
+  report.headers.Origin = origin;
+  report.headers["Sec-Fetch-Site"] = "cross-site";
+  await check("/api/vitals", 403, report);
+  report.headers["Sec-Fetch-Site"] = "same-origin";
+  await check("/api/vitals", 204, report);
+  await check("/api/vitals", 400, { ...report, body: JSON.stringify({ ...JSON.parse(report.body), url: "private" }) });
+  await check("/api/vitals", 204, { ...report, headers: { ...report.headers, "Sec-GPC": "1" }, body: "invalid" });
+  const cors = await check("/api/embed-analytics", 204, { method: "OPTIONS" });
+  assert.equal(cors.headers.get("access-control-allow-origin"), "*");
+  await check("/api/embed-analytics", 200, json({
+    page_url: "https://example.test/portfolio", event_name: "impression",
+  }));
+  const analytics = await check("/api/embed-analytics", 307);
+  assert(analytics.headers.has("location"), "Anonymous analytics read did not redirect");
+  const rules = await check("/api/embed-rules/evaluate", 200, json({ url: "https://example.test/" }));
+  assert.equal(JSON.parse(rules.body).matched, false);
+  await check("/__scheduled");
+
+  const { body: sitemap } = await check("/sitemap.xml");
+  const pages = new Set(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), m => new URL(m[1]).pathname));
+  for (const path of ["/", "/about", "/writing", "/advocacy", "/projects", "/contact", "/embed"]) {
+    assert(pages.has(path), `Missing sitemap entry for ${path}`);
+  }
+  for (const path of pages) {
+    const { body: html, headers } = await check(path);
+    assert(/<h1\b/.test(html) && html.includes("<main"), `Missing page content for ${path}`);
+    if (path === "/") {
+      const policy = headers.get("content-security-policy") || "";
+      assert.match(policy, /frame-ancestors 'self'/);
+      assert.doesNotMatch(policy, /'unsafe-eval'|unpkg\.com|cdn\.jsdelivr\.net/);
+      for (const ext of ["css", "js"]) {
+        const asset = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)]
+          .find(match => match[1].split("?")[0].endsWith("." + ext));
+        assert(asset, `Missing homepage ${ext} reference`);
+        const file = await check(asset[1]);
+        assert.match(file.headers.get("cache-control") ?? "", /immutable/);
+        assert.match(file.headers.get("content-type") ?? "", ext === "css" ? /text\/css/ : /javascript/);
+      }
+    }
+  }
+  for (const path of ["/embed/credit.js", "/embed/credit.v3.js"]) {
+    const script = await check(path);
+    assert.match(script.headers.get("cache-control") ?? "", /max-age=300,/);
+    assert.match(script.headers.get("content-type") ?? "", /javascript/);
+  }
+  assert.match((await check("/embed/debug")).body, /name="robots" content="noindex/);
+  await check("/embed/smoke.html", 404);
+  await check("/photos/biking.webp", 404);
+  await check("/photos/display/biking.webp");
+  await check("/photos/display/mobile/jacob.webp");
+  const manifest = JSON.parse((await check("/manifest.webmanifest")).body);
+  for (const shortcut of manifest.shortcuts) {
+    assert(pages.has(shortcut.url), `Invalid installed shortcut ${shortcut.url}`);
+  }
+  await check("/smoke-missing-page", 404);
+  const admin = await check("/admin", 307, { headers: { "Sec-Fetch-Dest": "document" } });
+  assert(admin.headers.has("location"), "Anonymous admin request did not redirect");
+  console.log(`Verified ${pages.size} pages, assets, local D1, scheduled rollup, API validation, 404 and admin redirect.`);
+}
+
+// Isolate Wrangler's config directory, home, local bindings and secret files.
+const cwd = mkdtempSync(join(tmpdir(), "portfolio-worker-"));
+const env = { PATH: process.env.PATH, HOME: cwd, WRANGLER_SEND_METRICS: "false", CI: "true" };
+const local = ["--local", "--persist-to", join(cwd, "state")];
+let worker;
+let stopping = false;
+function stop() {
+  stopping = true;
+  worker.kill("SIGTERM");
+}
+try {
+  copyFileSync(join(root, "wrangler.jsonc"), join(cwd, "wrangler.jsonc"));
+  for (const dir of [".open-next", "worker", "node_modules", "src"]) {
+    symlinkSync(join(root, dir), join(cwd, dir), "dir");
+  }
+  // Clerk checks for a secret even for anonymous redirects. No sign-in is performed.
+  writeFileSync(join(cwd, ".dev.vars"), "CLERK_SECRET_KEY=local-smoke-test\n");
+  execFileSync(process.execPath, [wrangler, "d1", "execute", "DB", ...local,
+    "--yes", "--file", "src/lib/db/schema.sql"], { cwd, env, timeout: 45_000, stdio: ["ignore", "ignore", "inherit"] });
+
+  worker = fork(wrangler, ["dev", ...local, "--test-scheduled", "--ip", "127.0.0.1",
+    "--port", String(requestedPort), "--inspector-port", "0", "--log-level", "error"], { cwd, env });
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  // Use Wrangler's IPC event so concurrent jobs can request an ephemeral port.
+  const ready = once(worker, "message", { signal: AbortSignal.timeout(45_000) });
+  const exited = once(worker, "exit");
+  const [message] = await Promise.race([ready, exited]);
+  assert.equal(typeof message, "string", "Wrangler exited before startup");
+  const { event, port } = JSON.parse(message);
+  assert.equal(event, "DEV_SERVER_READY");
+  assert(Number.isInteger(port) && port > 0);
+  if (serve) assert.equal(port, requestedPort, "Requested port is unavailable");
+  await checkWorker(port);
+  if (serve) {
+    console.log(`Worker ready at http://127.0.0.1:${port}`);
+    await exited;
+    assert(stopping, "Wrangler exited unexpectedly");
+  }
+} finally {
+  if (worker && worker.exitCode === null && worker.signalCode === null) {
+    stop();
+    const timeout = setTimeout(() => worker.kill("SIGKILL"), 10_000).unref();
+    await once(worker, "exit");
+    clearTimeout(timeout);
+  }
+  rmSync(cwd, { force: true, recursive: true, maxRetries: 3 });
+}

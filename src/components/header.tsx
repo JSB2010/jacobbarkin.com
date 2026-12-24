@@ -1,141 +1,176 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Menu } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Menu, X } from "lucide-react";
+import { ThemeToggle } from "./theme-toggle";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { Cab } from "./ride/cab";
+import { useRide } from "./ride/line";
+import { mainLine, sectionOf, stopFor } from "./ride/stops";
+import Wordmark from "./wordmark";
+import styles from "./navigation.module.css";
 
-const navItems = [
-  { name: "Home", path: "/" },
-  { name: "About", path: "/about" },
-  { name: "Projects", path: "/projects" },
-  { name: "Contact", path: "/contact" },
-];
+function currentSection(path: string) {
+  const stop = stopFor(path);
+  return stop && mainLine.indexOf(sectionOf(stop));
+}
+
+function Navigation({ mobile, close }: { mobile?: boolean; close?: () => void }) {
+  const path = usePathname() ?? "/";
+  const current = currentSection(path);
+  // The train sets off as soon as a link is clicked.
+  const { bound } = useRide();
+  const at = bound ? mainLine.indexOf(sectionOf(bound)) : current ?? -1;
+  return (
+    <nav aria-label="Main" className={mobile ? styles.mobileLinks : styles.links}>
+      {mainLine.map(({ label, path: href }, index) => (
+        <Link key={href} href={href!} prefetch={href === "/" ? false : null} onNavigate={close}
+          aria-current={path === href ? "page" : current === index ? "location" : undefined}>
+          {label}
+          {mobile && current === index && <Cab />}
+        </Link>
+      ))}
+      {!mobile && (
+        <span className={styles.marker} data-parked={at < 0 ? "" : undefined} style={{ "--at": Math.max(at, 0) } as CSSProperties}><Cab /></span>
+      )}
+    </nav>
+  );
+}
+
+/** On small screens the train rides along the header as the page is read. */
+function Reading() {
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const read = () => {
+      const room = document.documentElement.scrollHeight - innerHeight;
+      line.current?.style.setProperty("--read", String(room > 0 ? Math.min(Math.max(scrollY / room, 0), 1) : 0));
+    };
+    read();
+    // The page also gets longer or shorter without scrolling.
+    const observer = new ResizeObserver(read);
+    observer.observe(document.body);
+    addEventListener("scroll", read, { passive: true });
+    return () => {
+      observer.disconnect();
+      removeEventListener("scroll", read);
+    };
+  }, []);
+  return <div ref={line} className={styles.reading} aria-hidden="true"><span><Cab /></span></div>;
+}
 
 export default function Header() {
-  const pathname = usePathname();
+  const ready = useHydrated();
+  const [fallbackOpen, setFallbackOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  const path = usePathname() ?? "/";
+  const trigger = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const navigating = useRef(false);
 
-  // Close the menu when the route changes
   useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+    const pointer = () => document.documentElement.setAttribute("data-pointer", "");
+    const instant = () => document.documentElement.removeAttribute("data-pointer");
+    const dismiss = () => { instant(); drawer.current?.close(); };
+    document.addEventListener("pointerdown", pointer, true);
+    document.addEventListener("keydown", instant, true);
+    window.addEventListener("popstate", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", pointer, true);
+      document.removeEventListener("keydown", instant, true);
+      window.removeEventListener("popstate", dismiss);
+    };
+  }, []);
+
+  // Match the container query even when only the text size has changed.
+  useEffect(() => {
+    const button = trigger.current;
+    if (!open || !button) return;
+    const observer = new ResizeObserver(() => {
+      if (!button.offsetWidth) drawer.current?.close();
+    });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [open]);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="bg-gradient-blue-green h-1"></div>
-      <div className="container flex h-16 items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Link href="/" className="flex items-center space-x-2 group">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 overflow-hidden transition-transform group-hover:scale-110">
-              <Image
-                src="/images/Updated logo.png"
-                alt="Jacob Barkin Logo"
-                width={40}
-                height={40}
-                className="object-contain"
-                priority
-              />
-            </div>
-            <span className="font-bold text-lg sm:text-xl gradient-text">Jacob Barkin</span>
-          </Link>
-        </div>
-
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-6">
-          {navItems.map((item) => (
-            <Link
-              key={item.path}
-              href={item.path}
-              className={`text-sm font-medium transition-all hover:text-primary relative group ${
-                pathname === item.path
-                  ? "text-primary font-semibold"
-                  : "text-muted-foreground"
-              }`}
-            >
-              {item.name}
-              <span className={`absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-blue-green transition-all duration-300 group-hover:w-full ${
-                pathname === item.path ? "w-full" : "w-0"
-              }`}></span>
-            </Link>
-          ))}
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-          </div>
-        </nav>
-
-        {/* Mobile Navigation */}
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger asChild className="md:hidden">
-            <Button
-              variant="outline"
-              size="icon"
-              className="border-primary/20 hover:bg-primary/5 h-12 w-12 rounded-full"
-              aria-label="Open menu"
-            >
-              <Menu className="h-6 w-6" />
-              <span className="sr-only">Toggle menu</span>
-            </Button>
-          </SheetTrigger>
-          <SheetContent
-            side="right"
-            className="border-l-primary/20 w-full max-w-[350px] p-0"
-            aria-label="Navigation Menu"
-          >
-            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-            <SheetDescription className="sr-only">Navigation links for Jacob Barkin&apos;s website</SheetDescription>
-
-            {/* Mobile Header */}
-            <div className="flex items-center justify-between p-4 border-b">
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 overflow-hidden">
-                  <Image
-                    src="/images/Updated logo.png"
-                    alt="Jacob Barkin Logo"
-                    width={40}
-                    height={40}
-                    className="object-contain"
-                    priority
-                  />
-                </div>
-                <span className="font-bold text-xl gradient-text">Jacob Barkin</span>
-              </div>
+    <header className={styles.header}>
+      <div className={styles.row}>
+        <Wordmark />
+        <Navigation />
+        <noscript>
+          <nav className={styles.plain} aria-label="All sections">
+            {mainLine.map(({ label, path: href }, index) => (
+              <a href={href} key={href}
+                aria-current={path === href ? "page" : currentSection(path) === index ? "location" : undefined}>
+                {label}
+              </a>
+            ))}
+          </nav>
+        </noscript>
+        <div className={styles.actions}>
+          {ready && !fallbackOpen && typeof HTMLDialogElement !== "undefined" ? (
+            <>
               <ThemeToggle />
-            </div>
-
-            {/* Mobile Navigation Links */}
-            <nav className="flex flex-col p-2">
-              {navItems.map((item) => (
-                <Link
-                  key={item.path}
-                  href={item.path}
-                  className={`flex items-center justify-between text-base font-medium transition-all p-4 rounded-lg mb-1 ${
-                    pathname === item.path
-                      ? "text-primary bg-primary/10 font-semibold"
-                      : "text-muted-foreground hover:bg-muted/50 active:bg-muted"
-                  }`}
-                >
-                  <span className="text-lg">{item.name}</span>
-                  {pathname === item.path && (
-                    <div className="h-2 w-2 rounded-full bg-primary"></div>
-                  )}
-                </Link>
-              ))}
-            </nav>
-
-            {/* Mobile Footer */}
-            <div className="absolute bottom-0 left-0 right-0 p-4 border-t mt-auto">
-              <div className="text-xs text-center text-muted-foreground">
-                &copy; {new Date().getFullYear()} Jacob Barkin
-              </div>
-            </div>
-          </SheetContent>
-        </Sheet>
+              <button type="button" ref={trigger} className={`${styles.menuButton} pressable`} aria-label="Open menu"
+                aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded={open}
+                onClick={() => {
+                  drawer.current?.showModal();
+                  setOpen(true);
+                }}>
+                <Menu size={22} aria-hidden />
+              </button>
+              <dialog id="mobile-menu" ref={drawer} className={styles.drawer} aria-labelledby="menu-title"
+                onKeyDown={event => {
+                  // Keep Tab inside the drawer even in browsers that send it to the address bar.
+                  if (event.key !== "Tab") return;
+                  const controls = event.currentTarget.querySelectorAll<HTMLElement>("button, a[href]");
+                  const first = controls[0], last = controls[controls.length - 1];
+                  if (event.target === (event.shiftKey ? first : last)) {
+                    event.preventDefault();
+                    (event.shiftKey ? last : first).focus();
+                  }
+                }}
+                onClick={event => {
+                  const dialog = event.currentTarget;
+                  if (event.target === dialog && event.clientX < dialog.getBoundingClientRect().left) dialog.close();
+                }}
+                onClose={() => {
+                  setOpen(false);
+                  if (navigating.current) {
+                    navigating.current = false;
+                    document.getElementById("main")?.focus({ preventScroll: true });
+                  } else if (!trigger.current?.offsetWidth) {
+                    const nav = trigger.current?.closest("header")?.querySelector("nav");
+                    (nav?.querySelector<HTMLAnchorElement>("a[aria-current]") ?? nav?.querySelector("a"))
+                      ?.focus({ preventScroll: true });
+                  } else {
+                    trigger.current.focus({ preventScroll: true });
+                  }
+                }}>
+                <div className={styles.drawerHead}>
+                  <h2 id="menu-title">Menu</h2>
+                  <button type="button" className={`${styles.menuButton} pressable`} aria-label="Close menu"
+                    onClick={() => drawer.current?.close()}>
+                    <X size={22} aria-hidden />
+                  </button>
+                </div>
+                <Navigation mobile close={() => {
+                  navigating.current = true;
+                  drawer.current?.close();
+                }} />
+              </dialog>
+            </>
+          ) : (
+            <details className={styles.fallback} onToggle={event => setFallbackOpen(event.currentTarget.open)}>
+              <summary className={styles.menuButton} aria-label="Menu"><Menu size={22} aria-hidden /></summary>
+              <Navigation mobile close={() => setFallbackOpen(false)} />
+            </details>
+          )}
+        </div>
       </div>
+      <Reading />
     </header>
   );
 }

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 
-type FormData = Record<string, any>;
+type FormData = Record<string, unknown>;
 
 interface FormPersistenceOptions {
   /**

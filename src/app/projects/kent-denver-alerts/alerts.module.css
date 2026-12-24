@@ -1,0 +1,173 @@
+.alerts {
+  --story-ink: #0a2445;
+  --story-paper: #f3f9ff;
+  --story-accent: #075d87;
+  --chapter: clamp(2.5rem, 5vw, 5rem);
+  --spread: clamp(2rem, 5vw, 5rem);
+}
+
+@media not print {
+  :global(.dark) .alerts {
+    --story-ink: #eff7ff;
+    --story-paper: #091829;
+    --story-accent: #9deee0;
+  }
+}
+
+.opening,
+.editorial,
+.screens {
+  display: grid;
+  align-items: center;
+  gap: var(--spread);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+
+.opening { padding-block: 0.6rem var(--chapter); }
+.opening .copy a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+  text-underline-offset: .18em;
+}
+.opening .copy a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+.label { display: flex; align-items: center; gap: 0.55rem; }
+.opening h1 {
+  margin-top: 0.25em;
+  font-size: clamp(2.75rem, 4.8vw, 4.625rem);
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+}
+
+.copy p:not(:first-child) {
+  margin-top: 1.05em;
+  text-wrap: pretty;
+}
+
+.editorial h2 {
+  font-size: clamp(1.9rem, 3.2vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.composer {
+  padding-block: var(--chapter);
+  background: var(--background);
+}
+
+.editorial {
+  align-items: start;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+}
+
+.screens {
+  margin-top: clamp(2rem, 3vw, 3rem);
+  align-items: start;
+  grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr);
+}
+
+.alerts figcaption {
+  color: var(--subtle);
+  font-size: 1rem;
+  letter-spacing: -0.005em;
+}
+
+.engineering { padding-block: var(--chapter); }
+.diagram { margin-top: 2rem; }
+.route {
+  --track: clamp(2.5rem, 4.6vw, 4rem);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--track);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.route > li,
+.fork > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.route .fork { display: grid; grid-template-rows: 1fr 1fr; }
+.fork > div { padding-block: 1rem; }
+.route strong { margin-block: 0.42rem 0.1rem; font-size: 1.18rem; }
+.route span { font-size: 1rem; color: var(--muted-ink); }
+.route svg:not(.connector) { color: var(--blue); width: 1.8rem; height: 1.8rem; }
+
+.connector {
+  position: absolute;
+  color: var(--green);
+  left: 100%;
+  width: var(--track);
+  height: 100%;
+  top: 0;
+  pointer-events: none;
+}
+
+.results {
+  background: var(--background);
+  padding-block: var(--chapter) calc(var(--chapter) + 1.5rem);
+}
+
+@media (max-width: 57rem) {
+  .opening,
+  .editorial {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+
+  .editorial { gap: 1.1rem; }
+  .copy { max-width: 66ch; }
+  .route { grid-template-columns: 1fr; }
+  .route .fork {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+  .fork > div { padding-block: 0; align-self: start; }
+  .route .connector {
+    top: calc(100% + 0.45rem);
+    left: 0;
+    width: 100%;
+    height: calc(var(--track) - 0.9rem);
+  }
+  .connector g { transform: rotate(90deg); transform-origin: 50px 50px; }
+}
+
+@media (max-width: 43rem) {
+  .screens { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+}
+
+
+.data { container: results / inline-size; }
+.metrics {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+}
+.metrics tr { border-bottom: 1px solid var(--line); }
+.metrics th, .metrics td { padding: .8em .22em; }
+.metrics th { font-weight: 600; }
+.metrics thead { color: var(--muted-ink); }
+.metrics tr th:first-child { text-align: left; padding-left: 0; }
+.metrics tr > :last-child { padding-right: 0; }
+.metrics tbody td:last-child { color: var(--green); font-weight: 700; }
+.metrics td span { display: none; }
+@container results (width < 23rem) {
+  .metrics, .metrics tbody, .metrics tr, .metrics th { display: block; }
+  .metrics thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .metrics tr { padding-block: 0.75em; }
+  .metrics th, .metrics td { padding: 0.1em 0; }
+  .metrics td {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    text-align: left;
+    gap: 0.5em;
+  }
+  .metrics td span { display: inline; font-weight: 400; color: var(--muted-ink); }
+}

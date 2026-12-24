@@ -1,74 +1,65 @@
-# Deployment Guide
+# Deploying jacobbarkin.com
 
-This guide details the deployment pipeline for the Jacob Barkin Portfolio, focusing on **Cloudflare Workers** via **OpenNext**.
+Cloudflare Workers Builds publishes one Worker, `jacobbarkin`. Branches get native Worker Previews. Only `main` publishes to production. [GitHub Actions](../.github/workflows/README.md) runs independent checks with a local database and needs no deployment credentials.
 
-## Pipeline Overview
+## Build and validate
 
-The project uses **GitHub Actions** for Continuous Integration and Deployment (CI/CD). Deployments are triggered automatically on pushes to the `main` branch.
+Use the Node version in [`.nvmrc`](../.nvmrc) and the Bun version in [`package.json`](../package.json). A clean checkout needs no production credentials.
 
-### Workflow: `Lighthouse CI`
-Located in `.github/workflows/lighthouse.yml`.
--   **Trigger**: Push to `main` or Pull Request.
--   **Steps**:
-    1.  **Checkout**: Clones the repo.
-    2.  **Setup Bun**: Uses `bun` for fast dependency installation.
-    3.  **Build**: Runs `bun run build`.
-    4.  **Audit**: Runs **Lighthouse CI** against specific URLs (Home, About, Contact) to ensure performance scores don't regress.
-    5.  **Artifacts**: Uploads Lighthouse reports for review.
+```sh
+bun install --frozen-lockfile
+bun audit
+bun run verify
+bun run build:cf
+bun run test:worker
+bunx wrangler deploy --dry-run --outdir .wrangler-dry-run
+```
 
-### Deployment (Manual)
+The [build wrapper](../scripts/build-worker.mjs) isolates local environment files. OpenNext runs the Next.js build once, including the embed assets and instructions. The [Worker entry point](../worker/index.mjs) handles HTTP requests and production schedules. Builds and deploys never migrate hosted databases.
 
-While CI/CD handles production, you may need to deploy manually for testing.
+## Workers Builds configuration
 
-1.  **Build the Worker**:
-    ```bash
-    npm run build:worker
-    ```
-    This invokes `opennextjs-cloudflare build` which:
-    -   Builds the Next.js app.
-    -   Transforms it into a single Worker script (`.open-next/worker.js`).
-    -   Extracts static assets to `.open-next/assets`.
+Open **jacobbarkin → Settings → Builds** in Cloudflare. Connect the GitHub repository at its root, select `main` as production and enable non-production branch builds. Keep dependency installation and caching enabled.
 
-2.  **Deploy**:
-    ```bash
-    npx wrangler deploy
-    ```
-    This uploads the script and assets to the Cloudflare network under the `jacobbarkin` worker name.
+| Step | Command |
+| --- | --- |
+| Build every branch | `bun run build:cf` |
+| Deploy `main` | `npx wrangler deploy` |
+| Publish other branches | `npx wrangler preview` |
 
-## Wrangler Commands
+The deploy commands reuse the build output. For local development, `bun run preview` starts a local Worker. To manually build and publish a trusted review branch, run `bun run preview:branch` from that branch. Avoid competing with a running Workers Build.
 
-The `wrangler` CLI is your primary tool for managing the live deployment.
+## Branch previews
 
--   **Tail Logs**: Watch real-time logs from the production worker.
-    ```bash
-    npx wrangler pages deployment tail
-    # OR for worker
-    npx wrangler tail
-    ```
+The [preview block](../wrangler.jsonc) sets `DEPLOYMENT_ENV=staging` and uses separate rate counters. All Previews share the staging database in `previews.d1_databases`. Use synthetic records with unique test labels. Follow the [D1 targeting guide](./architecture/DATABASE.md) before any hosted operation. A bare `DB` argument selects production.
 
--   **Manage Secrets**: Set sensitive environment variables.
-    ```bash
-    npx wrangler secret put CLERK_SECRET_KEY
-    ```
+1. Restrict the Preview hosts on `workers.dev` to the owner through Cloudflare Access. Use the Preview base configuration for the development Clerk keys (`CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`), `STAGING_ADMIN_ID` and a separate domain-restricted, send-only `RESEND_API_KEY`. Keep production keys out of this shared configuration.
+2. Copy the native Preview URL from the branch build. Run `node scripts/test-previews.mjs --check-access <preview-url>` with that HTTPS origin. It checks anonymous Access redirects. Sign in through Access and verify the version and D1 connectivity at `/api/healthz`. Check Home, a project, an article and a static asset. Previews omit the optional `GITHUB_TOKEN`. On `/projects`, the saved list remains available if public GitHub requests hit a rate limit.
+3. Submit one labeled test at `/contact`. Preview mail goes to `delivered@resend.dev`. Sign in at `/admin` with the development Clerk account, check the staging banner, find the message and verify provider acceptance separately. Sign out and confirm a fresh login is required.
+4. Previews have no cron trigger or `WORKER_SELF_REFERENCE`. Use `bun run test:worker` after building to exercise the scheduled handler with isolated local D1. See [monitoring](./MONITORING.md) for delivery and retry checks.
 
--   **Database Interactions**:
-    ```bash
-    # Execute SQL on production
-    npx wrangler d1 execute jacobbarkin-db --remote --command "SELECT count(*) FROM contact_submissions"
-    ```
+A production version URL can resemble a native Preview URL and shares production bindings. The [guard](../worker/preview.mjs) rejects writes, sign-in, admin and contact requests on those versions. Confirm the deployment type and bindings before interactive tests.
 
-## Post-Deployment Verification
+## Production configuration
 
-After a deployment, verify the following:
+- Keep [Clerk enrollment](./security-guide.md) invite-only. Store `CLERK_SECRET_KEY` and the exact production owner’s `ADMIN_USER_ID` as Worker secrets. Optional `GITHUB_TOKEN` and `GEMINI_API_KEY` support higher GitHub read limits and the admin AI editor.
+- With `CONTACT_MAIL_SOURCE=secrets-store`, production uses a domain-restricted, send-only Resend key through `CONTACT_MAIL_KEY` and a separate `RESEND_WEBHOOK_KEY` in [Secrets Store](https://developers.cloudflare.com/secrets-store/integrations/workers/). Leave legacy credentials intact through the rollback window.
+- Keep production D1, Images, static assets, `WORKER_SELF_REFERENCE` and the 15-minute cron in [Wrangler](../wrangler.jsonc). Production retries contact notifications and rolls up embed analytics.
+- Keep both `jacobbarkin.com` and `www.jacobbarkin.com` as proxied custom domains of `jacobbarkin`. Cloudflare manages their DNS. Removing the `www` attachment would expose the zone’s unrelated wildcard record.
+- In **Rules → Single Redirects**, the rule **Redirect www to jacobbarkin.com** matches only `http.host eq "www.jacobbarkin.com"`. It returns 308 to `concat("https://jacobbarkin.com", http.request.uri.path)` with **Preserve query string** enabled, before the Worker runs. The [Worker](../worker/https.mjs) redirects HTTP requests on the apex to HTTPS. Test HTTP and HTTPS on `www` with a path and query parameter after any domain change.
 
-1.  **Health Check**: Visit `/api/healthz` (if implemented) or simply define a smoke test.
-2.  **Auth**: Try accessing `/admin`. You should be redirected to Clerk.
-3.  **Contact Form**: Send a test message and verify:
-    -   You get a success message.
-    -   The email arrives (Resend).
-    -   The entry appears in D1 (use `wrangler d1 execute`).
+## First release with delivery tracking
 
-## Troubleshooting Deployments
+1. Follow the [database guide](./architecture/DATABASE.md) to verify the production target, capture a recovery checkpoint and apply only [the notification migration](../migrations/2026-12-23-contact-notifications.sql) during the approved release. With the verified checkpoint and release approval, run `bun run d1:migrate production`. Confirm the new table is empty. This step is separate from build and deployment. Older submissions stay untracked. If the table is missing, the inbox and initial notification still work, but retries and delivery tracking require the migration.
+2. Verify the release version has `ADMIN_USER_ID`, `CLERK_SECRET_KEY`, both Clerk publishable key bindings, `CONTACT_RATE_LIMITER`, `CONTACT_MAIL_KEY` and `RESEND_WEBHOOK_KEY`. The last two are separate Workers-scoped Secrets Store bindings. Keep the previous version available.
+3. After the approved production deploy, confirm `/api/healthz` returns the new version and an unsigned POST to `/api/webhooks/resend` returns 401. Enable the prepared Resend endpoint for `https://jacobbarkin.com/api/webhooks/resend` only after that route and the new table exist. Its seven email events cover sent, delivered, delivery_delayed, failed, bounced, complained and suppressed. Never print its signing secret. Disable this endpoint before rolling back to a version without the handler.
+4. Sign in as the production owner. Send one labeled contact test. Confirm the D1 row, provider acceptance, signed delivery update, inbox placement and sign-out. See [monitoring](./MONITORING.md) for what each signal means.
 
--   **Asset 404s**: If images or styles are missing, the `ASSETS` binding might be misconfigured in `wrangler.jsonc` or the static asset upload failed.
--   **500 Errors**: Use `npx wrangler tail` to see the runtime exception. Common causes include missing secrets or DB binding mismatches.
+## Release and rollback
+
+1. Review the diff, GitHub checks and Cloudflare build for the same commit. Check the preview homepage, a project page, a writing page, an asset and `/api/healthz`. Review the [performance checks](./PERFORMANCE.md).
+2. Record the current version and percentage using `bunx wrangler deployments status`. Merge an approved release into `main` only when ready for Cloudflare to publish it.
+3. Match the GitHub commit to the production build and check the active Worker version and traffic. Run `EXPECTED_WORKER_VERSION=<deployed-uuid> bun run test:health:prod` with that version and repeat the read-only page checks on the custom domain. Follow [monitoring](./MONITORING.md) for runtime errors and scheduled work.
+4. If a release regresses, restore the previous compatible version from the Worker’s Deployments view or use `bunx wrangler rollback <version-id>`. Recheck traffic and health, then correct or revert the source change before the next release. Rolling back code does not restore D1 data.
+
+[Workers Builds settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [OpenNext on Cloudflare](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/) · [OpenNext CLI](https://opennext.js.org/cloudflare/cli)

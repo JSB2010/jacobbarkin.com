@@ -1,8 +1,21 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextResponse } from "next/server";
 import { getD1Database } from "@/lib/db/d1";
 
-// Store start time when module is loaded
-const START_TIME = Date.now();
+async function getWorkerVersion() {
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const metadata = (env as { CF_VERSION_METADATA?: { id: string } }).CF_VERSION_METADATA;
+    if (metadata?.id) return metadata.id;
+  } catch {
+    // A standalone Next.js server has no Worker metadata.
+  }
+  return "local";
+}
+
+// Workers can return the Unix epoch during module initialization. Start the
+// per-isolate clock inside the first health request, where time is available.
+let firstProbeAt: number | undefined;
 
 // CORS headers for cross-origin requests
 const CORS_HEADERS = {
@@ -48,14 +61,15 @@ interface HealthCheckResult {
  */
 async function performHealthCheck(): Promise<HealthCheckResult> {
   const startTime = Date.now();
-  
+  firstProbeAt ??= startTime;
+
   // Initialize health check response
   const health: HealthCheckResult["data"] = {
     status: "healthy",
     timestamp: new Date().toISOString(),
-    uptime: Date.now() - START_TIME,
+    uptime: Math.max(0, startTime - firstProbeAt),
     responseTime: 0,
-    version: (typeof process !== 'undefined' && process.env?.npm_package_version) || "unknown",
+    version: await getWorkerVersion(),
     environment: {
       runtime: "Cloudflare Workers",
       // These may not be available in all Workers environments
@@ -85,10 +99,10 @@ async function performHealthCheck(): Promise<HealthCheckResult> {
         health.checks.database.message = "Database binding not found";
         health.status = "unhealthy";
       }
-    } catch (dbError) {
+    } catch {
       // Database is critical infrastructure - mark as unhealthy on error
       health.checks.database.status = "error";
-      health.checks.database.message = dbError instanceof Error ? dbError.message : "Database check failed";
+      health.checks.database.message = "Database check failed";
       health.checks.database.responseTime = Date.now() - dbStartTime;
       health.status = "unhealthy";
     }
@@ -111,11 +125,11 @@ async function performHealthCheck(): Promise<HealthCheckResult> {
       statusCode,
       data: health,
     };
-  } catch (error) {
+  } catch {
     // If we hit a critical error, return unhealthy status
     health.status = "unhealthy";
     health.responseTime = Date.now() - startTime;
-    health.error = error instanceof Error ? error.message : "Health check failed";
+    health.error = "Health check failed";
     
     return {
       status: "unhealthy",

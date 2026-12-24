@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
+import { StagingContext } from "./staging-context";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
@@ -45,20 +46,21 @@ type AdminShellProps = {
 
 export function AdminShell({ title, description, icon: Icon, actions, children }: AdminShellProps) {
   const pathname = usePathname();
+  const staging = useContext(StagingContext);
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="border-b bg-card/50 backdrop-blur-sm sticky top-16 z-40">
+      <div className="border-b border-[var(--line)] bg-[var(--wash)] lg:sticky lg:top-[83px] z-30">
         <div className="container py-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Icon className="w-5 h-5 text-primary" />
+              <div className="p-2 border border-[var(--line)] bg-background rounded-lg">
+                <Icon className="w-5 h-5 text-[var(--green)]" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-xl font-bold truncate">{title}</h1>
+                <h1 className="text-xl sm:text-2xl font-bold">{staging ? "Staging · " : ""}{title}</h1>
                 {description ? (
-                  <p className="text-sm text-muted-foreground">{description}</p>
+                  <p className="text-sm text-[var(--subtle)]">{description}</p>
                 ) : null}
               </div>
             </div>
@@ -69,8 +71,9 @@ export function AdminShell({ title, description, icon: Icon, actions, children }
               <div className="ml-auto rounded-md border bg-background px-3 py-2 shadow-xs">
                 <UserButton
                   showName
-                  userProfileMode="navigation"
-                  userProfileUrl={ACCOUNT_PORTAL_USER_URL}
+                  {...(staging
+                    ? { userProfileMode: "modal" as const }
+                    : { userProfileMode: "navigation" as const, userProfileUrl: ACCOUNT_PORTAL_USER_URL })}
                   appearance={{
                     elements: {
                       userButtonBox: "gap-3",

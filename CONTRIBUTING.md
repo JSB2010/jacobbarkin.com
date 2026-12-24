@@ -1,22 +1,21 @@
-# Contributing
+# Contributing to jacobbarkin.com
 
-Thank you for your interest in contributing to the Jacob Barkin Portfolio!
+Use a feature branch for each change. Follow the [development guide](./DEVELOPMENT.md) for tool versions, local setup and test data. The [architecture guide](./docs/ARCHITECTURE.md) explains how the site and Worker fit together.
 
-## Getting Started
+## Before opening a pull request
 
-Please refer to the **[Development Guide](./DEVELOPMENT.md)** for instructions on:
--   Setting up your local environment.
--   Running the development server.
--   Understanding the project scripts.
+- Keep personal writing and photo credits accurate. Use synthetic data for screenshots and tests. Check new assets for identifying metadata.
+- Keep secrets, live submissions, local databases, build directories and editor settings out of commits.
+- Change the source for generated assets and include the corresponding tracked outputs. Commit `bun.lock` alongside dependency changes.
+- For interface changes, check narrow and wide layouts, both themes, large text, reduced motion and keyboard access. Include loading and error states when relevant.
 
-## Architecture
+Run the same sequence locally that validates the packaged site.
 
-To understand the codebase structure and technology stack, please read the **[Architecture Documentation](./docs/ARCHITECTURE.md)**.
+```sh
+bun install --frozen-lockfile
+bun run verify
+bun run build:worker
+bun run test:worker
+```
 
-## Pull Requests
-
-1.  Fork the repository.
-2.  Create a feature branch (`git checkout -b feature/amazing-feature`).
-3.  Commit your changes.
-4.  Push to the branch.
-5.  Open a Pull Request.
+Open a pull request against `main`. Describe the visitor impact, list checks performed and call out any untested paths or deployment steps. Include screenshots for visual changes. Review GitHub Actions results and the Cloudflare preview before merging. See [Deployment](./docs/DEPLOYMENT.md) for release and rollback procedures.

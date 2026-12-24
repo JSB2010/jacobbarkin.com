@@ -1,0 +1,73 @@
+.advocacy { padding-block: clamp(1rem, 2vw, 2rem) clamp(4rem, 6vw, 6rem); }
+.intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.intro nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.75rem;
+  font-size: 1.05rem;
+}
+.chapter {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr);
+  gap: clamp(2.5rem, 6vw, 6rem);
+  margin-top: clamp(2.5rem, 4.8vw, 4.5rem);
+}
+.role {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  font-weight: 600;
+  color: var(--green);
+  font-size: 1.06rem;
+}
+.role svg { flex: none; }
+.chapter h2 {
+  margin-top: .55em;
+  font-size: clamp(2rem, 3vw, 2.85rem);
+  letter-spacing: -.042em;
+  text-wrap: pretty;
+}
+.prose { font-size: clamp(1.125rem, 1.39vw, 1.28rem); color: var(--muted-ink); line-height: 1.68; }
+.prose p + p { margin-top: 1em; }
+.prose a { margin-top: .9em; font-size: 1.08rem; }
+.skyline { position: relative; margin-top: clamp(2.3rem, 4vw, 4rem); }
+.skyline img {
+  width: 100%;
+  height: clamp(13rem, 24.5vw, 23rem);
+  border-radius: 1.1rem;
+  object-fit: cover;
+  object-position: 54% 46%;
+}
+.skyline svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 90;
+}
+.board { width: 100%; aspect-ratio: 1 / 1.1; object-fit: cover; object-position: center 24%; margin-top: 1.7rem; border-radius: 1.1rem; }
+.prose h3 {
+  color: var(--ink);
+  font-size: 1.32em;
+  letter-spacing: -.03em;
+  margin: 1.35em 0 .45em;
+}
+@media (max-width: 53rem) {
+  .advocacy { max-width: 42rem; }
+  .chapter { grid-template-columns: minmax(0,1fr); gap: 1.4rem; }
+  .chapter h2 { font-size: clamp(1.75rem, 6vw, 2.4rem); }
+  .role, .prose a, .intro nav { font-size: 1rem; }
+  .prose { font-size: 1.08rem; line-height: 1.6; }
+  .board { aspect-ratio: 1.25; max-height: 26rem; margin-top: 1.45rem; object-position: center 18%; }
+  .skyline { overflow: clip; }
+  .skyline svg { top: 10.1rem; bottom: auto; width: 200%; left: -48%; }
+}

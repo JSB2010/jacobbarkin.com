@@ -1,33 +1,70 @@
-# Content Management
+# Publishing content
 
-The Jacob Barkin Portfolio uses a **code-first** content management approach. Content is stored directly in TSX files or JSON configuration, rather than a headless CMS.
+Keep the homepage about Jacob. Include project detail on the individual case study pages. The [source map](../README.md#where-to-edit) covers each section.
 
-## Adding Content
+Edit the files below on a review branch. These pages are built from the repository. They need no database export or live credentials. Keep published slugs stable because other pages link to them.
 
-### Projects
-Projects are hardcoded in the React components to allow for rich, custom stylingper project if desired.
+## Update the school timeline
 
-**Source File**: `src/components/projects/project-detail.tsx` (or similar, depending on implementation).
-To add a project:
-1.  Locate the project data array or component structure.
-2.  Add a new entry with title, description, and asset links.
-3.  Add corresponding images to `public/images/projects/`.
+1. Edit [school-years.tsx](../src/app/about/school-years.tsx). Add entries in school order. Each entry has a numeric `startYear`, a `grade` such as `"Junior"`, a `story` containing paragraphs, and a `courses` list. The page calculates the end of the academic year and supplies the class disclosure. The graduation label uses `classOf`.
+2. Add a course as `{ name: "Spanish V Honors" }`. To link a paper, use the matching slug from [the writing collection](../src/app/writing/collection.ts) and a short label. The page supplies the words “including my” before the link.
 
-### Blog / Articles
-(If applicable) Articles are typically stored as MDX or separate page routes under `src/app/`.
+   ```tsx
+   {
+     name: "Global History of the Modern World",
+     paper: { slug: "airline-deregulation", label: "paper on airline deregulation" },
+   }
+   ```
 
-## Static Assets
+3. Keep the introduction, personal story and outdoor gallery in [the About page](../src/app/about/page.tsx). Update `newsroomRoles` in [collection.ts](../src/app/writing/collection.ts) when a newspaper role changes. Use the spring semester’s year, such as `"2027"` for 2026–27. Check role labels on a narrow screen.
 
-### Images
--   **Location**: `public/images/`
--   **Optimization**: Run `npm run optimize-all-images` to generate WebP variants.
--   **Usage**: Use the `<Image />` component from Next.js for automatic optimization.
+## Add a newspaper story
 
-### Fonts
--   **Location**: `public/fonts/`
--   **Loading**: Configured in `src/app/layout.tsx` using `next/font/local`.
+1. In [reporting.ts](../src/app/writing/reporting.ts), copy one entry and give it a unique lowercase, hyphenated key. Supply the original title, `issueMonth` in `YYYY-MM` format, section, page numbers, print credit, short summary and an array of paragraphs. Use a single page such as `"9"` or a two-page range such as `"4–5"` with an en dash.
+2. Put the small preview in `src/app/writing/print/<slug>.webp`. Import it in [layouts.ts](../src/app/writing/print/layouts.ts) and add it to `previews` under the same key. Put the full scan in `public/writing/advocate/<slug>.webp`. For a two-page spread add `public/writing/advocate/<slug>-continued.webp`.
+3. Articles sort newest first. The first entry in the newest issue gets the lead position and its own print image. The three decorative scans at the top are chosen separately in [the Writing page](../src/app/writing/page.tsx).
+4. Open `/writing/<slug>`. Compare the text with the original. Check page numbers, credits, keyboard navigation, zoom, both pages where applicable and the return to article text.
 
-## Embed Configuration
-The "Designed by Jacob Barkin" embed script content is generated via:
--   **Source**: `src/app/api/embed/route.ts` (serves the JS).
--   **Instructions**: `public/embed/INSTRUCTIONS.md`.
+## Add a research paper
+
+1. Add an entry to `paperEntries` in [collection.ts](../src/app/writing/collection.ts). Include a unique slug, title, course, `isoDate` in `YYYY-MM-DD` format, summary, photo path, alt text and `pdfDetails`. The displayed date and research order come from `isoDate`. The transit capstone has its own page and a separate entry in that file.
+2. Save the original as `public/writing/<slug>.pdf`. For `pdfDetails`, use the page count and file size in decimal KB rounded to the nearest whole number, such as `"9 pages, 243 KB"`.
+3. Add a readable HTML version to [the paper components](../src/app/writing/papers/index.tsx). Import it and add its slug to `paperBodies` in [the detail page](../src/app/writing/%5Bslug%5D/page.tsx). Check citations, reading order, page count and the PDF download. The detail route and sitemap both use the collection.
+
+## Add a project
+
+1. Add the slug, title, HTTPS website URL, description and card image alt text to [projects.ts](../src/app/projects/projects.ts). The array order controls the carousel.
+2. Create `src/app/projects/<slug>/page.tsx`. Use the same slug in `projectMetadata` and the [project frame](../src/app/projects/project-frame.tsx). Design the body around the user’s task, implementation and outcome. Use the shared [screenshot viewer](../src/app/projects/project-image.tsx).
+3. Save a sanitized screenshot in `public/projects/<slug>/preview.webp`. Map the slug to `"preview"` in the image script’s `cards` object and regenerate the cards. Check that the live link works on the carousel and case study. Update the expected slugs in [the project test](../scripts/test-projects-github.js).
+
+## Give a page its stop
+
+Every public page is a stop on the train line. The menu sections are on the main line. Projects and pieces of writing are on branches, so a train from Projects to Contact passes them by. The content check fails if a page in the sitemap has no stop.
+
+1. Add the stop to [stops.ts](../src/components/ride/stops.ts) in order of `x`, about 700 units from its neighbors. `label` names the page in links. `place` is what the train stops at, and only the code uses it. Give a project or piece of writing a `branch` and keep it inside that branch’s range. Extend the range and move later stops along if it’s full.
+2. Draw a landmark in [landmarks.ts](../src/components/ride/landmarks.ts) around `x = 0` with the track at `y = 0`. A stopped train covers the lowest 95 units. The scene zooms in until a landmark 276 units tall would touch the page’s title, so keep everything in it under that, including smoke and anything that moves. Hagen and the riders wait between `x = 245` and `x = 380`. Add it to `sights` in [scenery.ts](../src/components/ride/scenery.ts) with the same `branch`. `clear` keeps trees away from it.
+3. Check the stop in light and dark mode, on a phone and on a wide screen. Ride to it from its section and from another branch.
+
+New articles stop at the newsstand without any changes. Add a new paper’s path to `papers` in `stops.ts` so it stops at the library.
+
+A new menu section also needs a `title`, which moves the page’s `h1` into the sky, and a `text` caption for the homepage. The homepage shows one caption at a time beside a button to the page, and the train waits at each stop long enough to read it, so keep it under about 25 words. Leave the `h1` out of the page itself. The header has room for six sections.
+
+## Prepare images
+
+- Check permission and credit requirements before adding original photos, illustrations, screenshots or scans. Record attributions on the [credits page](../src/app/credits/page.tsx) or beside the work.
+- Remove location and camera metadata from originals before placing them in `public`. Check screenshots at full resolution for names, contact details, account data and private identifiers.
+- Add source dimensions or the card’s source filename to [the image script](../scripts/optimize-images.js). Run `bun run optimize-images` to generate the display WebPs and `bun run test:images` to check them. Review crops on mobile and desktop. Keep the larger screenshots available to the viewer. Update [the asset exclusions](../public/.assetsignore) if an authoring source becomes a public download.
+- Commit the generated `mobile/` variants alongside the larger display files. The phone portrait uses an 8∶5 crop positioned 20% from the top. Keep the crop in sync with the Home layout when changing that photo.
+- Give informative images a short description of what matters in context. Keep purely decorative images out of the reading order. Make essential text and data available outside images.
+
+## Check the changes
+
+Run these commands from the repository root with dependencies installed.
+
+```sh
+bun --no-env-file scripts/test-content.ts
+bun run test:images
+bun run test:projects-github
+```
+
+The [content check](../scripts/test-content.ts) checks timeline order and course links, writing slugs and dates, scans, PDF sizes, research photos, project cards and sitemap entries. It runs locally and does not request external sites. Review the text, credits, private details and links yourself. Run [the verification sequence](../DEVELOPMENT.md#validate-a-production-build) before publishing and check the changed pages in the local Worker.

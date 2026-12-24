@@ -1,19 +1,6 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
-
-// Define protected routes that require authentication
-const isProtectedRoute = createRouteMatcher([
-  "/admin(.*)",
-  "/api/admin(.*)",
-  "/api/embed-analytics(.*)",
-  "/api/embed-custom-content(.*)",
-  "/api/embed-heartbeat(.*)",
-  "/api/embed-report(.*)",
-  "/api/embed-rules",
-  "/api/embed-rules/preview(.*)",
-  "/api/embed-rules/generate-html(.*)",
-  "/api/embed-templates(.*)",
-]);
+import { clerkMiddleware } from "@clerk/nextjs/server";
+import { NextResponse, type NextMiddleware } from "next/server";
+import { isConfiguredAdmin } from "@/lib/admin/auth";
 
 function isPublicEmbedRuntimeRoute(req: Request) {
   const url = new URL(req.url);
@@ -28,16 +15,24 @@ function isPublicEmbedRuntimeRoute(req: Request) {
   return false;
 }
 
-export default clerkMiddleware(async (auth, req) => {
-  if (isPublicEmbedRuntimeRoute(req)) {
-    return NextResponse.next();
+const protect = clerkMiddleware(async (auth) => {
+  const { userId } = await auth.protect();
+  if (!isConfiguredAdmin(userId)) {
+    return new NextResponse("This account cannot access the admin dashboard.", {
+      status: 403,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   }
+}, () => ({
+  publishableKey: process.env.CLERK_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+}));
 
-  // Protect admin routes
-  if (isProtectedRoute(req)) {
-    await auth.protect();
-  }
-});
+// Embedded scripts are public and shouldn't need Clerk to initialize.
+// Everything else matched below requires a signed-in administrator.
+const middleware: NextMiddleware = (request, event) =>
+  isPublicEmbedRuntimeRoute(request) ? NextResponse.next() : protect(request, event);
+
+export default middleware;
 
 export const config = {
   matcher: [

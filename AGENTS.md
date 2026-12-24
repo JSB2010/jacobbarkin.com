@@ -20,16 +20,20 @@ Key areas:
 
 - Prefer `bun` for repository scripts because `package.json` scripts already call `bun` in several places and the lockfile is `bun.lock`.
 - Do not introduce another package manager lockfile.
-- Next.js dev scripts use a local D1 snapshot by default. Use `bun run dev:no-pull` when you do not need to refresh local D1 data.
+- Next.js development uses local SQLite. Only the explicit `bun run d1:pull` replaces its contents from remote D1.
 
 ## Common Commands
 
 - `bun install`: install dependencies.
-- `bun run dev`: pull remote D1 snapshot, build embed assets, generate embed instructions, and start Next dev with Turbopack.
-- `bun run dev:no-pull`: start local dev without refreshing D1 from remote.
+- `bun run dev`: build embed assets, generate embed instructions, and start Next dev with Turbopack.
+- `bun run dev:no-pull`: alias of `bun run dev` for existing workflows.
 - `bun run build`: build embed assets, generate embed instructions, and run the Next build.
-- `bun run build:worker`: build for Cloudflare Workers via OpenNext.
+- `bun run build:worker`: build for Cloudflare Workers via OpenNext. This already runs the Next build.
+- `bun run build:cf` validates Preview isolation and runs the Worker build.
+- `bun run test:worker`: test the built Worker with isolated local D1 and no live secrets.
+- `bun run verify`: lint, typecheck, and run application and embed checks.
 - `bun run preview`: build and preview the Worker locally.
+- `bun run preview:branch` builds and publishes the current branch as a hosted Cloudflare Worker Preview.
 - `bun run lint`: run ESLint for `src`.
 - `bun run typecheck`: generate Next types and run TypeScript checks.
 - `bun run test:health`: verify `/api/healthz`.
@@ -50,9 +54,12 @@ Run the narrowest validation that covers your change. For shared UI, routing, bu
 
 ## Cloudflare, D1, and Secrets
 
+- [Workers Builds](docs/DEPLOYMENT.md) publishes the single `jacobbarkin` Worker. It deploys `main` to production and creates native Worker Previews for other branches. GitHub Actions only runs checks.
+- Verify a hosted Preview with `node scripts/test-previews.mjs --check-access <preview-url>` before signing in. Use development Clerk and synthetic messages. All Previews share staging D1, send to `delivered@resend.dev` and have no cron or Worker self-reference. Test scheduled work with `bun run test:worker`.
+- Follow the [D1 targeting guide](docs/architecture/DATABASE.md). Bare `DB` points to production. Wrangler's D1 `--preview` flag does not select `previews.d1_databases`.
 - Production secrets are managed through Cloudflare/Clerk/Resend and must not be committed.
 - Keep `.env.local`, Wrangler state, D1 snapshots, build outputs, and generated caches out of source control.
-- Be cautious with remote D1 commands. `bun run d1:migrate` applies migrations remotely; use `bun run d1:migrate:local` for local verification first.
+- Be cautious with remote D1 commands. Use `bun run d1:migrate:local` and `bun run test:recovery` for verification. The remote command requires an explicit environment and a separate release decision.
 - When changing D1 schema, update both the relevant migration and `src/lib/db/schema.sql` when the local bootstrap schema must reflect the change.
 - Worker-targeted code must remain compatible with Cloudflare Workers and OpenNext. Avoid Node-only APIs in code that runs at the edge unless the existing Worker compatibility setup explicitly supports them.
 

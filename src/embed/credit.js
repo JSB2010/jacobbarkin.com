@@ -43,8 +43,11 @@
   const VERSION = '3.0.0';
   const DEFAULT_SITE_URL = 'https://jacobbarkin.com';
   const scriptUrl = currentScript && currentScript.src ? new URL(currentScript.src, window.location.href) : null;
-  const API_BASE = scriptUrl && scriptUrl.origin === window.location.origin ? scriptUrl.origin : (scriptUrl ? scriptUrl.origin : DEFAULT_SITE_URL);
-  const SITE_URL = scriptUrl ? scriptUrl.origin : DEFAULT_SITE_URL;
+  // http:// and www. redirect, and browsers block redirected API calls from other sites.
+  const redirects = scriptUrl && /^(www\.)?jacobbarkin\.com$/.test(scriptUrl.hostname);
+  const SITE_URL = scriptUrl && !redirects && ['https:', 'http:'].includes(scriptUrl.protocol)
+    ? scriptUrl.origin : DEFAULT_SITE_URL;
+  const API_BASE = SITE_URL;
 
   // Analytics API endpoint (uses Cloudflare D1)
   const ANALYTICS_ENDPOINT = `${API_BASE}/api/embed-analytics`;
@@ -64,9 +67,12 @@
   let instanceCounter = 0;
   let pageViewCounter = 0;
   const ruleSubscribers = [];
+  const connectedCredits = new Set();
+  let rulesStarted = false;
 
   function generateId(prefix) {
-    return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+    return prefix + '-' + Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
   }
 
   function deriveInstallationId(siteKey, host) {
@@ -98,17 +104,15 @@
   function getPageContext() {
     if (window.__jbCreditPageContext) return window.__jbCreditPageContext;
 
-    const pageUrl = window.location.href.substring(0, 2048);
-    const referrerUrl = (document.referrer || '').substring(0, 2048);
-    const pageParts = getUrlParts(pageUrl);
-    const referrerParts = getUrlParts(referrerUrl);
+    const pageParts = getUrlParts(window.location.href);
+    const referrerParts = getUrlParts(document.referrer);
     const language = navigator.language || (navigator.languages && navigator.languages[0]) || null;
     const timezoneOffset = new Date().getTimezoneOffset();
     const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
 
     window.__jbCreditPageContext = {
-      pageUrl,
-      referrerUrl,
+      pageUrl: pageParts ? pageParts.pageUrl : '',
+      referrerUrl: referrerParts ? referrerParts.origin : null,
       pageParts,
       referrerParts,
       language,
@@ -119,25 +123,34 @@
     return window.__jbCreditPageContext;
   }
 
-  function sanitizeRuleCacheUrl(pageUrl) {
+  // Only rule evaluation needs query parameters (exact_url and query_contains).
+  function getRuleUrl(pageUrl) {
     try {
       const url = new URL(pageUrl);
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+      url.username = '';
+      url.password = '';
       url.hash = '';
       RULE_CACHE_REFRESH_PARAMS.forEach((param) => url.searchParams.delete(param));
       return url.toString();
     } catch {
-      return pageUrl;
+      return '';
     }
   }
 
   function getRuleCacheKey(context) {
+    // Keep arbitrary query values out of the embedding site's session storage.
+    const params = new URL(context.page_url).searchParams;
+    for (const name of params.keys()) {
+      if (!['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].includes(name)) return null;
+    }
     return [
       RULE_CACHE_PREFIX,
       VERSION,
       API_BASE,
       context.installation_id || '',
       context.site_key || '',
-      sanitizeRuleCacheUrl(context.page_url || ''),
+      context.page_url,
       context.referrer_host || '',
       context.device_type || '',
       context.language || '',
@@ -225,12 +238,36 @@
     return source && source.getAttribute ? source.getAttribute(name) : null;
   }
 
-  function hasGlobalFlag(name) {
-    const source = getGlobalEmbedSource();
+  function hasFlag(element, name) {
     return Boolean(
-      (currentScript && currentScript.hasAttribute && currentScript.hasAttribute(name)) ||
-      (source && source.hasAttribute && source.hasAttribute(name))
+      (currentScript && currentScript.hasAttribute(name)) ||
+      (element && element.hasAttribute(name))
     );
+  }
+
+  function canTrack(element) {
+    return navigator.globalPrivacyControl !== true &&
+      !hasFlag(element || document.querySelector('jb-credit'), 'data-no-track');
+  }
+
+  function getRuleSource() {
+    // Connected credits may live inside a shadow root.
+    if (connectedCredits.size) {
+      for (const credit of connectedCredits) {
+        if (!credit.hasAttribute('data-no-rules')) return credit;
+      }
+      return null;
+    }
+    const manual = document.querySelector('jb-credit');
+    if (!manual) return currentScript;
+    if (!manual.hasAttribute('data-no-rules')) return manual;
+    return document.querySelector('jb-credit:not([data-no-rules])');
+  }
+
+  function startRules(source) {
+    if (rulesStarted || !source || hasFlag(source, 'data-no-rules')) return;
+    rulesStarted = true;
+    checkCustomContent({ source });
   }
 
   function onReady(callback) {
@@ -352,7 +389,8 @@
     if (!html || !document.createElement) return false;
     const frame = document.createElement('iframe');
     frame.setAttribute('title', 'JB credit banner');
-    frame.setAttribute('sandbox', 'allow-same-origin');
+    // Generated links open in a separate tab. Keep scripts and host navigation disabled here.
+    frame.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
     frame.setAttribute('scrolling', 'no');
     frame.style.position = 'fixed';
     frame.style.top = '0';
@@ -410,22 +448,22 @@
     return false;
   }
 
-  async function runLegacyCustomContentFallback() {
+  async function runLegacyCustomContentFallback(element, pageParts) {
+    if (hasFlag(element, 'data-no-rules')) return false;
     try {
-      const pageUrl = window.location.href;
-      const pageHost = window.location.hostname;
-      const legacyResponse = await fetch(`${CUSTOM_CONTENT_ENDPOINT}?url=${encodeURIComponent(pageUrl)}&host=${encodeURIComponent(pageHost)}`, {
+      const legacyResponse = await fetch(`${CUSTOM_CONTENT_ENDPOINT}?url=${encodeURIComponent(pageParts.pageUrl)}&host=${encodeURIComponent(pageParts.host)}`, {
         method: 'GET',
         mode: 'cors',
         credentials: 'omit',
+        referrerPolicy: 'no-referrer',
         cache: 'default',
       });
       if (legacyResponse.ok) {
         const result = await legacyResponse.json();
-        if (result.match && result.content_html) {
+        if (!hasFlag(element, 'data-no-rules') && result.match && result.content_html) {
           showTakeoverFrame(result.content_html);
-          Analytics.replacementApplied(null, { action_type: 'page_takeover' });
-          Analytics.flush(null);
+          Analytics.replacementApplied(element, { action_type: 'page_takeover' });
+          Analytics.flush(element);
           return true;
         }
       }
@@ -438,21 +476,24 @@
   // Check for rules-based replacement on page load.
   async function checkCustomContent(options) {
     const forceRefresh = options && options.forceRefresh === true;
-    if (hasGlobalFlag('data-no-rules')) return false;
+    const source = (options && options.source) || getRuleSource();
+    if (!source || hasFlag(source, 'data-no-rules')) return false;
+    const element = source === currentScript ? null : source;
+    const rulePageUrl = getRuleUrl(window.location.href);
+    const pageParts = getUrlParts(rulePageUrl);
+    if (!pageParts) return false;
+    let timeoutId;
     try {
-      const pageUrl = window.location.href;
-      const rulePageUrl = sanitizeRuleCacheUrl(pageUrl);
-      const pageHost = window.location.hostname;
-      const pageParts = getUrlParts(rulePageUrl);
-      const siteKey = getGlobalDataAttribute('data-site');
+      const pageHost = pageParts.host;
+      const siteKey = source.getAttribute('data-site') || getGlobalDataAttribute('data-site');
       const installationId = deriveInstallationId(siteKey, pageHost);
-      const debugEnabled = currentScript && currentScript.hasAttribute('data-debug');
+      const debugEnabled = isDebugEnabled(element);
       const referrerParts = getUrlParts(document.referrer || '');
       const requestPayload = {
         page_url: rulePageUrl,
         host: pageHost,
         path: pageParts ? pageParts.path : '/',
-        referrer: document.referrer || null,
+        referrer: referrerParts ? referrerParts.origin : null,
         referrer_host: referrerParts ? referrerParts.host : null,
         utm_source: pageParts ? pageParts.utm_source : null,
         utm_medium: pageParts ? pageParts.utm_medium : null,
@@ -467,28 +508,29 @@
       const cacheKey = getRuleCacheKey(requestPayload);
       const bypassCache = forceRefresh || shouldBypassRuleCache();
       if (forceRefresh) clearRuleCache();
-      const cachedResult = debugEnabled || bypassCache ? null : getCachedRuleResult(cacheKey);
+      const cachedResult = !cacheKey || debugEnabled || bypassCache ? null : getCachedRuleResult(cacheKey);
       if (cachedResult) {
         publishRuleResult(cachedResult);
         if (applyRuleResult(cachedResult, null)) {
-          Analytics.replacementApplied(null, {
+          Analytics.replacementApplied(element, {
             rule_id: cachedResult.rule_id || null,
             template_id: cachedResult.template_id || null,
             action_type: cachedResult.action_type || null,
           });
-          Analytics.flush(null);
+          Analytics.flush(element);
           return true;
         }
         return false;
       }
       const supportsAbort = typeof AbortController !== 'undefined';
       const controller = supportsAbort ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 2000) : null;
+      timeoutId = controller ? setTimeout(() => controller.abort(), 2000) : null;
       
       const fetchOptions = {
         method: 'POST',
         mode: 'cors',
         credentials: 'omit',
+        referrerPolicy: 'no-referrer',
         headers: {
           'Content-Type': PUBLIC_JSON_CONTENT_TYPE,
         },
@@ -497,54 +539,41 @@
       if (controller) fetchOptions.signal = controller.signal;
       const response = await fetch(RULES_ENDPOINT, fetchOptions);
       
-      if (timeoutId) clearTimeout(timeoutId);
-
       if (response.ok) {
         const result = await response.json();
-        if (!debugEnabled) setCachedRuleResult(cacheKey, result);
+        if (hasFlag(element, 'data-no-rules')) return false;
+        if (cacheKey && !debugEnabled) setCachedRuleResult(cacheKey, result);
         publishRuleResult(result);
         if (applyRuleResult(result, null)) {
-          Analytics.replacementApplied(null, {
+          Analytics.replacementApplied(element, {
             rule_id: result.rule_id || null,
             template_id: result.template_id || null,
             action_type: result.action_type || null,
           });
-          Analytics.flush(null);
+          Analytics.flush(element);
           return true;
         }
         if (result && result.matched && result.action_type !== 'credit_variant_override' && result.action_type !== 'inline_replace') {
-          Analytics.replacementSkipped(null, {
+          Analytics.replacementSkipped(element, {
             rule_id: result.rule_id || null,
             template_id: result.template_id || null,
             action_type: result.action_type || null,
           });
-          Analytics.flush(null);
+          Analytics.flush(element);
         }
         return false;
       }
       debugLog(null, 'Rules evaluation returned a non-OK response, trying legacy replacement.', { status: response.status });
-      Analytics.error(null, { error_code: 'rule_evaluation_non_ok' });
-      return runLegacyCustomContentFallback();
+      Analytics.error(element, { error_code: 'rule_evaluation_non_ok' });
+      return runLegacyCustomContentFallback(element, pageParts);
     } catch (err) {
       debugLog(null, 'Rules evaluation failed, trying legacy replacement.', err);
-      Analytics.error(null, { error_code: 'rule_evaluation_failed' });
-      return runLegacyCustomContentFallback();
+      Analytics.error(element, { error_code: 'rule_evaluation_failed' });
+      return runLegacyCustomContentFallback(element, pageParts);
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
-    return false;
   }
-
-  // Run custom content check immediately but asynchronously
-  // This prevents blocking the main thread and embed rendering
-  (function runEarlyCheck() {
-    // Check if custom content feature should run
-    // Only run on pages where the script is actually embedded
-    if (!hasGlobalFlag('data-no-rules') && (document.currentScript || document.querySelector('jb-credit'))) {
-      // Run check asynchronously without blocking
-      checkCustomContent().catch(() => {
-        // Errors are already handled in checkCustomContent
-      });
-    }
-  })();
 
   function getTrackKey(element) {
     if (!element) return 'default';
@@ -566,7 +595,10 @@
   function getUrlParts(value) {
     try {
       const url = new URL(value);
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
       return {
+        origin: url.origin,
+        pageUrl: (url.origin + url.pathname).substring(0, 2048),
         host: url.hostname,
         path: url.pathname || '/',
         utm_source: url.searchParams.get('utm_source'),
@@ -603,8 +635,7 @@
   }
 
   function scheduleHeartbeat(element) {
-    if (!element || element.hasAttribute('data-no-track')) return;
-    if (navigator && navigator.globalPrivacyControl === true) return;
+    if (!element || !canTrack(element)) return;
     const isDataOnly = (element.getAttribute('data-variant') || 'prominent') === 'data-only';
 
     const state = window.__jbHeartbeat || {
@@ -702,7 +733,7 @@
     flushTimer: null,
 
     enqueue(endpoint, payload, element) {
-      this.queue.push({ endpoint, payload });
+      this.queue.push({ endpoint, payload, element });
       if (this.flushTimer) return;
       const schedule = window.requestIdleCallback || function(cb) { return window.setTimeout(cb, 250); };
       this.flushTimer = schedule(() => {
@@ -715,6 +746,7 @@
       if (!this.queue.length) return;
 
       const batches = this.queue.reduce((acc, item) => {
+        if (!canTrack(item.element)) return acc;
         acc[item.endpoint] = acc[item.endpoint] || [];
         acc[item.endpoint].push(item.payload);
         return acc;
@@ -725,7 +757,9 @@
       Object.keys(batches).forEach((endpoint) => {
         const payload = JSON.stringify(batches[endpoint]);
         try {
-          if (navigator && navigator.sendBeacon && typeof Blob !== 'undefined') {
+          // sendBeacon has no referrerPolicy option. When there's a query,
+          // use keepalive fetch to avoid leaking it in the Referer header.
+          if (!window.location.search && navigator.sendBeacon && typeof Blob !== 'undefined') {
             const blob = new Blob([payload], { type: PUBLIC_JSON_CONTENT_TYPE });
             if (navigator.sendBeacon(endpoint, blob)) {
               debugLog(element, 'Flushed event batch', { endpoint, count: batches[endpoint].length });
@@ -741,16 +775,15 @@
             keepalive: true,
             mode: 'cors',
             credentials: 'omit',
+            referrerPolicy: 'no-referrer',
           }).catch(() => {});
         } catch {}
       });
     },
 
     send(eventType, element, endpoint, extraData) {
-      // Skip if tracking disabled
-      if (element && element.hasAttribute && element.hasAttribute('data-no-track')) return;
-      if (!element && currentScript && currentScript.hasAttribute('data-no-track')) return;
-      if (navigator && navigator.globalPrivacyControl === true) return;
+      if (!canTrack(element)) return;
+      if (element && element.getAttribute('data-variant') === 'data-only' && eventType !== 'heartbeat') return;
 
       // Skip localhost/development
       const host = window.location.hostname;
@@ -762,6 +795,7 @@
       this.tracked.add(trackKey);
 
       const pageContext = getPageContext();
+      if (!pageContext.pageUrl) return;
       const viewportWidth = window.innerWidth || null;
       const viewportHeight = window.innerHeight || null;
       const deviceType = getDeviceType(viewportWidth);
@@ -844,8 +878,10 @@
     }
 
     connectedCallback() {
+      connectedCredits.add(this);
       const renderStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
       try {
+        startRules(this);
         let elementRuleApplied = false;
         const ruleEvaluation = window.__jbRuleEvaluation;
         if (ruleEvaluation && ruleEvaluation.matched &&
@@ -859,7 +895,7 @@
             });
           }
         }
-        if (!this.ruleUnsubscribe) {
+        if (!this.ruleUnsubscribe && !hasFlag(this, 'data-no-rules')) {
           this.ruleUnsubscribe = subscribeRuleResult((result) => {
             if (!result || !result.matched) return;
             if (result.action_type !== 'credit_variant_override' && result.action_type !== 'inline_replace') return;
@@ -877,7 +913,7 @@
         if (!elementRuleApplied) {
           this.refresh();
         }
-        if (!this.loadTracked && !this.hasAttribute('data-no-track') && (this.getAttribute('data-variant') || 'prominent') !== 'data-only') {
+        if (!this.loadTracked && canTrack(this) && (this.getAttribute('data-variant') || 'prominent') !== 'data-only') {
           this.loadTracked = true;
           Analytics.load(this, {
             load_ms: Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - SCRIPT_BOOT_TS),
@@ -892,6 +928,7 @@
     }
 
     setupTracking() {
+      if (!canTrack(this)) return;
       const variant = this.getAttribute('data-variant') || 'prominent';
       const isDataOnly = variant === 'data-only';
       
@@ -902,7 +939,7 @@
       }
       
       // Track impression when component becomes visible
-      if (!this.impressionTracked && !this.hasAttribute('data-no-track')) {
+      if (!this.impressionTracked) {
         // Use IntersectionObserver to track when actually visible
         if ('IntersectionObserver' in window) {
           if (!this.impressionObserver) {
@@ -940,6 +977,7 @@
     }
 
     disconnectedCallback() {
+      connectedCredits.delete(this);
       if (this.themeObserver) {
         this.themeObserver.disconnect();
         this.themeObserver = null;
@@ -984,7 +1022,9 @@
     }
 
     attributeChangedCallback() {
-      this.refresh();
+      // Automatic and dynamically created credits can receive privacy flags
+      // after their visual attributes, before insertion into the document.
+      if (this.isConnected) this.refresh();
     }
 
     getRuleKey(result) {
@@ -999,6 +1039,7 @@
     }
 
     applyElementRuleResult(result) {
+      if (hasFlag(this, 'data-no-rules')) return false;
       const key = this.getRuleKey(result);
       if (key && this.appliedRuleKey === key) return false;
       this.appliedRuleKey = key;
@@ -1014,6 +1055,10 @@
 
       const htmlClassList = html && html.classList;
       const bodyClassList = body && body.classList;
+      if ((htmlClassList && htmlClassList.contains && htmlClassList.contains('light')) ||
+          (html && html.getAttribute && html.getAttribute('data-theme') === 'light')) {
+        return 'light';
+      }
       if ((htmlClassList && htmlClassList.contains && htmlClassList.contains('dark')) ||
           (bodyClassList && bodyClassList.contains && bodyClassList.contains('dark')) ||
           (html && html.getAttribute && html.getAttribute('data-theme') === 'dark') ||
@@ -1104,18 +1149,18 @@
 
       const colors = {
         light: {
-          text: '#6b7280',
+          text: '#475569',
           textHover: '#374151',
-          primary: '#3b82f6',
+          primary: '#0066a3',
           primaryLight: '#60a5fa',
-          secondary: '#10b981',
+          secondary: '#00745f',
           accent: '#06b6d4',
           border: 'rgba(229, 231, 235, 0.6)',
           bg: 'rgba(255, 255, 255, 0.7)',
           chipBg: 'rgba(255, 255, 255, 0.65)'
         },
         dark: {
-          text: '#9ca3af',
+          text: '#cbd5e1',
           textHover: '#e5e7eb',
           primary: '#60a5fa',
           primaryLight: '#93c5fd',
@@ -1155,7 +1200,7 @@
         .jb-credit-wrapper {
           display: flex;
           justify-content: ${align};
-          padding: 0.5rem 0.5rem 1.5rem 0.5rem;
+          padding: 0.5rem min(0.5rem, 3%) 1.5rem;
         }
 
         /* The chip element */
@@ -1163,6 +1208,9 @@
           position: relative;
           display: inline-flex;
           align-items: center;
+          flex-wrap: wrap;
+          justify-content: center;
+          min-height: 24px;
           gap: ${s.gap};
           padding: ${s.padding};
           border-radius: 9999px;
@@ -1283,7 +1331,9 @@
           z-index: 2;
           font-size: ${s.font};
           color: ${c.text};
-          white-space: nowrap;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          text-align: center;
           font-weight: 500;
           transition: color 0.25s ease;
           letter-spacing: -0.01em;
@@ -1475,6 +1525,12 @@
       }
 
       styles += `
+        @media (forced-colors: active) {
+          .credit-name, .credit-name:hover {
+            background: none;
+            -webkit-text-fill-color: LinkText;
+          }
+        }
         @media (prefers-reduced-motion: reduce) {
           *, *::before, *::after {
             animation-duration: 0.01ms !important;
@@ -1491,10 +1547,12 @@
       const theme = this.getTheme();
       this.resolvedTheme = theme;
       const position = this.getAttribute('data-position') || 'inline';
-      const align = this.getAttribute('data-align') || 'center';
+      const alignment = this.getAttribute('data-align');
+      const align = alignment === 'left' ? 'flex-start' : alignment === 'right' ? 'flex-end' : 'center';
       const variant = this.getAttribute('data-variant') || 'prominent';
       const size = this.getAttribute('data-size') || 'default';
-      const bottomOffset = this.getAttribute('data-bottom-offset') || '0px';
+      const offset = this.getAttribute('data-bottom-offset') || '';
+      const bottomOffset = /^-?(?:\d*\.)?\d+(?:px|rem|em|%|vh|dvh|vw)$/.test(offset) ? offset : '0px';
 
       // Data-only variant: completely invisible, no UI
       if (variant === 'data-only') {
@@ -1525,13 +1583,12 @@
       const showText = variant !== 'logo';
 
       const html = `
-        <style>${this.getStyles(theme, position, align, variant, size, bottomOffset)}</style>
-        <div class="jb-credit-wrapper" role="contentinfo" aria-label="Site designed by Jacob Barkin">
-          <a href="${SITE_URL}" target="_blank" rel="noopener noreferrer" class="jb-credit-chip" title="Visit Jacob Barkin's website">
+        <style></style>
+        <div class="jb-credit-wrapper">
+          <a target="_blank" rel="noopener noreferrer" class="jb-credit-chip" aria-label="Designed by Jacob Barkin (opens in a new tab)">
             ${showEffects ? '<div class="glow-bg"></div>' : ''}
             ${showEffects ? '<div class="animated-border"></div>' : ''}
             ${showEffects ? '<div class="pulse-ring"></div>' : ''}
-            <img class="logo-icon" src="${SITE_URL}/embed/jb-logo.png" alt="JSB" loading="lazy" decoding="async" />
             ${showText ? `<span class="credit-text">
               Designed by <span class="credit-name">Jacob Barkin</span>
             </span>` : ''}
@@ -1540,8 +1597,25 @@
       `;
       if (this.shadowRoot) {
         this.shadowRoot.innerHTML = html;
+        this.shadowRoot.querySelector('style').textContent =
+          this.getStyles(theme, position, align, variant, size, bottomOffset);
+        const chip = this.shadowRoot.querySelector('.jb-credit-chip');
+        chip.href = SITE_URL;
+        const logo = document.createElement('img');
+        logo.className = 'logo-icon';
+        logo.alt = '';
+        logo.loading = 'lazy';
+        logo.decoding = 'async';
+        logo.referrerPolicy = 'no-referrer';
+        logo.src = SITE_URL + '/embed/jb-logo.png';
+        chip.prepend(logo);
       } else {
-        this.innerHTML = `<a href="${SITE_URL}" target="_blank" rel="noopener noreferrer">Designed by Jacob Barkin</a>`;
+        const link = document.createElement('a');
+        link.href = SITE_URL;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Designed by Jacob Barkin';
+        this.replaceChildren(link);
       }
     }
   }
@@ -1556,6 +1630,9 @@
     onReady(() => {
       const credit = document.createElement('jb-credit');
       credit.setAttribute('data-auto', '');
+      // Automatic credits sit outside the host site's existing landmarks.
+      credit.setAttribute('role', 'region');
+      credit.setAttribute('aria-label', 'Site credit');
 
       // Copy attributes from script tag
       const attrs = ['data-theme', 'data-position', 'data-align', 'data-variant', 'data-size', 'data-bottom-offset', 'data-effects', 'data-no-track', 'data-no-rules', 'data-site', 'data-page-group', 'data-experiment', 'data-debug'];
@@ -1567,6 +1644,16 @@
 
       document.body.appendChild(credit);
     });
+  }
+
+  // The documented manual snippet places the element *after* the script.
+  // Connected credits start rules above. Preserve script-only installations
+  // once the parser has had a chance to expose manual opt-outs.
+  const checkAtReady = () => startRules(getRuleSource());
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', checkAtReady, { once: true });
+  } else {
+    Promise.resolve().then(checkAtReady);
   }
 
   // Expose version

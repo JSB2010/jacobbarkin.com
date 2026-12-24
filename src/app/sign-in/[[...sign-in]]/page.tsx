@@ -5,15 +5,13 @@ import { Shield } from "lucide-react";
 
 export default function SignInPage() {
   return (
-    <div className="min-h-[80vh] flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/30 py-12 px-4">
+    <div className="min-h-[75vh] flex items-center justify-center bg-[var(--wash)] py-12 px-4">
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-            <Shield className="w-8 h-8 text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight">Admin Sign In</h1>
-          <p className="text-muted-foreground mt-2">Authorized administrators only</p>
+          <Shield className="mx-auto size-8 text-[var(--green)] mb-4" aria-hidden />
+          <h1 className="text-3xl font-bold tracking-tight">Admin sign in</h1>
+          <p className="text-[var(--muted-ink)] mt-2">Authorized administrators only</p>
         </div>
 
         {/* Clerk Sign In */}
@@ -35,12 +33,12 @@ export default function SignInPage() {
               identityPreviewEditButton: "text-primary hover:text-primary/80",
             },
             variables: {
-              colorPrimary: "hsl(var(--primary))",
-              colorForeground: "hsl(var(--foreground))",
-              colorMutedForeground: "hsl(var(--muted-foreground))",
-              colorBackground: "hsl(var(--card))",
-              colorInput: "hsl(var(--background))",
-              colorInputForeground: "hsl(var(--foreground))",
+              colorPrimary: "var(--action)",
+              colorForeground: "var(--ink)",
+              colorMutedForeground: "var(--subtle)",
+              colorBackground: "var(--background)",
+              colorInput: "var(--background)",
+              colorInputForeground: "var(--ink)",
               borderRadius: "0.75rem",
             },
           }}
