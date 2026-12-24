@@ -43,7 +43,9 @@
   const VERSION = '3.0.0';
   const DEFAULT_SITE_URL = 'https://jacobbarkin.com';
   const scriptUrl = currentScript && currentScript.src ? new URL(currentScript.src, window.location.href) : null;
-  const SITE_URL = scriptUrl && ['https:', 'http:'].includes(scriptUrl.protocol)
+  // http:// and www. redirect, and browsers block redirected API calls from other sites.
+  const redirects = scriptUrl && /^(www\.)?jacobbarkin\.com$/.test(scriptUrl.hostname);
+  const SITE_URL = scriptUrl && !redirects && ['https:', 'http:'].includes(scriptUrl.protocol)
     ? scriptUrl.origin : DEFAULT_SITE_URL;
   const API_BASE = SITE_URL;
 

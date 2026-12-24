@@ -507,6 +507,22 @@ async function testOptOutBeforeSendingBatch() {
   assert.equal(env.fetchCalls.length, 0);
 }
 
+async function testApiCallsNeverMeetARedirect() {
+  for (const [scriptSrc, origin] of [
+    ["http://jacobbarkin.com/embed/credit.js", "https://jacobbarkin.com"],
+    ["https://www.jacobbarkin.com/embed/credit.v3.js", "https://jacobbarkin.com"],
+    ["http://localhost:3000/embed/credit.js", "http://localhost:3000"],
+  ]) {
+    const env = makeContext({ scriptSrc, pageUrl: "http://example.com/" });
+    env.context.JBCredit.analytics.heartbeat(connectCredit(env));
+    await flushMicrotasks();
+    env.windowListeners.get("pagehide")();
+    const calls = [...env.fetchCalls, ...env.beacons].map(call => call.input ?? call.endpoint);
+    assert.ok(calls.length > 1);
+    for (const url of calls) assert.equal(new URL(url).origin, origin);
+  }
+}
+
 async function testPrivateUrlsStayOutOfTelemetryAndLegacyRequests() {
   const env = makeContext({
     pageUrl: "https://private:password@example.com/work?tab=details&utm_campaign=launch&jb-credit-refresh=1#fragment",
@@ -1087,6 +1103,7 @@ async function run() {
     testScriptOnlyRulesWhenDocumentReady,
     testMixedManualCreditsRespectLocalFlags,
     testOptOutBeforeSendingBatch,
+    testApiCallsNeverMeetARedirect,
     testPrivateUrlsStayOutOfTelemetryAndLegacyRequests,
     testBeaconExcludesFragmentAndReferrerPath,
     testDataOnlyDoesNotRenderUiOrImpression,

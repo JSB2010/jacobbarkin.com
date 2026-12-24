@@ -35,6 +35,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   let here = stop, bound = stop, look: Stop | null = null, steered = false;
   let x = parked ?? stop.x, speed = 0, power = 3000, forward = true, doors = 1, anchor = 0;
   let playing = !reduce.matches, wait = 0, held = false;
+  let halted = false; // Paused since the last trip began.
   // The first caption is on the page before the train is.
   let told = home, read = .6, halfway = 0;
   let intro = reduce.matches ? 1 : 0, time = 8, width = 0, onScreen = true;
@@ -69,7 +70,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   function depart(to: Stop) {
     bound = to;
     look = null;
-    steered = false;
+    steered = halted = false;
     wait = 0;
     halfway = Math.abs(to.x - x) / 2;
     show(null);
@@ -81,6 +82,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   /** Ride to another stop without leaving the page. */
   function visit(to: Stop, seconds: number) {
     look = to.x === here.x ? null : to;
+    halted = false;
     wait = 0;
     halfway = Math.abs(to.x - x) / 2;
     power = powerFor(Math.abs(to.x - x), seconds);
@@ -156,14 +158,15 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     const fitting = fit(Math.min(ease * 6, 1));
     anchor += (seat() - anchor) * Math.min(ease * 5, 1);
     const left = (look ?? bound).x - x;
+    // Pausing between stops leaves the train there. A trip picked while it's paused skips the ride.
+    const stuck = halted && !reduce.matches && Math.abs(left) > .3;
+    const skip = reduce.matches || !playing && !stuck;
     let still = false;
     if (drag?.moved) {
       wait = 0;
-    } else if (reduce.matches) {
-      x += left;
+    } else if (stuck) {
       speed = 0;
-      still = true;
-    } else if (Math.abs(left) > .3 || Math.abs(speed) > 3) {
+    } else if (!skip && (Math.abs(left) > .3 || Math.abs(speed) > 3)) {
       // Pull away and brake like a train, even when the stop changes on the way.
       const wanted = Math.sign(left) * Math.min(Math.sqrt(1.7 * power * Math.abs(left)), Math.abs(left) * 8);
       const faster = Math.abs(wanted) > Math.abs(speed) && wanted * speed >= 0;
@@ -185,7 +188,8 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
       const [from, to] = branches[fork];
       taken[fork] = bound.branch === fork || taken[fork] && x > from && x < to;
       const by = Number(taken[fork]) - on[fork];
-      on[fork] += clamp(by, -ease / .5, ease / .5);
+      const step = skip ? 1 : dt / .5;
+      on[fork] += clamp(by, -step, step);
       switching ||= by !== 0;
     }
     const glow = (hover && lit.x === hover.x ? 1 : 0) - lit.t;
@@ -210,7 +214,8 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     parked = x;
     paint();
     if (hop && (hop.t += dt) > 2.6) hop = null;
-    const moving = !still || hop || fitting || drag?.moved || switching || glow || intro < 1 || doors < 1 || Math.abs(seat() - anchor) > .5 || look && !atHome() && onScreen;
+    const riding = !stuck && (!still || doors < 1 || look && !atHome() && onScreen);
+    const moving = riding || hop || fitting || drag?.moved || switching || glow || intro < 1 || Math.abs(seat() - anchor) > .5;
     raf = moving || (playing && onScreen) ? requestAnimationFrame(frame) : 0;
   }
   function run() {
@@ -334,6 +339,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   reduce.addEventListener("change", settle);
   function play(now: boolean) {
     playing = now;
+    halted = !now;
     setRide({ playing });
     run();
   }

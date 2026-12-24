@@ -55,7 +55,7 @@ assert.equal(guardPreview(new Request(preview + "/projects"), {}), undefined);
 const secure = requireHttps(new Request("http://jacobbarkin.com/contact?from=card"));
 assert.equal(secure.status, 308);
 assert.equal(secure.headers.get("location"), "https://jacobbarkin.com/contact?from=card");
-for (const url of ["https://jacobbarkin.com/contact", "http://localhost:8787/contact"]) {
+for (const url of ["https://jacobbarkin.com/contact", "http://localhost:8787/contact", "http://notjacobbarkin.com/contact"]) {
   assert.equal(requireHttps(new Request(url)), undefined);
 }
 const moved = www.fetch(new Request("http://www.jacobbarkin.com/writing?from=card"));
