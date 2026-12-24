@@ -80,41 +80,43 @@
   --sidebar-ring: oklch(0.65 0.25 240);
 }
 
-.dark {
-  --background: #0c1520;
-  --foreground: #f4f8fc;
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.75 0.28 240); /* Brighter Vibrant Blue */
-  --primary-rgb: 56, 189, 248; /* RGB equivalent for animations */
-  --primary-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.7 0.28 220); /* Brighter Lighter Blue */
-  --secondary-rgb: 96, 165, 250; /* RGB equivalent for animations */
-  --secondary-foreground: oklch(0.145 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.8 0.2 160); /* Brighter Green accent */
-  --accent-rgb: 52, 211, 153; /* RGB equivalent for animations */
-  --accent-foreground: oklch(0.145 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.75 0.28 240);
-  --chart-1: oklch(0.75 0.28 240); /* Brighter Vibrant Blue */
-  --chart-2: oklch(0.7 0.28 220); /* Brighter Lighter Blue */
-  --chart-3: oklch(0.65 0.28 250); /* Brighter Deeper Blue */
-  --chart-4: oklch(0.8 0.28 230); /* Brighter Sky Blue */
-  --chart-5: oklch(0.8 0.2 160); /* Brighter Green accent */
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.75 0.28 240);
-  --sidebar-primary-foreground: oklch(0.145 0 0);
-  --sidebar-accent: oklch(0.7 0.28 220);
-  --sidebar-accent-foreground: oklch(0.145 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.75 0.28 240);
+@media not print {
+  .dark {
+    --background: #0c1520;
+    --foreground: #f4f8fc;
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.75 0.28 240); /* Brighter Vibrant Blue */
+    --primary-rgb: 56, 189, 248; /* RGB equivalent for animations */
+    --primary-foreground: oklch(0.145 0 0);
+    --secondary: oklch(0.7 0.28 220); /* Brighter Lighter Blue */
+    --secondary-rgb: 96, 165, 250; /* RGB equivalent for animations */
+    --secondary-foreground: oklch(0.145 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.8 0.2 160); /* Brighter Green accent */
+    --accent-rgb: 52, 211, 153; /* RGB equivalent for animations */
+    --accent-foreground: oklch(0.145 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.75 0.28 240);
+    --chart-1: oklch(0.75 0.28 240); /* Brighter Vibrant Blue */
+    --chart-2: oklch(0.7 0.28 220); /* Brighter Lighter Blue */
+    --chart-3: oklch(0.65 0.28 250); /* Brighter Deeper Blue */
+    --chart-4: oklch(0.8 0.28 230); /* Brighter Sky Blue */
+    --chart-5: oklch(0.8 0.2 160); /* Brighter Green accent */
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.75 0.28 240);
+    --sidebar-primary-foreground: oklch(0.145 0 0);
+    --sidebar-accent: oklch(0.7 0.28 220);
+    --sidebar-accent-foreground: oklch(0.145 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.75 0.28 240);
+  }
 }
 
 
@@ -141,16 +143,18 @@
   --theme-transition-duration: 200ms;
   --theme-transition-timing: ease;
 }
-.dark {
-  --muted-ink: #d2dce7;
-  --subtle: #b2c5d5;
-  --line: #2a4155;
-  --wash: #111e2a;
-  --blue: #62ceff;
-  --green: #4adeb3;
-  --action: #66d0ff;
-  --action-ink: #0b1c28;
-  --brand: linear-gradient(110deg, #62c6fb, #48d7cc, #56dfad);
+@media not print {
+  .dark {
+    --muted-ink: #d2dce7;
+    --subtle: #b2c5d5;
+    --line: #2a4155;
+    --wash: #111e2a;
+    --blue: #62ceff;
+    --green: #4adeb3;
+    --action: #66d0ff;
+    --action-ink: #0b1c28;
+    --brand: linear-gradient(110deg, #62c6fb, #48d7cc, #56dfad);
+  }
 }
 
 @layer base {
@@ -254,6 +258,7 @@
   .cta { border: 1px solid ButtonText; }
 }
 @media print {
+  html { color-scheme: light !important; }
   body { display: block; color: #111; background: white; }
   body > header, body > footer, .skip { display: none; }
   .wrap { width: 100%; }

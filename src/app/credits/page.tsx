@@ -10,29 +10,22 @@ export default function Credits() {
     <article className={`wrap ${styles.credits}`}>
       <h1 className="display">Credits</h1>
       <p className="lead">
-        The RTD train on the homepage and the snow at Breckenridge come from my photo library.
-        So do the skiing, biking and running photos on <Link href="/about#outside">About</Link>,
-        the mountain view on <Link href="/contact">Contact</Link>, and the YouthBiz gala and
+        The train and everything it passes are drawn in code. The skiing, biking and running photos and
+        the one of Hagen on <Link href="/about#outside">About</Link>, the mountain view on <Link href="/contact">Contact</Link>, and the YouthBiz gala and
         Colorado State Capitol photos on the{" "}
-        <Link href="/advocacy">Advocacy page</Link>.
+        <Link href="/advocacy">Advocacy page</Link> come from my photo library.
       </p>
       <section>
         <h2>Denver Union Station</h2>
         <p>
-          The <a href="https://commons.wikimedia.org/wiki/File:Denver_union_station.jpg">daylight
-          photograph</a> on the homepage is a public domain image by Darkshark0159,
-          taken in 2006.
-        </p>
-        <p>
-          The <a href="https://www.loc.gov/item/2017885046/">station at dusk</a> on the homepage
-          and the <a href="https://www.loc.gov/item/2017885562/">train hall canopy</a> on
-          my <Link href="/public-transportation">transit paper</Link> were photographed
-          by Carol M. Highsmith. Both appear here in cropped form.
+          The <a href="https://www.loc.gov/item/2017885562/">train hall canopy</a> on
+          my <Link href="/public-transportation">transit paper</Link> was photographed
+          by Carol M. Highsmith. It appears here in cropped form.
         </p>
         <p>
           Gates Frontiers Fund Colorado Collection within the Carol M. Highsmith Archive,
-          Library of Congress, Prints and Photographs Division. LC-DIG-highsm-48416
-          and LC-DIG-highsm-48932. <a href="https://www.loc.gov/rr/print/res/482_high.html">Rights information</a>.
+          Library of Congress, Prints and Photographs Division. LC-DIG-highsm-48932.{" "}
+          <a href="https://www.loc.gov/rr/print/res/482_high.html">Rights information</a>.
         </p>
       </section>
       <section>

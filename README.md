@@ -18,7 +18,8 @@ Open [localhost:3000](http://localhost:3000). This starts the public site with l
 
 | Area | Source |
 | --- | --- |
-| Home, About, Advocacy and Contact | Start with `src/app/page.tsx` or the matching directory under `src/app`. The transit artwork is in `src/components/home/photo-route.tsx`. |
+| Home, About, Advocacy and Contact | Start with `src/app/page.tsx` or the matching directory under `src/app`. |
+| The train | Every page is a stop, listed in `src/components/ride/stops.ts`. The menu sections are on the main line. Projects and writing have branches that passing trains skip. The header, homepage captions, scenery and next-stop links all read that table. The landmarks are drawn in `landmarks.ts` and placed in `scenery.ts`. `conductor.ts` drives the train and `stage.tsx` keeps it mounted between pages. |
 | Newspaper | Edit `src/app/writing/reporting.ts`. The latest `issueMonth` determines the featured story. Register the preview in `writing/print/layouts.ts` and place the full scans in `public/writing/advocate`. |
 | Research | Update `src/app/writing/collection.ts`, `writing/papers/index.tsx` and the mapping in `writing/[slug]/page.tsx`. PDFs live in `public/writing`. The transit paper has its own route at `/public-transportation`. |
 | Projects | Set the slug, description, image description and live URL in `src/app/projects/projects.ts`. Each case study has its own route, with screenshots in `public/projects/<slug>`. The card image sources are listed in `scripts/optimize-images.js`. |

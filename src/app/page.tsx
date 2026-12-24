@@ -5,7 +5,6 @@ import {
   Landmark, MessagesSquare, MountainSnow, Newspaper, PiggyBank, Plane,
   TrainFront, Trees, Vote,
 } from "lucide-react";
-import { PhotoRoute } from "@/components/home/photo-route";
 import styles from "./home.module.css";
 
 export { metadata } from "./metadata";
@@ -31,19 +30,6 @@ const interests = [
 export default function Home() {
   return (
     <>
-      <link rel="preload" as="image" media="(max-width: 34rem)" href="/photos/display/mobile/snow.webp" fetchPriority="high" />
-      <link rel="preload" as="image" media="(width > 34rem)" href="/photos/display/snow.webp" fetchPriority="high" />
-      <section className={styles.hero} aria-labelledby="hello">
-        <PhotoRoute />
-        <div className={`wrap ${styles.intro}`}>
-          <h1 id="hello">Hi, I’m <span className="gradient-text">Jacob Barkin.</span></h1>
-          <p className={styles.pitch}>
-            I’m a student at Kent Denver. I edit my school newspaper, build software and work on financial education and public policy in Colorado.
-          </p>
-          <Link href="/about" className="cta">About me <ArrowRight size={20} aria-hidden /></Link>
-        </div>
-      </section>
-
       <section className={`wrap ${styles.story}`} aria-labelledby="story">
         <picture>
           <source media="(max-width: 34rem)" srcSet="/photos/display/mobile/jacob.webp" />
@@ -93,9 +79,9 @@ export default function Home() {
         <section>
           <h2>In Colorado</h2>
           <p>
-            I’ve been banking at Young Americans since I was five. Now I serve on its Youth Advisory
-            Board and work as a student teller at MidFirst Bank. On the Colorado Youth Advisory Council,
-            I represent Senate District 31 and work on AI policy in education.
+            I represent Senate District 31 on the Colorado Youth Advisory Council, where I work on AI
+            policy in education. I’m also on the Youth Advisory Board at Young Americans Bank, where
+            I’ve had an account since I was five, and I work as a student teller at MidFirst Bank.
           </p>
           <Link className="text-link" href="/advocacy">My work in advocacy <ArrowRight size={19} aria-hidden /></Link>
         </section>

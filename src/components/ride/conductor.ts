@@ -1,0 +1,391 @@
+import { clamp, smooth } from "./draw";
+import { setRide } from "./line";
+import { draw, hagenAt, sceneHeight, zoom } from "./scenery";
+import { branches, calls, home, mainLine, type Branch, type Stop } from "./stops";
+
+interface Parts {
+  canvas: HTMLCanvasElement;
+  clouds: HTMLElement;
+  dusk: HTMLElement;
+  sign: HTMLElement;
+  stop: Stop;
+  /** Put a stop's name on the sign, or take the sign down. */
+  point: (stop: Stop | null) => void;
+  /** Someone clicked a landmark. */
+  board: (stop: Stop) => void;
+}
+export type Conductor = ReturnType<typeof conduct>;
+
+const forks = Object.keys(branches) as Branch[];
+const last = mainLine[mainLine.length - 1];
+// Seconds to notice a caption and read it at 238 words a minute, the average
+// for adults. People read while the train is moving, too.
+const reading = ({ text = "" }: Stop) => .6 + text.split(" ").length / (238 / 60);
+// Longer rides are quicker per mile, so the tour never feels stuck between stops.
+const cruise = (distance: number) => 2.5 * (distance / 1500) ** .36;
+let parked: number | undefined; // Where the train was when a tool page took the stage away.
+
+/** Drives the train for one visit, across every page that shows the stage. */
+export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Parts) {
+  const c = canvas.getContext("2d")!;
+  const { fontFamily } = getComputedStyle(document.body);
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // The page that's open, the page the train is going to, and another stop it's
+  // visiting meanwhile: on the homepage's tour, or because someone dragged it there.
+  let here = stop, bound = stop, look: Stop | null = null, steered = false;
+  let x = parked ?? stop.x, speed = 0, power = 3000, forward = true, doors = 1, anchor = 0;
+  let playing = !reduce.matches, wait = 0, held = false;
+  let halted = false; // Paused since the last trip began.
+  // The first caption is on the page before the train is.
+  let told = home, read = .6, halfway = 0;
+  let intro = reduce.matches ? 1 : 0, time = 8, width = 0, onScreen = true;
+  // In pixels: the canvas, the part of it that shows, and how far down the words reach.
+  let page = { width: 0, height: 0, scene: 0, words: 0 };
+  let scale = 0, head = 0, floor = 0, drift = 0; // The sky is still this far from its place under the words.
+  let dark = document.documentElement.classList.contains("dark");
+  let raf = 0, then = 0;
+  const taken = { writing: stop.branch === "writing", projects: stop.branch === "projects" };
+  const on = { writing: Number(taken.writing), projects: Number(taken.projects) };
+  let drag: { id: number; from: number; last: number; x: number; origin: Stop; pace: number; at: number; moved: boolean } | null = null;
+  let hover: Stop | null = null, hiding = 0;
+  const lit = { x: 0, t: 0 };
+  let hop: { x: number; t: number } | null = null; // Hagen says hello.
+
+  const atHome = () => here.path === "/";
+  // The title sits to the left on inner pages, so the train stops on the right.
+  // On a phone it pulls up a little short, so Hagen still fits.
+  const seat = () => Math.min(width * (canvas.clientWidth < 700 || look && !atHome() ? .5 : atHome() ? .46 : here.title ? .66 : .56), width - hagenAt - 32);
+  // Enough to cover the distance in that many seconds, and to brake in time when
+  // someone picks a nearby stop while the train is passing at full speed.
+  const powerFor = (distance: number, seconds: number) => Math.max(4 * distance / seconds ** 2, Math.abs(speed) * 1.3, 900);
+  // Long trips are quicker per mile, and none of them keep anyone waiting.
+  const direct = (to: Stop) => 1 + Math.abs(to.x - x) / 11000;
+  const near = (at: number) => calls(bound.branch).reduce((a, b) => Math.abs(b.x - at) < Math.abs(a.x - at) ? b : a);
+
+  function tell(stop: Stop) {
+    told = stop;
+    read = 0;
+    setRide({ told });
+  }
+  function depart(to: Stop) {
+    bound = to;
+    look = null;
+    steered = halted = false;
+    wait = 0;
+    halfway = Math.abs(to.x - x) / 2;
+    show(null);
+    name(); // It may be up for a stop someone dragged to.
+    setRide({ bound, look, roomy: false });
+    power = powerFor(Math.abs(to.x - x), direct(to));
+    run();
+  }
+  /** Ride to another stop without leaving the page. */
+  function visit(to: Stop, seconds: number) {
+    look = to.x === here.x ? null : to;
+    halted = false;
+    wait = 0;
+    halfway = Math.abs(to.x - x) / 2;
+    power = powerFor(Math.abs(to.x - x), seconds);
+    setRide({ look });
+    name();
+    run();
+  }
+
+  // The sign names whatever is under the pointer, or the stop someone dragged to.
+  // The homepage has a caption for that.
+  const name = () => point(hover ?? (atHome() ? null : look));
+  function show(found: Stop | null) {
+    clearTimeout(hiding);
+    hiding = 0;
+    if (found === hover) return;
+    hover = found;
+    if (found && found.x !== lit.x) Object.assign(lit, { x: found.x, t: 0 });
+    if (found) canvas.dataset.over = ""; else delete canvas.dataset.over;
+    name();
+    run();
+  }
+  // Leave time to reach the sign, or to come back after slipping off the edge.
+  const hide = () => { hiding ||= window.setTimeout(() => show(null), 420); };
+  const keep = () => { clearTimeout(hiding); hiding = 0; };
+
+  // The canvas is as tall as the homepage's scene on every page, so changing pages
+  // only slides its frame. Everything that flies stays below the title and the button.
+  function measure() {
+    const scene = canvas.parentElement!, top = scene.getBoundingClientRect().top, title = scene.querySelector("h1");
+    const button = scene.querySelector("button")!.getBoundingClientRect().bottom - top;
+    // Where they'll be once they have slid into place.
+    const words = Math.max(title ? title.offsetTop + title.offsetHeight : 0, button);
+    if (page.words) drift += page.words - words;
+    page = {
+      width: canvas.clientWidth, height: canvas.clientHeight, words,
+      scene: Math.max(parseFloat(getComputedStyle(scene).getPropertyValue("--scene")) || scene.clientHeight,
+        clouds.offsetTop + clouds.offsetHeight + parseFloat(getComputedStyle(clouds).marginBottom)),
+    };
+  }
+  function fit(ease: number) {
+    const want = zoom(page.width, page.scene - page.words), before = width;
+    scale = scale ? scale + (want - scale) * ease : want;
+    drift -= drift * ease;
+    width = page.width / scale;
+    head = page.height / scale - sceneHeight;
+    floor = (page.height - page.scene + page.words + drift) / scale - head;
+    anchor = before ? anchor * width / before : seat();
+    return Math.abs(want - scale) > .002 || Math.abs(drift) > .5;
+  }
+
+  function paint() {
+    if (!onScreen || !width) return;
+    const sharp = canvas.width / width;
+    c.setTransform(sharp, 0, 0, sharp, 0, head * sharp);
+    c.clearRect(0, -head, width, sceneHeight + head);
+    // The land below the rails is the page, so match --background.
+    draw(c, {
+      width, anchor, x, time, intro, doors, forward, dark, lit, head, floor, hop,
+      on: { writing: smooth(on.writing, 0, 1), projects: smooth(on.projects, 0, 1) },
+      page: dark ? "#0c1520" : "#ffffff", font: fontFamily,
+    });
+    clouds.style.transform = `translate3d(${-((x * .07 + time * 5) % 900)}px, ${drift}px, 0)`;
+    dusk.style.opacity = String(smooth(x, 13600, 16800));
+    const named = hover ?? look, half = sign.offsetWidth / 2 + 10;
+    if (named) sign.style.left = clamp((anchor + named.x - x) * canvas.clientWidth / width, half, canvas.clientWidth - half) + "px";
+  }
+
+  function frame(now: number) {
+    const dt = clamp((now - then) / 1000, 0, .05), ease = reduce.matches ? 1 : dt;
+    then = now;
+    if (playing) time += dt;
+    intro = Math.min(intro + dt / (atHome() ? 1.4 : 1.1), 1);
+    const fitting = fit(Math.min(ease * 6, 1));
+    anchor += (seat() - anchor) * Math.min(ease * 5, 1);
+    const left = (look ?? bound).x - x;
+    // Pausing between stops leaves the train there. A trip picked while it's paused skips the ride.
+    const stuck = halted && !reduce.matches && Math.abs(left) > .3;
+    const skip = reduce.matches || !playing && !stuck;
+    let still = false;
+    if (drag?.moved) {
+      wait = 0;
+    } else if (stuck) {
+      speed = 0;
+    } else if (!skip && (Math.abs(left) > .3 || Math.abs(speed) > 3)) {
+      // Pull away and brake like a train, even when the stop changes on the way.
+      const wanted = Math.sign(left) * Math.min(Math.sqrt(1.7 * power * Math.abs(left)), Math.abs(left) * 8);
+      const faster = Math.abs(wanted) > Math.abs(speed) && wanted * speed >= 0;
+      const limit = power * (faster ? 1 : 2.4) * dt;
+      speed += clamp(wanted - speed, -limit, limit);
+      x += speed * dt;
+      if (Math.abs(speed) > 6) forward = speed > 0;
+      wait = 0;
+    } else {
+      x += left;
+      speed = 0;
+      still = true;
+    }
+
+    // Throw the switch when leaving for a stop on a branch. A train already on
+    // one stays there until it's back on the main line.
+    let switching = false;
+    for (const fork of forks) {
+      const [from, to] = branches[fork];
+      taken[fork] = bound.branch === fork || taken[fork] && x > from && x < to;
+      const by = Number(taken[fork]) - on[fork];
+      const step = skip ? 1 : dt / .5;
+      on[fork] += clamp(by, -step, step);
+      switching ||= by !== 0;
+    }
+    const glow = (hover && lit.x === hover.x ? 1 : 0) - lit.t;
+    lit.t += clamp(glow, -ease / .16, ease / .16);
+
+    // The caption changes halfway there, as the next landmark comes into view.
+    const aim = look ?? bound;
+    if (atHome() && !drag?.moved && aim !== told && aim.text && Math.abs(aim.x - x) <= halfway) tell(aim);
+    if (onScreen && !held && !hover) {
+      read += dt;
+      if (still && intro === 1) wait += dt;
+    }
+    // Out along the main line, then straight home from the last stop.
+    const to = mainLine[(mainLine.indexOf(aim) + 1) % mainLine.length], ride = cruise(Math.abs(to.x - x));
+    if (atHome() && bound === here && playing && wait > (steered ? 9 : 2.4) && read > reading(told) - ride / 2) {
+      steered = false;
+      visit(to, ride);
+    } else if (look && !atHome() && wait > 7) {
+      visit(here, direct(here));
+    }
+    doors = clamp(doors + dt * (still && intro === 1 ? 2.2 : -5));
+    parked = x;
+    paint();
+    if (hop && (hop.t += dt) > 2.6) hop = null;
+    const riding = !stuck && (!still || doors < 1 || look && !atHome() && onScreen);
+    const moving = riding || hop || fitting || drag?.moved || switching || glow || intro < 1 || Math.abs(seat() - anchor) > .5;
+    raf = moving || (playing && onScreen) ? requestAnimationFrame(frame) : 0;
+  }
+  function run() {
+    if (raf || !page.width) return;
+    then = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+  const resize = new ResizeObserver(() => {
+    if (!canvas.clientHeight) return; // Hidden in print and high contrast.
+    const resized = canvas.clientWidth !== page.width || canvas.clientHeight !== page.height;
+    measure();
+    if (resized) {
+      const density = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.round(page.width * density);
+      canvas.height = Math.round(page.height * density);
+      drift = 0;
+      fit(1);
+      paint();
+    }
+    run();
+  });
+  resize.observe(canvas);
+  resize.observe(canvas.parentElement!);
+  // A late font or someone's own text settings can wrap the title.
+  const watch = () => { const title = canvas.parentElement!.querySelector("h1"); if (title) resize.observe(title); };
+  watch();
+  const visible = new IntersectionObserver(entries => {
+    onScreen = entries[entries.length - 1].isIntersecting;
+    if (onScreen) { paint(); run(); }
+  });
+  visible.observe(canvas);
+
+  // Landmarks are easier to stay on than to hit.
+  const covers = (stop: Stop, at: number, up: number, slack: number) =>
+    Math.abs(stop.x - at) < 270 + slack && up > -30 - slack && up < 290 + slack;
+  const spot = (event: PointerEvent) => {
+    const box = canvas.getBoundingClientRect(), unit = width / canvas.clientWidth;
+    return [x + (event.clientX - box.left) * unit - anchor, 520 + head - (event.clientY - box.top) * unit];
+  };
+  const hagen = (event: PointerEvent) => {
+    const [at, up] = spot(event);
+    return up > -8 && up < 62 ? mainLine.find(stop => Math.abs(stop.x + hagenAt - at) < 28) : undefined;
+  };
+  const under = (event: PointerEvent) => {
+    const [at, up] = spot(event);
+    if (hover && covers(hover, at, up, 50)) return hover;
+    return calls(bound.branch).find(stop => stop.x !== here.x && covers(stop, at, up, 0)) ?? null;
+  };
+  const down = (event: PointerEvent) => {
+    if (event.button || !event.isPrimary) return;
+    drag = { id: event.pointerId, from: event.clientX, last: event.clientX, x, origin: near(x), pace: 0, at: event.timeStamp, moved: false };
+    const found = !hagen(event) && under(event);
+    if (found) show(found);
+  };
+  const move = (event: PointerEvent) => {
+    if (!drag || drag.id !== event.pointerId) {
+      if (event.pointerType !== "mouse") return;
+      const found = under(event);
+      canvas.toggleAttribute("data-pet", !!hagen(event));
+      if (found) show(found); else if (hover) hide();
+      return;
+    }
+    if (!drag.moved) {
+      if (Math.abs(drag.from - event.clientX) < 8) return;
+      drag.moved = true;
+      drag.last = event.clientX;
+      drag.x = x;
+      canvas.setPointerCapture(event.pointerId);
+      canvas.dataset.dragging = "";
+      show(null);
+      setRide({ dragging: true, roomy: true });
+    }
+    // The land stays under the finger, and pulls back past either end of the line.
+    drag.x += (drag.last - event.clientX) * width / canvas.clientWidth;
+    drag.last = event.clientX;
+    const over = drag.x < 0 ? drag.x : Math.max(drag.x - last.x, 0);
+    const to = drag.x - over + over * 220 / (400 + .55 * Math.abs(over));
+    drag.pace = drag.pace * .6 + (to - x) / Math.max(event.timeStamp - drag.at, 8) * 1000 * .4;
+    drag.at = event.timeStamp;
+    if (Math.abs(to - x) > 1) forward = to > x;
+    x = to;
+    run();
+  };
+  const up = (event: PointerEvent) => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const { moved, pace, origin, at } = drag, cancelled = event.type === "pointercancel";
+    drag = null;
+    delete canvas.dataset.dragging;
+    setRide({ dragging: false });
+    const friend = !moved && !cancelled && hagen(event);
+    if (friend) {
+      hop = { x: friend.x, t: reduce.matches ? .8 : 0 };
+      return run();
+    }
+    if (!moved) {
+      const to = cancelled ? null : under(event);
+      if (event.pointerType !== "mouse") show(null);
+      if (to) board(to);
+      return;
+    }
+    // A swipe always reaches the next stop, and a harder one goes further.
+    speed = cancelled || event.timeStamp - at > 90 ? 0 : clamp(pace, -2500, 2500);
+    const thrown = x + speed * .35, list = calls(bound.branch);
+    let to = near(thrown);
+    if (cancelled) to = origin;
+    else if (to.x === origin.x && Math.abs(thrown - origin.x) > 90) {
+      to = list[list.findIndex(stop => stop.x === origin.x) + Math.sign(thrown - origin.x)] ?? origin;
+    }
+    steered = true;
+    visit(to, 1 + Math.abs(to.x - x) / 6000);
+  };
+  canvas.addEventListener("pointerdown", down);
+  canvas.addEventListener("pointermove", move);
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("pointerleave", hide);
+  sign.addEventListener("pointerenter", keep);
+  sign.addEventListener("pointerleave", hide);
+
+  const settle = () => { play(!reduce.matches); };
+  reduce.addEventListener("change", settle);
+  function play(now: boolean) {
+    playing = now;
+    halted = !now;
+    setRide({ playing });
+    run();
+  }
+  setRide({ playing, bound, look: null });
+  if (x !== stop.x) depart(stop);
+
+  return {
+    play,
+    /** Keep the caption still while someone is about to use its link. */
+    hold(now: boolean) { held = now; },
+    depart(to: Stop) {
+      if (to !== bound || look) depart(to);
+    },
+    arrive(at: Stop) {
+      here = at;
+      held = false; // A caption that's gone can't let go.
+      if (atHome()) tell(home);
+      if (width) measure();
+      watch();
+      if (at !== bound) depart(at);
+      run();
+    },
+    /** Skip the zoom to the new page's size. */
+    cut() {
+      if (!width) return;
+      drift = 0;
+      fit(1);
+    },
+    light(now: boolean) {
+      dark = now;
+      paint();
+    },
+    stop() {
+      cancelAnimationFrame(raf);
+      clearTimeout(hiding);
+      setRide({ bound: null, look: null, told: null, dragging: false, roomy: false });
+      resize.disconnect();
+      visible.disconnect();
+      reduce.removeEventListener("change", settle);
+      canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerup", up);
+      canvas.removeEventListener("pointercancel", up);
+      canvas.removeEventListener("pointerleave", hide);
+      sign.removeEventListener("pointerenter", keep);
+      sign.removeEventListener("pointerleave", hide);
+    },
+  };
+}

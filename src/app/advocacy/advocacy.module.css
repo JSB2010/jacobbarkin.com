@@ -1,11 +1,11 @@
-.advocacy { padding-block: clamp(2.5rem, 5vw, 5rem) clamp(4rem, 6vw, 6rem); }
+.advocacy { padding-block: clamp(1rem, 2vw, 2rem) clamp(4rem, 6vw, 6rem); }
 .intro {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 1.2rem;
-  padding-bottom: clamp(1.6rem, 3.2vw, 3.25rem);
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--line);
 }
 .intro nav {

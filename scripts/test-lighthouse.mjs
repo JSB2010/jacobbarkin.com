@@ -31,10 +31,9 @@ function checkHomeAssets(report, mode, label) {
     .filter(item => item.transferSize > 0)
     .map(item => new URL(item.url).pathname);
   const photos = paths.filter(path => path.startsWith("/photos/display/"));
-  const prefix = mode === "mobile" ? "/photos/display/mobile/" : "/photos/display/";
-  const expected = ["snow", "train", "jacob"].map(name => prefix + name + ".webp");
-  if (photos.length !== 4 || !expected.every(path => photos.includes(path)) ||
-      !["station", "dusk"].some(name => photos.includes(prefix + name + ".webp"))) {
+  // The hero is drawn in code, so the portrait is the only photo.
+  const portrait = (mode === "mobile" ? "/photos/display/mobile/" : "/photos/display/") + "jacob.webp";
+  if (photos.length !== 1 || photos[0] !== portrait) {
     console.error(label, "unexpected homepage photo transfers", photos);
     process.exitCode = 1;
   }

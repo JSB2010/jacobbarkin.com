@@ -13,7 +13,6 @@ export default function ProjectsPage() {
   return (
     <div className={`wrap ${styles.index}`}>
       <header className={styles.intro}>
-        <h1 className="display">Projects</h1>
         <a className="text-link" href="#github">
           <GitHubIcon width={20} aria-hidden /> <span><span className={styles.prefix}>Code on </span>GitHub</span> <ArrowDown size={18} aria-hidden />
         </a>

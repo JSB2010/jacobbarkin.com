@@ -107,9 +107,9 @@ export default function PublicTransportationPage() {
           <p className="eyebrow">Public transportation in Colorado</p>
           <h1 className="display">How do you get to the slopes without a car?</h1>
           <p className="lead">
-            I’ve skied at Breckenridge since I was four. I rely on transit to get
-            around Denver, so I wanted to know what it would take to ride a train
-            to Union Station and a bus to the mountains on a single ticket.
+            I love skiing at Breckenridge, and I rely on transit to get around
+            Denver. I wanted to know what it would take to ride a train to Union
+            Station and a bus to the mountains on a single ticket.
           </p>
           <nav aria-label="Capstone materials">
             <a href="#paper" className="cta">

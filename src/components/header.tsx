@@ -2,42 +2,62 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { Cab } from "./ride/cab";
+import { useRide } from "./ride/line";
+import { mainLine, sectionOf, stopFor } from "./ride/stops";
 import Wordmark from "./wordmark";
 import styles from "./navigation.module.css";
 
-const sections = [
-  ["Home", "/"], ["About", "/about"], ["Writing", "/writing"],
-  ["Advocacy", "/advocacy"], ["Projects", "/projects"], ["Contact", "/contact"],
-];
-
-const archive = new Set(["/macos-apple-tv", "/raspberry-pi-homelab", "/macbook-pro-opencore", "/portfolio-website"]);
-
 function currentSection(path: string) {
-  if (path === "/public-transportation") return "/writing";
-  if (archive.has(path)) return "/projects";
-  return "/" + path.split("/")[1];
+  const stop = stopFor(path);
+  return stop && mainLine.indexOf(sectionOf(stop));
 }
 
 function Navigation({ mobile, close }: { mobile?: boolean; close?: () => void }) {
   const path = usePathname() ?? "/";
   const current = currentSection(path);
+  // The train sets off as soon as a link is clicked.
+  const { bound } = useRide();
+  const at = bound ? mainLine.indexOf(sectionOf(bound)) : current ?? -1;
   return (
     <nav aria-label="Main" className={mobile ? styles.mobileLinks : styles.links}>
-      {sections.map(([label, href]) => (
-        <Link key={href} href={href} prefetch={href === "/" ? false : null} onNavigate={close}
-          aria-current={path === href ? "page" : current === href ? "location" : undefined}>
+      {mainLine.map(({ label, path: href }, index) => (
+        <Link key={href} href={href!} prefetch={href === "/" ? false : null} onNavigate={close}
+          aria-current={path === href ? "page" : current === index ? "location" : undefined}>
           {label}
-          {mobile && (href === current
-            ? <span className={styles.station} aria-hidden />
-            : <ArrowRight size={19} aria-hidden />)}
+          {mobile && current === index && <Cab />}
         </Link>
       ))}
+      {!mobile && (
+        <span className={styles.marker} data-parked={at < 0 ? "" : undefined} style={{ "--at": Math.max(at, 0) } as CSSProperties}><Cab /></span>
+      )}
     </nav>
   );
+}
+
+/** On small screens the train rides along the header as the page is read. */
+function Reading() {
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const read = () => {
+      const room = document.documentElement.scrollHeight - innerHeight;
+      line.current?.style.setProperty("--read", String(room > 0 ? Math.min(Math.max(scrollY / room, 0), 1) : 0));
+    };
+    read();
+    // The page also gets longer or shorter without scrolling.
+    const observer = new ResizeObserver(read);
+    observer.observe(document.body);
+    addEventListener("scroll", read, { passive: true });
+    return () => {
+      observer.disconnect();
+      removeEventListener("scroll", read);
+    };
+  }, []);
+  return <div ref={line} className={styles.reading} aria-hidden="true"><span><Cab /></span></div>;
 }
 
 export default function Header() {
@@ -81,9 +101,9 @@ export default function Header() {
         <Navigation />
         <noscript>
           <nav className={styles.plain} aria-label="All sections">
-            {sections.map(([label, href]) => (
+            {mainLine.map(({ label, path: href }, index) => (
               <a href={href} key={href}
-                aria-current={path === href ? "page" : currentSection(path) === href ? "location" : undefined}>
+                aria-current={path === href ? "page" : currentSection(path) === index ? "location" : undefined}>
                 {label}
               </a>
             ))}
@@ -150,6 +170,7 @@ export default function Header() {
           )}
         </div>
       </div>
+      <Reading />
     </header>
   );
 }

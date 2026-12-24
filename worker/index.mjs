@@ -3,6 +3,7 @@ import appWorker, {
   DOQueueHandler,
   DOShardedTagCache,
 } from "../.open-next/worker.js";
+import { requireHttps } from "./https.mjs";
 import { guardPreview } from "./preview.mjs";
 import { retryContactNotifications } from "../src/lib/contact/delivery.ts";
 import { rebuildEmbedDailyMetrics } from "../src/lib/embed/rollups.ts";
@@ -11,7 +12,7 @@ export { BucketCachePurge, DOQueueHandler, DOShardedTagCache };
 
 export default {
   async fetch(request, env, ctx) {
-    const guard = guardPreview(request, env);
+    const guard = requireHttps(request) ?? guardPreview(request, env);
     if (guard) return guard;
     return appWorker.fetch(request, env, ctx);
   },

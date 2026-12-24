@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowUpRight, Mail } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 import { ContactFormCloudflare } from "@/components/contact/contact-form-cloudflare";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -24,10 +24,6 @@ export default function ContactPage() {
     <div className={styles.page}>
       <div className={`wrap ${styles.content}`}>
         <div className={styles.intro}>
-          <p className="eyebrow flex items-center gap-2.5">
-            <Mail size={22} aria-hidden /> Contact
-          </p>
-          <h1 className="display">Get in touch</h1>
           <p className="lead">
             If we just met or you have an idea I could help with, I’d love to hear from you.
           </p>

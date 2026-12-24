@@ -6,10 +6,12 @@
   line-height: 1.65;
 }
 
-:global(.dark) .sparrow {
-  --story-paper: #091a31;
-  --story-ink: #fffaf8;
-  --story-accent: #ffa3c8;
+@media not print {
+  :global(.dark) .sparrow {
+    --story-paper: #091a31;
+    --story-ink: #fffaf8;
+    --story-accent: #ffa3c8;
+  }
 }
 
 .sparrow nav, .intro em { color: var(--story-accent); }
@@ -50,7 +52,9 @@
   --signal: #ffb6d3;
 }
 
-:global(.dark) .system { background: #102b4b; }
+@media not print {
+  :global(.dark) .system { background: #102b4b; }
+}
 .diagram { text-align: center; }
 .diagram figcaption { margin-bottom: 2.25rem; }
 .diagram p, .diagram li { font-size: 1rem; line-height: 1.55; }

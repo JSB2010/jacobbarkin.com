@@ -8,6 +8,7 @@ import { projects } from "../src/app/projects/projects";
 import sitemap from "../src/app/sitemap";
 import { articles, newsroomRoles, papers, research } from "../src/app/writing/collection";
 import { getPrintLayout, previews } from "../src/app/writing/print/layouts";
+import { branches, nextStop, sectionOf, stopFor, stops } from "../src/components/ride/stops";
 import { documentSection } from "../src/components/site-vitals";
 
 // A delayed metric belongs to the document load, even after navigation.
@@ -52,6 +53,30 @@ unique(paths, "sitemap path");
 function checkPage(path: string) {
   assert.ok(paths.includes(path), `Missing from sitemap: ${path}`);
 }
+
+// The site is one railway. Stops run in order, and every public page has one.
+// A stop off its own track could never be reached.
+for (const [index, stop] of stops.entries()) {
+  const { x, path, place, branch } = stop;
+  assert.ok(index === 0 || x > stops[index - 1].x, `Stop out of order: ${place}`);
+  if (path) checkPage(path.split("#")[0]);
+  for (const [name, [from, to]] of Object.entries(branches)) {
+    assert.equal(x > from && x < to, name === branch, `${place} is on the wrong track`);
+  }
+  assert.ok(sectionOf(stop).text || !path, `${place} has no section`);
+  assert.ok((stop.text ?? "").split(" ").length <= 25, `The homepage caption for ${place} is too long to read in passing`);
+}
+for (const path of paths) {
+  assert.notEqual(stopFor(path)?.place, "End of the line", `Add ${path} to src/components/ride/stops.ts`);
+}
+assert.equal(stopFor("/missing")?.place, "End of the line");
+for (const { slug } of articles) assert.equal(stopFor(`/writing/${slug}`)?.label, "The Advocate");
+for (const { slug } of papers) assert.equal(stopFor(`/writing/${slug}`)?.label, "Research", `Add ${slug} to the papers in stops.ts`);
+// The main line passes the branches by, a branch leads back to it, and the end leads home.
+for (const [from, to] of [["/projects", "About"], ["/projects/safe-online-exam", "About"], ["/projects/kenzis", "Kent Denver Alerts"], ["/contact", "Home"]]) {
+  assert.equal(nextStop(stopFor(from)!).label, to);
+}
+for (const path of ["/admin/dashboard", "/sign-in", "/embed", "/writing/paper.pdf"]) assert.equal(stopFor(path), null);
 
 assert.ok(schoolYears.length);
 const grades = ["Freshman", "Sophomore", "Junior", "Senior"];

@@ -6,10 +6,12 @@
   --serif: Georgia, "Times New Roman", serif;
 }
 
-:global(.dark) .crestmoor {
-  --story-paper: #11221e;
-  --story-ink: #f3efe3;
-  --story-accent: #94ddbc;
+@media not print {
+  :global(.dark) .crestmoor {
+    --story-paper: #11221e;
+    --story-ink: #f3efe3;
+    --story-accent: #94ddbc;
+  }
 }
 
 .content {

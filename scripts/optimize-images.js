@@ -7,10 +7,9 @@ const sharp = require('sharp');
 async function portfolioImages(check = false) {
   const root = path.join(__dirname, '../public');
   const photos = {
-    snow: 1200, station: 960, dusk: 960, train: 1120,
     canopy: 920, 'gaza-city-2007': 720, 'jfk-1973': 920, summer: 860,
     jacob: 768, 'youth-board': 800, hike: 1600,
-    skiing: 720, biking: 720, 'wash-park': 720, 'turkey-trot': 720,
+    skiing: 720, biking: 720, 'wash-park': 720, 'turkey-trot': 720, hagen: 640,
   };
   const cards = {
     kenzis: 'preview', 'kent-denver-alerts': 'cover', 'lucky-sparrow': 'preview',
@@ -38,12 +37,7 @@ async function portfolioImages(check = false) {
     console.log(dest, result.width, result.height, result.size);
   }
   for (const [name, width] of Object.entries(photos)) {
-    await render(`photos/${name}.webp`, `photos/display/${name}.webp`, width, name === 'snow' ? 74 : 81);
-  }
-  // On phones the map covers about 110% of the viewport, while each
-  // transit photo covers less than half. Keep the wide originals for tablets.
-  for (const [name, width] of Object.entries({ snow: 864, station: 448, dusk: 480, train: 480 })) {
-    await render(`photos/${name}.webp`, `photos/display/mobile/${name}.webp`, width, name === 'snow' ? 74 : 81);
+    await render(`photos/${name}.webp`, `photos/display/${name}.webp`, width, 81);
   }
   // Match the phone's 8:5 object-fit crop at 20% without transferring the
   // invisible top and bottom of the tall portrait.

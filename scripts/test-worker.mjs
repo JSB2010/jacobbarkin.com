@@ -106,9 +106,9 @@ async function checkWorker(port) {
   }
   assert.match((await check("/embed/debug")).body, /name="robots" content="noindex/);
   await check("/embed/smoke.html", 404);
-  await check("/photos/snow.webp", 404);
-  await check("/photos/display/snow.webp");
-  await check("/photos/display/mobile/snow.webp");
+  await check("/photos/biking.webp", 404);
+  await check("/photos/display/biking.webp");
+  await check("/photos/display/mobile/jacob.webp");
   const manifest = JSON.parse((await check("/manifest.webmanifest")).body);
   for (const shortcut of manifest.shortcuts) {
     assert(pages.has(shortcut.url), `Invalid installed shortcut ${shortcut.url}`);

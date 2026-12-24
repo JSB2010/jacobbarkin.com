@@ -1,17 +1,18 @@
 .header {
   container-type: inline-size;
   background: var(--background);
-  border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
   z-index: 40;
 }
+/* The header runs along the same line as the train below it. */
 .header::before, .footer::after {
   content: "";
   display: block;
-  height: 4px;
+  height: 5px;
   background: var(--route);
 }
+.header::before { position: absolute; inset: auto 0 0; }
 .row, .bottom, .actions, .links, .drawerHead, .bottom nav, .brand {
   display: flex;
   align-items: center;
@@ -24,7 +25,7 @@
 }
 .plain { display: none; }
 @media (scripting: none) {
-  .header { position: static; }
+  .header { position: relative; }
   .row { flex-wrap: wrap; }
   .row .actions { display: none; }
 }
@@ -38,11 +39,14 @@
   min-width: 44px;
   min-height: 44px;
 }
+/* Equal columns put every section the same distance apart, like stations on a map. */
 .links {
-  margin-left: auto;
-  margin-right: clamp(2.5rem, 9.5vw, 8.5rem);
-  gap: clamp(1.25rem, 2.45vw, 2.25rem);
   position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-self: stretch;
+  width: min(42rem, 62cqi);
+  margin-inline: auto clamp(1rem, 9cqi - 3.5rem, 6rem);
 }
 .links a, .bottom nav a {
   display: inline-flex;
@@ -53,22 +57,25 @@
   letter-spacing: -.015em;
   line-height: 1.2;
 }
-.links a[aria-current], .mobileLinks a[aria-current] { color: var(--blue); }
-.links a { position: relative; }
-.links a::after {
-  content: "";
+.links a[aria-current], .mobileLinks a[aria-current] { color: var(--blue); font-weight: 650; }
+.links a { justify-content: center; padding-bottom: 14px; }
+.links a:focus-visible { outline-offset: -4px; }
+/* The train waits under the section you're in. */
+.marker {
   position: absolute;
-  bottom: 1px;
-  inset-inline: 0;
-  height: 3px;
-  transform: scaleX(0);
-  background: var(--route);
+  bottom: 4px;
+  left: 0;
+  display: grid;
+  place-items: end center;
+  width: calc(100% / 6);
+  transform: translateX(calc(var(--at) * 100%));
   pointer-events: none;
 }
-.links a:is([aria-current], :focus-visible)::after { transform: scaleX(1); }
+.marker[data-parked] { opacity: 0; }
 @media (forced-colors: active) {
   .links [aria-current], .mobileLinks [aria-current] { text-decoration: underline; text-underline-offset: .26em; }
   .option[aria-checked="true"] { font-weight: 700; }
+  .marker, .reading, .mobileLinks a svg { display: none; }
 }
 .drawerHead .menuButton { display: grid; }
 .theme, .menuButton {
@@ -113,7 +120,7 @@
 }
 .option { display: flex; width: 100%; padding-inline: min(.75rem, 14px); align-items: center; gap: min(.75rem, 12px); min-height: 44px; font-size: .96rem; border-radius: .5rem; overflow-wrap: anywhere; }
 .option:focus-visible { outline-offset: -3px; }
-.option svg, .mobileLinks svg, .station { flex: none; }
+.option svg { flex: none; }
 .option:focus { background: var(--wash); color: var(--blue); }
 :global(html):has(.drawer[open]) { overflow: hidden; }
 .drawer::backdrop { background: rgb(3 18 32 / 40%); }
@@ -137,19 +144,31 @@
 }
 .drawerHead { min-height: 80px; gap: .25rem; padding-block: 8px; }
 .drawerHead h2 { font-size: 1.4rem; }
+/* Safari shows the ring even when the menu was opened with a tap. */
+:global(html[data-pointer]) .drawerHead .menuButton { outline: none; }
 .mobileLinks a {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
-  padding-block: .4em;
-  gap: 8px;
-  font-size: 1.2rem;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.25rem;
   font-weight: 550;
-  border-top: 1px solid var(--line);
+  letter-spacing: -.02em;
 }
-.station { width: .875rem; height: .875rem; border: 3px solid var(--green); border-radius: 50%; }
+/* You're at this stop, so its line becomes the track. */
+.mobileLinks a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--route);
+}
+.mobileLinks a svg { position: absolute; right: 14px; bottom: 1px; }
+.reading { display: none; }
 .footer { border-top: 1px solid var(--line); container-type: inline-size; }
+nav + .footer { border-top: 0; }
 .bottom { min-height: 6rem; padding-block: 1.25rem; gap: 1rem; }
 .bottom .brand { font-size: 1.125rem; }
 .bottom .brand img { width: 38px; }
@@ -157,7 +176,6 @@
 .bottom nav a:last-child { justify-content: center; width: 44px; }
 @media (hover: hover) and (pointer: fine) {
   .links a:hover { color: var(--blue); }
-  .links a:hover::after { transform: scaleX(1); }
   .bottom nav a:hover { color: var(--blue); text-decoration: underline; }
   .theme:hover, .menuButton:hover { background-color: var(--wash); }
 }
@@ -166,12 +184,25 @@
   .plain a { color: var(--blue); min-height: 44px; display: inline-flex; align-items: center; }
   .plain [aria-current] { text-decoration: underline; text-underline-offset: .26em; }
   .links { display: none; }
-  .menuButton { display: grid; width: 44px; border-radius: 50%; }
-  .actions { gap: .375rem; }
-  .theme { border: none; width: 44px; }
-  .row { min-height: 62px; }
+  .menuButton { display: grid; }
+  .theme, .menuButton { width: 44px; border: 0; }
+  /* Line the icons up with the edge of the page, not of their touch targets. */
+  .row > .actions { margin-right: -11px; }
+  /* The train passes under the logo without touching it. */
+  .row { min-height: 68px; padding-bottom: 14px; }
+  .header::before { background: var(--line); }
+  /* The line fills in behind the train. It starts just out of sight, since the full-size train is right below. */
+  .reading { position: absolute; inset: auto 0 0; display: block; height: 24px; overflow: clip; pointer-events: none; }
+  .reading span {
+    position: absolute;
+    inset: auto 0 0;
+    height: 5px;
+    background: var(--route);
+    transform: translateX(calc(-100% - 44px + var(--read, 0) * (100% + 44px)));
+  }
+  .reading svg { position: absolute; right: 0; bottom: 4px; width: 36px; height: auto; }
   .row .brand { font-size: 1.125rem; gap: .125rem; }
-  .row .brand img { width: 36px; }
+  .row .brand img { width: 32px; }
 }
 @container (width < 21rem) {
   .row .brand { font-size: 1rem; }
@@ -191,16 +222,16 @@
 }
 @media (max-height: 24rem) {
   .header { position: relative; }
-  .row, .drawerHead { min-height: 58px; }
+  .row, .drawerHead { min-height: 60px; }
   .mobileLinks a { min-height: 48px; }
 }
 @media (max-width: 61.999rem) {
-  .header::before { height: 3px; }
   .links { display: none; }
-  .menuButton { display: grid; width: 44px; border-radius: 50%; }
+  .menuButton { display: grid; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .links a::after { transition: transform 160ms var(--ease-out); }
+  .marker { transition: transform 1.25s cubic-bezier(.6, 0, .16, 1), opacity 200ms ease; }
+  .reading span { transition: transform 260ms var(--ease-out); }
   :global(html[data-pointer]) .drawer,
   :global(html[data-pointer]) .drawer::backdrop,
   :global(html[data-pointer]) .options {
