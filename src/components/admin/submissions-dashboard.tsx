@@ -45,11 +45,12 @@ import {
 import {
   fetchSubmissions as apiFetchSubmissions,
   fetchSubmissionStats,
+  replyHref,
+  UnauthorizedError,
   type SubmissionStats,
   type Submission as ContactSubmission,
   deleteSubmission as apiDeleteSubmission,
 } from "@/lib/api/submissions";
-import { UnauthorizedError } from "@/lib/api/submissions";
 import { NotificationStatusText } from "./notification-status";
 import { useToast } from "@/components/ui/use-toast";
 import { useFormPersistence } from "@/hooks/use-form-persistence";
@@ -374,6 +375,7 @@ export function SubmissionsDashboard() {
     }
   }, [submissions, toast]);
 
+  const draftUrl = selectedSubmission && replyHref(selectedSubmission);
   return (
     <div className="space-y-6">
       {/* Stats Cards */}
@@ -619,12 +621,11 @@ export function SubmissionsDashboard() {
                     Email:
                   </div>
                   <div>
-                    <a
-                      href={`mailto:${selectedSubmission.email}`}
-                      className="text-primary hover:underline"
-                    >
-                      {selectedSubmission.email}
-                    </a>
+                    {draftUrl ? (
+                      <a href={draftUrl} className="text-primary hover:underline">
+                        {selectedSubmission.email}
+                      </a>
+                    ) : selectedSubmission.email}
                   </div>
 
                   <div className="flex items-center text-muted-foreground">

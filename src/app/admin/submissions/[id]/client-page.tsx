@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AlertTriangle, ArrowLeft, Clock, Loader2, Mail, Save } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { AdminShell } from '@/components/admin/admin-shell';
-import type { Submission } from '@/lib/api/submissions';
+import { replyHref, type Submission } from '@/lib/api/submissions';
 import { NotificationStatusText } from '@/components/admin/notification-status';
 
 type Details = Pick<Submission, 'status' | 'priority'>;
@@ -18,12 +18,6 @@ export function changedDetails(original: Details, draft: Details) {
   if (draft.status !== original.status) changes.status = draft.status;
   if (draft.priority !== original.priority) changes.priority = draft.priority;
   return changes;
-}
-
-// A mail client can open a draft, but the site cannot tell if it was sent.
-export function replyHref({ email, subject }: Pick<Submission, 'email' | 'subject'>) {
-  const recipient = encodeURIComponent(email).replace('%40', '@');
-  return `mailto:${recipient}?subject=${encodeURIComponent('Re: ' + (subject || 'Website inquiry'))}`;
 }
 
 export default function SubmissionDetailPage({ params }: { params: { id: string } }) {
@@ -121,6 +115,7 @@ export default function SubmissionDetailPage({ params }: { params: { id: string 
     router.push('/admin/submissions');
   };
 
+  const draftUrl = submission && replyHref(submission);
   return (
     <AdminShell
       title="Submission Details"
@@ -167,15 +162,21 @@ export default function SubmissionDetailPage({ params }: { params: { id: string 
                 <div className="p-4 bg-muted rounded-md whitespace-pre-wrap">
                   {submission.message}
                 </div>
-                <Button asChild className="mt-6">
-                  <a href={replyHref(submission)}>
-                    <Mail className="mr-2 h-4 w-4" aria-hidden />
-                    Reply via Email
-                  </a>
-                </Button>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  After you send a reply in your email app, select Replied and save your changes.
-                </p>
+                {draftUrl ? (
+                  <>
+                    <Button asChild className="mt-6">
+                      <a href={draftUrl}>
+                        <Mail className="mr-2 h-4 w-4" aria-hidden />
+                        Reply via Email
+                      </a>
+                    </Button>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      After you send a reply in your email app, select Replied and save your changes.
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-2 text-sm text-muted-foreground">The sender’s email address is invalid.</p>
+                )}
               </CardContent>
             </Card>
           </div>

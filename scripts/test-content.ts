@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { classOf, schoolYears } from "../src/app/about/school-years";
-import { changedDetails, replyHref } from "../src/app/admin/submissions/[id]/client-page";
+import { changedDetails } from "../src/app/admin/submissions/[id]/client-page";
+import { replyHref } from "../src/lib/api/submissions";
 import { projects } from "../src/app/projects/projects";
 import sitemap from "../src/app/sitemap";
 import { articles, newsroomRoles, papers, research } from "../src/app/writing/collection";
@@ -18,10 +19,17 @@ assert.equal(documentSection("/sign-in"), null);
 
 // Opening the mail app must leave status and priority for an explicit save.
 const message = Object.freeze({ email: "hello+inbox@example.test", subject: "Q&A #1", status: "new", priority: 2 } as const);
-const draft = new URL(replyHref(message));
+const href = replyHref(message);
+assert.ok(href);
+const draft = new URL(href);
 assert.equal(draft.protocol, "mailto:");
 assert.equal(decodeURIComponent(draft.pathname), message.email);
 assert.deepEqual([...draft.searchParams], [["subject", "Re: Q&A #1"]]);
+assert.equal(replyHref({ ...message, email: "one@example.test,two@example.test" }), undefined);
+assert.equal(replyHref({ ...message, email: "one@example.test?cc=two@example.test" }), undefined);
+assert.equal(replyHref({ ...message, subject: "Hello\r\nUnexpected header" }),
+  "mailto:hello%2Binbox@example.test?subject=Re%3A%20Website%20inquiry");
+assert.ok(replyHref({ ...message, subject: "Hello \uD800" })?.endsWith("%EF%BF%BD"));
 assert.deepEqual(changedDetails(message, message), {});
 assert.deepEqual(changedDetails(message, { ...message, status: "replied" }), { status: "replied" });
 assert.deepEqual(changedDetails(message, { ...message, priority: 3 }), { priority: 3 });

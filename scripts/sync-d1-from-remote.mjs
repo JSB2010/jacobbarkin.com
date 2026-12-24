@@ -17,33 +17,32 @@ if (path.resolve(exportPath) === path.resolve(dbPath)) {
   throw new Error("D1_EXPORT_PATH and LOCAL_D1_PATH must be different files.");
 }
 fs.mkdirSync(path.dirname(exportPath), { recursive: true });
-const previousExport = fs.lstatSync(exportPath, { throwIfNoEntry: false });
-if (previousExport) {
-  if (!previousExport.isFile() || previousExport.nlink !== 1) {
-    throw new Error("D1_EXPORT_PATH must be a regular, unlinked file.");
-  }
-  fs.chmodSync(exportPath, 0o600);
-}
-
-const exportResult = spawnSync(
-  "bunx",
-  ["wrangler", "d1", "export", dbName, "--remote", "--output", exportPath, "--no-schema"],
-  { stdio: "inherit" }
-);
-
-if (exportResult.status !== 0) {
-  process.exit(exportResult.status ?? 1);
-}
-
 fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-// Stage on the same filesystem so a failed import leaves the previous snapshot intact.
+const previousExport = fs.lstatSync(exportPath, { throwIfNoEntry: false });
+if (previousExport && (!previousExport.isFile() || previousExport.nlink !== 1)) {
+  throw new Error("D1_EXPORT_PATH must be a regular file without links.");
+}
+
+// Only read from private staging directories. Never open the configured output
+// for writing or import from it. Both destinations may be on different volumes.
 const stagingDir = fs.mkdtempSync(path.join(path.dirname(dbPath), ".d1-import-"));
 const stagedPath = path.join(stagingDir, "local.sqlite");
+let exportDir;
 try {
+  exportDir = fs.mkdtempSync(path.join(path.dirname(exportPath), ".d1-export-"));
+  const stagedExport = path.join(exportDir, "snapshot.sql");
+  const result = spawnSync(
+    "bunx",
+    ["wrangler", "d1", "export", dbName, "--remote", "--output", stagedExport, "--no-schema"],
+    { stdio: "inherit" }
+  );
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error("D1 export failed. The local snapshot was not changed.");
+
   const db = new DatabaseSync(stagedPath);
   try {
     db.exec(fs.readFileSync(schemaPath, "utf8"));
-    db.exec(fs.readFileSync(exportPath, "utf8"));
+    db.exec(fs.readFileSync(stagedExport, "utf8"));
     if (db.isTransaction) throw new Error("Incomplete SQL transaction in D1 export.");
   } finally {
     db.close();
@@ -62,9 +61,11 @@ try {
     }
     if (hasJournal()) throw new Error("Close local database connections before refreshing D1.");
   }
+  fs.renameSync(stagedExport, exportPath);
   fs.renameSync(stagedPath, dbPath);
 } finally {
   fs.rmSync(stagingDir, { recursive: true, force: true });
+  if (exportDir) fs.rmSync(exportDir, { recursive: true, force: true });
 }
 
 console.log(`Local D1 snapshot created at ${dbPath}`);

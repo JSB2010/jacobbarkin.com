@@ -5,9 +5,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { checkTarget } from "./check-d1-target.mjs";
 
 assert.equal(process.argv.length, 2, "Recovery rehearsal is local only and takes no arguments.");
@@ -79,7 +80,51 @@ function snapshot(binding) {
   return { objects, records };
 }
 
+function checkSnapshotRefresh() {
+  const dir = mkdtempSync(join(cwd, "snapshot-"));
+  mkdirSync(join(dir, "src/lib/db"), { recursive: true });
+  writeFileSync(join(dir, "src/lib/db/schema.sql"), schema);
+  // The fake CLI is the only executable on PATH. Never inherit provider credentials.
+  writeFileSync(join(dir, "bunx"), `#!/bin/sh
+while [ "$#" -gt 1 ] && [ "$1" != "--output" ]; do shift; done
+[ "$1" = "--output" ] || exit 2
+printf '%s' "$SQL" > "$2" || exit 3
+exit "$EXIT_CODE"
+`, { mode: 0o700 });
+  const refresh = (SQL, EXIT_CODE = "0") => execFileSync(process.execPath, [
+    join(root, "scripts/sync-d1-from-remote.mjs"),
+  ], { cwd: dir, env: { PATH: dir, HOME: dir, D1_DATABASE_NAME: "fixture", SQL, EXIT_CODE }, stdio: "pipe" });
+  const state = join(dir, ".wrangler");
+  const sql = join(state, "remote-d1.sql");
+  const db = join(state, "local-d1.sqlite");
+  const verifyClean = () => assert.deepEqual(readdirSync(state).sort(), ["local-d1.sqlite", "remote-d1.sql"]);
+  const seed = `INSERT INTO embed_sites ${fixtures.embed_sites};`;
+  refresh(seed);
+  const prior = readFileSync(db);
+  for (const [invalid, code] of [["SELECT 1;", "1"], ["INVALID SQL"], ["BEGIN;"]]) {
+    assert.throws(() => refresh(invalid, code));
+    assert.equal(readFileSync(sql, "utf8"), seed);
+    assert.deepEqual(readFileSync(db), prior);
+    verifyClean();
+  }
+  const updated = seed.replace("example.test", "updated.test");
+  refresh(updated);
+  assert.equal(readFileSync(sql, "utf8"), updated);
+  for (const file of [sql, db]) assert.equal(statSync(file).mode & 0o777, 0o600);
+  const refreshed = new DatabaseSync(db, { readOnly: true });
+  try {
+    assert.equal(refreshed.prepare("SELECT page_host FROM embed_sites").get().page_host, "updated.test");
+  } finally {
+    refreshed.close();
+  }
+  rmSync(sql);
+  symlinkSync(db, sql);
+  assert.throws(() => refresh(seed), /D1_EXPORT_PATH/);
+  verifyClean();
+}
+
 try {
+  checkSnapshotRefresh();
   // Both bindings use disposable IDs and the same private temporary config.
   // Local export and execute use the .wrangler state beside this config.
   writeFileSync(join(cwd, "wrangler.json"), JSON.stringify({

@@ -1,3 +1,5 @@
+import { contactFormSchema } from "../contact/schema";
+
 /**
  * Submissions API Service
  * 
@@ -27,6 +29,17 @@ export interface Submission {
   notification_next_attempt_at?: string | null;
   notification_updated_at?: string | null;
   notification_error?: string | null;
+}
+
+// Older submissions may predate the current validation rules. Limit mail
+// drafts to one recipient and one single-line subject in both inbox views.
+export function replyHref({ email, subject }: Pick<Submission, "email" | "subject">) {
+  const recipient = contactFormSchema.shape.email.safeParse(email);
+  if (!recipient.success) return undefined;
+  const [local, domain] = recipient.data.split("@");
+  const title = contactFormSchema.shape.subject.safeParse(subject);
+  const reply = title.success ? title.data : "Website inquiry";
+  return `mailto:${encodeURIComponent(local)}@${encodeURIComponent(domain)}?subject=${encodeURIComponent("Re: " + reply.toWellFormed())}`;
 }
 
 export interface SubmissionStats {
