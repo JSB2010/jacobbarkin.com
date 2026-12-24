@@ -389,7 +389,8 @@
     if (!html || !document.createElement) return false;
     const frame = document.createElement('iframe');
     frame.setAttribute('title', 'JB credit banner');
-    frame.setAttribute('sandbox', 'allow-same-origin');
+    // Generated links open in a separate tab. Keep scripts and host navigation disabled here.
+    frame.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
     frame.setAttribute('scrolling', 'no');
     frame.style.position = 'fixed';
     frame.style.top = '0';

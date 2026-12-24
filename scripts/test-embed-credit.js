@@ -616,6 +616,15 @@ async function testAnalyticsPayloadAndDuplicateImpression() {
 }
 
 async function testRuleActionsAreExplicit() {
+  const banner = makeContext({
+    fetchJson: { matched: true, action_type: "banner", html: '<a href="https://example.test/news" target="_blank" rel="noopener noreferrer">News</a>' },
+  });
+  await flushMicrotasks();
+  const bannerFrame = banner.context.document.body.children.find((child) => child.tagName === "IFRAME");
+  assert.ok(bannerFrame, "banner should mount an isolated iframe");
+  assert.equal(bannerFrame.getAttribute("sandbox"), "allow-popups allow-popups-to-escape-sandbox",
+    "banner links need independent tabs without enabling scripts or navigation of the host");
+
   const pageTakeover = makeContext({
     fetchJson: { matched: true, action_type: "page_takeover", html: "<html><body>takeover</body></html>" },
   });
