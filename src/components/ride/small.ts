@@ -38,9 +38,9 @@ export function small(c: Ctx, { mode, kit, time, gone, gait, pace, left = false,
   const size = mode === "train" || mode === "bus" ? .14 : mode === "jet" ? .1 : mode === "lift" ? .16 : .175;
   c.save();
   c.scale(left && mode !== "lift" ? -size : size, size);
-  if (mode === "train") rides.train(c, look, () => { at(150, -46, .8, sit); at(98, -26, .82, () => jacob(cast.sit(time))); });
-  else if (mode === "bus") rides.bus(c, look, () => { at(28, -58, .8, sit); at(84, -38, .82, () => jacob(cast.sit(time))); });
-  else if (mode === "jet") rides.jet(c, { ...look, gear: 0 }, () => { at(91, -80, .62, sit); at(140, -62, .68, () => jacob(cast.sit(time))); });
+  if (mode === "train") rides.train(c, look, () => { at(131, -46, .8, sit); at(93, -26, .82, () => jacob(cast.sit(time))); });
+  else if (mode === "bus") rides.bus(c, look, () => { at(36, -58, .8, sit); at(101, -38, .82, () => jacob(cast.sit(time))); });
+  else if (mode === "jet") rides.jet(c, { ...look, gear: 0 }, () => { at(101, -80, .62, sit); at(140, -62, .68, () => jacob(cast.sit(time))); });
   else if (mode === "lift") at(0, 10, .9, () => rides.chair(c, dark, () => { at(20, -34, .8, sit); at(-12, -34, .82, () => jacob(cast.chair(time))); }));
   else if (mode === "bike") {
     rides.bike(c, { ...look, turn: gone / 34 });

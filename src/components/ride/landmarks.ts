@@ -440,8 +440,7 @@ export function workshop(c: Ctx, { time, dark, font }: Scene) {
     // A light rail car, nose first.
     box(c, dark ? "#cdd6e6" : "#fbf9f3", x + 26, -84, 76, 84, [16, 16, 0, 0]);
     box(c, "#13202c", x + 33, -76, 62, 36, [9, 9, 3, 3]);
-    box(c, "#1f5da6", x + 26, -30, 76, 7);
-    box(c, "#e4482d", x + 26, -23, 76, 4);
+    ["#f6ae2d", "#ee6b26", "#c93431"].forEach((stripe, n) => box(c, stripe, x + 26, -31 + n * 4, 76, 4.2));
     for (const lamp of [38, 90]) disc(c, "#fff2c4", x + lamp, -34.5, 3.6);
   }
   c.restore();

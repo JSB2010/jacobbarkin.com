@@ -65,7 +65,7 @@ export function peaks(seed: number, from: number, to: number, gap: Point, height
   return result;
 }
 
-export function box(c: Ctx, color: string, x: number, y: number, w: number, h: number, r: number | number[] = 0) {
+export function box(c: Ctx, color: string | CanvasGradient, x: number, y: number, w: number, h: number, r: number | number[] = 0) {
   c.fillStyle = color;
   c.beginPath();
   if (r) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);

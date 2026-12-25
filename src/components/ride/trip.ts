@@ -296,9 +296,9 @@ export function step(s: Trip, dt: number) {
 
 export interface Spot { x: number; up: number; size: number; inside: boolean }
 const seats = {
-  train: { me: [98, 26], dog: [150, 46], floor: 18, door: 44, size: .82 },
-  bus: { me: [84, 38], dog: [28, 58], floor: 18, door: 164, size: .82 },
-  jet: { me: [140, 62], dog: [91, 80], floor: 54, door: 214, size: .68 },
+  train: { me: [93, 26], dog: [131, 46], floor: 18, door: 44, size: .82 },
+  bus: { me: [101, 38], dog: [36, 58], floor: 18, door: 164, size: .82 },
+  jet: { me: [140, 62], dog: [101, 80], floor: 54, door: 214, size: .68 },
 } as const;
 const myself = .82, hisself = .8;
 /** Exactly where we both are at this moment. `seated` and `walk` go from 0 to 1 as we get settled. */

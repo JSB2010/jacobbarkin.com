@@ -286,13 +286,13 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
   for (let i = Math.floor((cam - anchor) / mast) - 1; i * mast < cam + width - anchor; i++) {
     const from = i * mast + 145, sx = anchor + from - cam, y = surface(from), next = surface(from + mast);
     if (from > capitol) break; // Only the light rail needs a wire.
-    line(c, wire, 4, [[sx, y], [sx, y - 134]]);
-    line(c, wire, 2, [[sx, y - 130], [sx + 26, y - 123]]);
+    line(c, wire, 4, [[sx, y], [sx, y - 162]]);
+    line(c, wire, 2, [[sx, y - 158], [sx + 26, y - 151]]);
     c.strokeStyle = wire;
     c.lineWidth = 1.3;
     c.beginPath();
-    c.moveTo(sx + 26, y - 122);
-    c.quadraticCurveTo(sx + 26 + mast / 2, (y + next) / 2 - 118, sx + 26 + mast, next - 122);
+    c.moveTo(sx + 26, y - 150);
+    c.quadraticCurveTo(sx + 26 + mast / 2, (y + next) / 2 - 146, sx + 26 + mast, next - 150);
     c.stroke();
   }
 

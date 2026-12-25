@@ -68,7 +68,7 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
   // Rides, whoever is in them, and rides on their way out.
   const vehicle = (mode: Mode, at: number, alt: number, veh: number, doors: number, pitch: number, inside: () => void) => {
     if (!seen(at, 360)) return;
-    const way = Math.sign(veh), look = { doors, wheel: at / (mode === "train" ? 9 : mode === "bike" ? 14 : 17) * way, dark, left: veh < 0 };
+    const way = Math.sign(veh), look = { doors, wheel: at / (mode === "train" ? 9 : mode === "bike" ? 14 : 17) * way, dark, left: veh < 0, font };
     const slope = mode === "jet" ? 0 : Math.atan2(level(at + 90) - level(at - 90), 180);
     put(at, level(at) - alt, thin(veh), mode === "jet" ? shrink(alt) : mode === "bike" ? .82 : 1, () => {
       if (dark && (mode === "train" || mode === "bus")) {
@@ -79,7 +79,7 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
       }
       if (mode === "train") rides.train(c, look, inside);
       else if (mode === "bus") rides.bus(c, look, inside);
-      else if (mode === "jet") rides.jet(c, { ...look, gear: clamp(1 - (alt - 24) / 60), time, font }, inside);
+      else if (mode === "jet") rides.jet(c, { ...look, gear: clamp(1 - (alt - 24) / 60), time }, inside);
       else rides.bike(c, look);
     }, slope - pitch * way);
   };
@@ -144,17 +144,14 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
       if (points.length > 1) line(c, steel, 2.2, points);
     };
     const stations = (layer: "back" | "front") => {
-      for (const [at, name, out] of [[foot, breck.place, -1], [peak, pass.place, 1]] as const) {
-        if (seen(at)) put(at, level(at) + 2, 1, 1, () => rides.station(c, { name, out, dark, font }, layer));
-      }
+      for (const [at, out] of [[foot, -1], [peak, 1]] as const) if (seen(at)) put(at, level(at) + 2, 1, 1, () => rides.station(c, { out, dark }, layer));
     };
     cable(6);
     run(false);
     stations("back");
     for (let p = foot + 225; p < peak - 120; p += 205) {
-      if (!seen(p, 60)) continue;
-      line(c, steel, 7, [[across(p), level(p) - roll(p) + 5], [across(p), wire(p) - 6]]);
-      line(c, steel, 5, [[across(p) - 17, wire(p) - 5], [across(p) + 17, wire(p) - 5]]);
+      const base = level(p) - roll(p);
+      if (seen(p, 60)) put(p, base, 1, 1, () => rides.tower(c, dark, base - wire(p)));
     }
     cable(0);
     run(true);
