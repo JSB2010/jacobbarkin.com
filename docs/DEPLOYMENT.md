@@ -38,7 +38,7 @@ The [preview block](../wrangler.jsonc) sets `DEPLOYMENT_ENV=staging` and uses se
 3. Submit one labeled test at `/contact`. Preview mail goes to `delivered@resend.dev`. Sign in at `/admin` with the development Clerk account, check the staging banner, find the message and verify provider acceptance separately. Sign out and confirm a fresh login is required.
 4. Previews have no cron trigger or `WORKER_SELF_REFERENCE`. Use `bun run test:worker` after building to exercise the scheduled handler with isolated local D1. See [monitoring](./MONITORING.md) for delivery and retry checks.
 
-A production version URL can resemble a native Preview URL and shares production bindings. The [guard](../worker/preview.mjs) rejects writes, sign-in, admin and contact requests on those versions. Confirm the deployment type and bindings before interactive tests.
+A production version URL can resemble a native Preview URL and shares production bindings. The [guard](../worker/preview.mjs) rejects writes, sign-in, contact and private pages on those versions. Confirm the deployment type and bindings before interactive tests.
 
 ## Production configuration
 

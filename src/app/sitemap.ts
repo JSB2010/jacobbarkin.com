@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/page-metadata";
-import { groups } from "./site-pages";
+import { pages } from "./site-pages";
 
 export const dynamic = "force-static";
 
@@ -9,7 +9,5 @@ export const dynamic = "force-static";
 const lastModified = "2026-12-25";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return groups.flatMap(({ links }) => links
-    .filter(({ noindex }) => !noindex)
-    .map(({ href }) => ({ url: siteUrl + href, lastModified })));
+  return pages.map(({ href }) => ({ url: siteUrl + href, lastModified }));
 }

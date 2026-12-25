@@ -1,15 +1,11 @@
 .page {
-  max-width: 68rem;
-  padding-block: clamp(2.5rem, 5vw, 5rem) 5rem;
   line-height: 1.65;
   color: var(--muted-ink);
 }
-.page :is(h1, h2, h3, label, strong) { color: var(--ink); }
-.page h1 { margin-block: .2em .3em; }
+.page :is(h2, h3, label, strong) { color: var(--ink); }
+.page p { max-width: 75ch; }
 .page h2 { font-size: clamp(1.5rem, 2.4vw, 2rem); margin-bottom: 1rem; }
 .page h3 { font-size: 1.15rem; margin-bottom: .45rem; }
-.page header p:first-child { display: flex; align-items: center; gap: .55rem; }
-.page header p:last-of-type { max-width: 52ch; text-wrap: pretty; }
 .page jb-credit[data-theme="dark"] { background: #0c1520; border-radius: .75rem; }
 .page jb-credit[data-theme="light"] { background: white; border-radius: .75rem; }
 .section {
@@ -17,6 +13,9 @@
   border-top: 1px solid var(--line);
   padding-top: clamp(1.75rem, 3vw, 2.5rem);
 }
+.section:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+/* Clear the admin bar, which sticks below the header on wide screens. */
+@media (min-width: 64rem) { .section { scroll-margin-top: 8rem; } }
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

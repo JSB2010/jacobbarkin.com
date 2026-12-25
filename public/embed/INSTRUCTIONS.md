@@ -277,9 +277,3 @@ Data-only variant (invisible, heartbeats only):
 - **Accessible** — WCAG compliant, proper ARIA attributes
 - **Reduced motion** — Respects `prefers-reduced-motion` setting
 - **Centrally updated** — Updates automatically when the component is improved
-
----
-
-## Demo
-
-https://jacobbarkin.com/embed

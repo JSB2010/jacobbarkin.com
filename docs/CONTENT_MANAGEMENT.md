@@ -53,7 +53,9 @@ Every public page is a stop on one line. Hagen and I travel between them. The me
 
 New articles stop at the newsstand without any changes. Add a new paper’s path to `papers` in `stops.ts` so it stops at the library.
 
-Public utility pages share the airport stop to the left of Home. Add a new one to `utilities` in `stops.ts` and to “Site and tools” in [the page directory](../src/app/site-pages.ts). Keep its own `h1` on the page. The directory feeds both `/sitemap` and `/sitemap.xml`. For a page with a `noindex` robots tag, set `noindex: true` on its link to keep it out of the XML.
+Public utility pages share the airport stop to the left of Home. Add a new one to `utilities` in `stops.ts` and to “About this site” in [the page directory](../src/app/site-pages.ts). Keep its own `h1` on the page. The directory feeds both the map at `/sitemap` and `/sitemap.xml`. The map has room for five branches side by side. Another one needs a color in [the page](../src/app/sitemap/page.tsx) and a narrower column in its stylesheet.
+
+Keep private pages out of both files. Add them to `tools` in `stops.ts`, to the matcher in [the middleware](../src/middleware.ts) and to the menu in [the admin shell](../src/components/admin/admin-shell.tsx), and give them the dashboard’s layout as `/embed` does.
 
 At Union Station, drag the scenery right and select Sitemap. Keyboard users can tab to the same link after the theme control. The airport is in `stations` for travel and captions. The six stops in `mainLine` feed the menu and automatic tour. The A Line runs between the airport and Home, and we fly to the other sections.
 

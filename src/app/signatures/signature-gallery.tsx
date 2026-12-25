@@ -1,7 +1,9 @@
 'use client';
 
 import styles from "../utility.module.css";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { Signature } from "lucide-react";
+import { AdminShell } from "@/components/admin/admin-shell";
 import type { SignatureDefinition } from "./signatures-data";
 
 // Only the gallery reflows the email tables. Copied and raw signatures keep their email-client CSS.
@@ -102,7 +104,7 @@ function SignatureCard({ signature, siteBase }: { signature: SignatureDefinition
           <CopyButton label="Copy raw URL" onCopy={handleCopyUrl} active={state === "url"} />
         </div>
         <code className="block text-sm">{rawUrl}</code>
-        <a className="text-link" href={rawUrl} target="_blank" rel="noreferrer">Open raw HTML</a>
+        <a className="text-link" href={signature.rawPath} target="_blank" rel="noreferrer">Open raw HTML</a>
       </div>
       {/* Parse email tables in their own document, independent of the site's markup and CSS. */}
       <iframe
@@ -116,12 +118,24 @@ function SignatureCard({ signature, siteBase }: { signature: SignatureDefinition
   );
 }
 
-export default function SignatureGallery({ signatures, siteBase }: { signatures: SignatureDefinition[]; siteBase: string }) {
+export default function SignatureGallery({ signatures, siteBase, children }: {
+  signatures: SignatureDefinition[];
+  siteBase: string;
+  children: ReactNode;
+}) {
   return (
-    <div>
-      {signatures.map((signature) => (
-        <SignatureCard key={signature.id} signature={signature} siteBase={siteBase} />
-      ))}
-    </div>
+    <AdminShell
+      title="Email signatures"
+      description="Copy a signature’s HTML. If your email app uses a visual editor, open the raw HTML and copy what you see."
+      icon={Signature}
+      actions={<a className="text-link" href="#setup">How to add a signature</a>}
+    >
+      <div className={styles.page}>
+        {signatures.map((signature) => (
+          <SignatureCard key={signature.id} signature={signature} siteBase={siteBase} />
+        ))}
+        {children}
+      </div>
+    </AdminShell>
   );
 }

@@ -51,7 +51,7 @@ The analytics and heartbeat APIs also normalize URLs from older clients before w
 
 ## Change and test the component
 
-1. Edit [the authored script](../../src/embed/credit.js) and update [the installation instructions](../../public/embed/INSTRUCTIONS.md) for any public changes.
+1. Edit [the authored script](../../src/embed/credit.js) and update [the installation instructions](../../public/embed/INSTRUCTIONS.md) for any public changes. They appear on `/embed`, which only the administrator can open. The script itself stays public.
 2. Run `bun run test:embed` to regenerate and check both distributed scripts. Its browser simulation intercepts fetch and beacon calls. Run `bun run generate:embed-instructions` to refresh `src/app/embed/instructions.ts`.
-3. Run `bun run dev:no-pull` and open [the local smoke fixture](http://localhost:3000/embed/smoke.html) and [the preview](http://localhost:3000/embed). Check manual, automatic, data-only and fixed placement, including duplicate script loading. Localhost suppresses telemetry. The fixture disables rules, so expect script and logo requests without embed API calls. Use the mocked tests for telemetry, failed requests and privacy flags.
+3. Run `bun run dev:no-pull` and open [the local smoke fixture](http://localhost:3000/embed/smoke.html) and [the preview](http://localhost:3000/embed), which asks you to sign in. Check manual, automatic, data-only and fixed placement, including duplicate script loading. Localhost suppresses telemetry. The fixture disables rules, so expect script and logo requests without embed API calls. Use the mocked tests for telemetry, failed requests and privacy flags.
 4. Review the generated changes with the source. GitHub Actions checks that the tracked files match a fresh build.

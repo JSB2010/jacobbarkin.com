@@ -1,31 +1,143 @@
-.directory {
-  max-width: 68rem;
-  margin-block: clamp(2rem, 5vw, 4rem) 5rem;
+.directory { margin-block: clamp(2rem, 4vw, 3.25rem) 5rem; }
+.directory :global(.lead) { margin-top: .6rem; }
+.container { container-type: inline-size; margin-top: clamp(1.75rem, 3vw, 2.5rem); }
+
+/* On a narrow screen, the main line runs down the left and branches curve off to the right. */
+.map {
+  --rail: 8px;
+  --middle: 13px; /* Of the main line, from the left. */
+  --row: 5.25rem;
+  position: relative;
+  isolation: isolate;
 }
-.groups {
+.map::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--row) / 2) auto calc(var(--row) / 2) calc(var(--middle) - var(--rail) / 2);
+  width: var(--rail);
+  background: linear-gradient(#0ba5ec, #00a6af, #33bc84);
+}
+.map a { color: var(--ink); }
+.station { position: relative; }
+.station a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: var(--row);
+  padding-left: 2.75rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.2;
+}
+.station a::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--row) / 2 - 13px);
+  left: calc(var(--middle) - 13px);
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--background);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--background) 5px, #0a94b4 5.75px);
+}
+.station a[aria-current]::after { background: #0a94b4; }
+.station small { display: block; color: var(--green); font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
+.station canvas {
+  order: -1;
+  flex: none;
+  width: 6.75rem;
+  aspect-ratio: 7 / 4;
+  border-radius: .7rem;
+  background: linear-gradient(#0a3f82, #0d66ab 38%, #2b97c6 66%, #a5dbe2 88%);
+}
+:global(.dark) .station canvas { background: linear-gradient(#050b1a, #0c1a3e 42%, #223768 72%, #6b5577 92%); }
+/* What we take to get here. */
+.ride {
+  position: absolute;
+  top: 0;
+  left: var(--middle);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 2rem clamp(2rem, 5vw, 4rem);
-  margin-top: 2rem;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--muted-ink);
 }
-.groups section {
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--line);
+.tracks { display: none; }
+
+.branch { position: relative; padding: 36px 0 1.5rem 2.75rem; }
+/* Out from under the main line, across, then down. */
+.branch::before, .branch::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(var(--middle) - var(--rail) / 2);
+  width: 21px;
+  height: 22px;
+  border: solid var(--track);
+  border-width: 0 0 var(--rail) var(--rail);
+  border-bottom-left-radius: 16px;
 }
-.groups h2 {
-  font-size: clamp(1.4rem, 2.25vw, 1.75rem);
-  margin-bottom: .6rem;
+.branch::after {
+  top: 14px;
+  left: calc(var(--middle) - var(--rail) / 2 + 21px);
+  width: calc(2.75rem - 22px);
+  border-width: var(--rail) var(--rail) 0 0;
+  border-radius: 0 16px 0 0;
 }
-.groups a {
-  display: inline-block;
-  color: var(--blue);
+.branch :is(h2, li) { position: relative; padding-left: 1.75rem; }
+.branch h2 { padding-block: .35rem .5rem; font-size: 1.375rem; }
+.branch :is(h2, li)::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--rail);
+  background: var(--track);
+}
+.branch li:last-child::before { bottom: auto; height: 1.35rem; }
+.branch li::after {
+  content: "";
+  position: absolute;
+  top: .725rem;
+  left: calc(var(--rail) / 2 - 10px);
+  width: 20px;
+  height: 20px;
+  border: 5px solid var(--track);
+  border-radius: 50%;
+  background: var(--background);
+}
+.branch a {
+  display: block;
   padding-block: .55rem;
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 550;
   line-height: 1.5;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: .2em;
+  text-wrap: pretty;
 }
-.groups a:hover { text-decoration-thickness: 2px; }
-.groups a[aria-current] { color: var(--ink); font-weight: 700; }
+
+@media (hover: hover) and (pointer: fine) {
+  .map a:hover { color: var(--blue); }
+  .branch a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+}
+
+/* With room for it, the main line runs across the top with the land standing on it. */
+@container (width >= 58rem) {
+  .map { display: grid; grid-template-columns: repeat(35, minmax(0, 1fr)); align-items: start; }
+  .map::before { display: none; }
+  .station { grid-row: 1; grid-column: span 5; align-self: end; z-index: 1; padding: 0 .4rem 6px; }
+  .station a { flex-direction: column; gap: .7rem; min-height: 0; padding: 0; text-align: center; }
+  .station a > span { display: flex; flex-direction: column-reverse; }
+  .station a::after { top: auto; bottom: -13px; left: calc(50% - 13px); }
+  .station canvas { order: 0; width: 100%; border-radius: .7rem .7rem 0 0; }
+  .ride { inset: auto auto 0 0; transform: translate(-50%, 50%); width: 32px; height: 32px; }
+  .tracks { display: block; position: relative; grid-row: 2; grid-column: 1 / -1; }
+  .tracks::before { content: ""; position: absolute; inset: -4px 0 auto; height: var(--rail); border-radius: 4px; background: var(--route); }
+  .tracks svg { display: block; width: 100%; }
+  /* Line up with the end of the track above, 11 of the drawing's 1,224 units in. */
+  .branch { grid-row: 3; grid-column: span 7; margin-left: calc(.9cqi - 4px); padding: 0 1.25rem 0 0; }
+  .branch::before, .branch::after { display: none; }
+}

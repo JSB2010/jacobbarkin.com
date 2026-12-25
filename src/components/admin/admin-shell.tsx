@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
 import type { LucideIcon } from "lucide-react";
-import { Code2, MessageSquare } from "lucide-react";
+import { Code2, Copy, MessageSquare, Signature } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -34,6 +34,8 @@ const adminNavItems: AdminNavItem[] = [
     icon: Code2,
     isActive: (pathname) => pathname.startsWith("/admin/embed-analytics"),
   },
+  { href: "/embed", label: "Embed Code", icon: Copy },
+  { href: "/signatures", label: "Email Signatures", icon: Signature },
 ];
 
 type AdminShellProps = {

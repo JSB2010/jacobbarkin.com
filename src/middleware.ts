@@ -37,6 +37,9 @@ export default middleware;
 export const config = {
   matcher: [
     "/admin(.*)",
+    // Only the page. The credit script and logo under /embed/ stay public.
+    "/embed",
+    "/signatures(.*)",
     "/api/admin(.*)",
     "/api/embed-analytics(.*)",
     "/api/embed-custom-content(.*)",

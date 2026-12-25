@@ -38,7 +38,7 @@ The GitHub directory starts with [reviewed public repositories](../src/app/proje
 2. The handler attempts a D1 insert and sends a Resend notification. Either success allows the form to acknowledge the submission. If both fail, the API returns HTTP 503 and the form preserves the draft.
 3. The dashboard reads saved submissions. An email-only success has no corresponding row. A database-only success needs attention in the dashboard.
 
-The sign-in and admin layouts load Clerk. [Middleware](../src/middleware.ts) protects the dashboard and management routes, with specific public paths and methods for the embed runtime. [Server-side authorization](../src/lib/admin/auth.ts) controls access to the admin area. See [Access and data handling](./security-guide.md).
+The sign-in and admin layouts load Clerk. `/embed` and `/signatures` share the admin layout. [Middleware](../src/middleware.ts) protects those pages, the dashboard and the management routes, with specific public paths and methods for the embed runtime. [Server-side authorization](../src/lib/admin/auth.ts) controls access to the admin area. See [Access and data handling](./security-guide.md).
 
 ## Embed and reporting
 

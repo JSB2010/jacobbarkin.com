@@ -6,7 +6,7 @@ function isReadOnlyPage(path) {
   if (path === "/api/healthz" || path === "/api/github-repos") return true;
   // Do not let an encoded or repeated separator change routing downstream.
   if (path.includes("%") || path.includes("//")) return false;
-  return !/^\/(?:admin|api|auth|sign-in|contact)(?:[/.]|$)/i.test(path);
+  return !/^\/(?:admin|api|auth|sign-in|contact|embed|signatures)(?:[/.]|$)/i.test(path);
 }
 
 export function guardPreview(request, env) {

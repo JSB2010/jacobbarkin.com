@@ -11,7 +11,7 @@ The [authorization helper](../src/lib/admin/auth.ts) compares the verified Clerk
 
 For local sign-in, set `DEPLOYMENT_ENV=staging` in the ignored `.env.local` alongside development Clerk credentials and the corresponding `STAGING_ADMIN_ID`. Missing or empty IDs, unknown deployment modes and mismatched accounts deny access. Neither environment falls back to the other’s ID. Public pages require no administrator ID.
 
-[Middleware](../src/middleware.ts) protects the dashboard and management APIs. The public credit script needs access to rule evaluation, event and heartbeat ingestion, and individual content lookups. Keep public exceptions narrow. Test any new management API while signed out and with an authorized development account.
+[Middleware](../src/middleware.ts) protects the dashboard, `/embed`, `/signatures` and the management APIs. Signing in leads back to the page you asked for. Cloudflare serves everything in `public` before middleware runs, so keep private files out of that folder. The public credit script needs access to rule evaluation, event and heartbeat ingestion, and individual content lookups. Keep public exceptions narrow. Test any new management API while signed out and with an authorized development account.
 
 Run `bun run test:admin-auth` to check access with simulated sessions. After building, run `bun run test:worker` to exercise anonymous access. Follow the [branch Preview checks](./DEPLOYMENT.md#branch-previews) for a real development login.
 
