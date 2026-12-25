@@ -4,6 +4,7 @@ import appWorker, {
   DOShardedTagCache,
 } from "../.open-next/worker.js";
 import { requireHttps } from "./https.mjs";
+import { negotiateMarkdown } from "./markdown.mjs";
 import { guardPreview } from "./preview.mjs";
 import { retryContactNotifications } from "../src/lib/contact/delivery.ts";
 import { rebuildEmbedDailyMetrics } from "../src/lib/embed/rollups.ts";
@@ -14,7 +15,7 @@ export default {
   async fetch(request, env, ctx) {
     const guard = requireHttps(request) ?? guardPreview(request, env);
     if (guard) return guard;
-    return appWorker.fetch(request, env, ctx);
+    return negotiateMarkdown(request, page => appWorker.fetch(page, env, ctx));
   },
 
   async scheduled(controller, env, ctx) {
