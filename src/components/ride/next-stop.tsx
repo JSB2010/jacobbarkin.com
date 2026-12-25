@@ -36,7 +36,9 @@ function Arrival({ from, next }: { from: Stop; next: Stop }) {
     let disposed = false;
     const paint = () => {
       if (disposed || !scene || !crew || !trips || !node.height) return;
-      const words = label.offsetHeight, zoom = scene.zoom(node.clientWidth, node.clientHeight - words);
+      const words = label.offsetHeight;
+      // From a branch line, the landmarks behind us stand on higher ground.
+      const zoom = scene.zoom(node.clientWidth, node.clientHeight - words - (next.branch ? 24 : 0));
       const width = node.clientWidth / zoom, height = node.clientHeight / zoom, head = height - scene.sceneHeight, scale = node.width / width;
       const coming = ride.current ??= trips.arriving(next.x, next.x > from.x ? 900 : -900, trips.route(from.x, next.x, from.branch ?? next.branch));
       const trip = still ? trips.settle({ ...coming }, next.x) : coming;
@@ -45,6 +47,7 @@ function Arrival({ from, next }: { from: Stop; next: Stop }) {
         on: { writing: next.branch === "writing" ? 1 : 0, projects: next.branch === "projects" ? 1 : 0 },
         head, floor: words / zoom - head, page: dark ? "#0c1520" : "#ffffff", font: fontFamily,
       };
+      trip.sight = view.anchor;
       c.setTransform(scale, 0, 0, scale, 0, head * scale);
       c.clearRect(0, -head, width, height);
       scene.draw(c, view, back => crew!.travelers(c, view, trip, back));

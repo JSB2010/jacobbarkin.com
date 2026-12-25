@@ -91,7 +91,7 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
     }
     const { next } = s;
     if (!next?.pull || !heavy(next.mode) || (next.mode === "jet") !== jets) return; // At 0 it's still waiting its turn.
-    vehicle(next.mode, coming(s, next), jets ? descent(pulling(next.mode, next.dir, next.pull)) : 0, next.dir, 0, 0, nobody);
+    vehicle(next.mode, coming(s, next), jets ? descent(pulling(s, next.mode, next.dir, next.pull)) : 0, next.dir, 0, 0, nobody);
   };
   const aboard = () => {
     if (!heavy(ride) || !s.pull) return;

@@ -174,7 +174,8 @@
     font-family: var(--font-inter), system-ui, sans-serif;
     letter-spacing: -.015em;
   }
-  main { flex: 1 0 auto; width: 100%; min-width: 0; overflow-wrap: anywhere; }
+  /* Clipped, so a page sliding in from the side never makes the window scroll sideways. */
+  main { flex: 1 0 auto; width: 100%; min-width: 0; overflow-wrap: anywhere; overflow-x: clip; }
   main:focus { outline: none; }
   /* Next hides fallback text inline. Keep meaningful alt text readable if
      an image is unavailable, including in browsers with images disabled. */

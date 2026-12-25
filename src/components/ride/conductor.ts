@@ -53,7 +53,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   let raf = 0, then = 0;
   const taken = { writing: stop.branch === "writing", projects: stop.branch === "projects" };
   const on = { writing: Number(taken.writing), projects: Number(taken.projects) };
-  let drag: { id: number; from: number; last: number; x: number; to: number; origin: Stop; pace: number; at: number; moved: boolean } | null = null;
+  let drag: { id: number; from: number; last: number; x: number; to: number; origin: Stop; on: Stop | null; pace: number; at: number; moved: boolean } | null = null;
   let hover: Stop | null = null, hiding = 0;
   const lit = { x: 0, t: 0 };
   let said: number | null = null; // How long ago Hagen said hello.
@@ -168,6 +168,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     intro = Math.min(intro + dt / (atHome() ? 1.4 : 1.1), 1);
     const fitting = fit(Math.min(ease * 6, 1));
     anchor += (seat() - anchor) * Math.min(ease * 5, 1);
+    trip.sight = Math.max(anchor, width - anchor);
     // The first time, we run in from the edge of the screen as the land comes up.
     if (entering && intro < .5 && !trip.going) enter(trip, anchor + 70);
     else entering = false;
@@ -286,8 +287,8 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   };
   const down = (event: PointerEvent) => {
     if (event.button || !event.isPrimary) return;
-    drag = { id: event.pointerId, from: event.clientX, last: event.clientX, x: trip.x, to: trip.x, origin: near(trip.x), pace: 0, at: event.timeStamp, moved: false };
-    const found = !hagen(event) && under(event);
+    const found = hagen(event) ? null : under(event);
+    drag = { id: event.pointerId, from: event.clientX, last: event.clientX, x: trip.x, to: trip.x, origin: near(trip.x), on: found, pace: 0, at: event.timeStamp, moved: false };
     if (found) show(found);
   };
   const move = (event: PointerEvent) => {
@@ -322,7 +323,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   };
   const up = (event: PointerEvent) => {
     if (!drag || drag.id !== event.pointerId) return;
-    const { moved, pace, origin, at, to: x } = drag, cancelled = event.type === "pointercancel";
+    const { moved, pace, origin, on: pressed, at, to: x } = drag, cancelled = event.type === "pointercancel";
     drag = null;
     delete canvas.dataset.dragging;
     setRide({ dragging: false });
@@ -333,7 +334,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     if (!moved) {
       const to = cancelled ? null : under(event);
       if (event.pointerType !== "mouse") show(null);
-      if (to) board(to);
+      if (to && to === pressed) board(to); // The land may have moved on under a finger that's still down.
       return;
     }
     // A swipe always reaches the next stop, and a harder one goes further.

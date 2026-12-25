@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { conduct } from "../src/components/ride/conductor";
 import { menu } from "../src/components/ride/line";
 import { airport, branches, mainLine, stations, stops, type Branch } from "../src/components/ride/stops";
-import { altitude, arriving, begin, behind, busy, centre, coming, foot, go, haul, heavy, racks, route, shrink, step, who, type Mode, type Trip } from "../src/components/ride/trip";
+import { altitude, arriving, begin, behind, busy, centre, coming, foot, go, haul, heavy, nose, pulling, racks, route, shrink, step, who, type Mode, type Trip } from "../src/components/ride/trip";
 
 // ---- What runs where
 const stopAt = (path: string) => stops.find(stop => stop.path === path)!;
@@ -41,6 +41,7 @@ function watch(trip: Trip, dt: number, note: string, move?: () => void) {
     assert.equal(trip.rideDir, trip.dir, `${note}: the jet flies backwards`);
     assert.ok(Math.abs(centre(trip) - trip.x) < 400, `${note}: the jet is ${(centre(trip) - trip.x).toFixed()} units from the camera`);
   }
+  if (trip.ride === "jet") assert.ok(trip.alt + Math.sin(trip.pitch) * nose * shrink(trip.alt) > -1, `${note}: the jet's nose wheel is underground`);
   if (trip.ride === "lift" && now.seated > 0) assert.ok(Math.abs(trip.cable + foot - trip.x - trip.m) < 2, `${note}: we sat down before our chair came`);
   // A ride turning round pivots on its door, so its middle swings, and one pulling in is still moving. Otherwise it stays put.
   if (heavy(trip.ride) && trip.ride === ride && pull === 1 && trip.pull === 1 && trip.on > .4 && trip.veh === veh) {
@@ -80,6 +81,17 @@ for (const a of pages) for (const b of pages) if (a !== b) {
   for (; trip.going && seconds < 9; seconds += 1 / 120) { watch(trip, 1 / 120, note); apart(trip, note, 420); } // We stand further right on an inner page.
   assert.ok(seconds < 1.8 + far / 11000 * 1.15, `${note} takes ${seconds.toFixed(2)}s`);
   finish(trip, 1 / 120, note, 420);
+}
+// On the widest screens, rides still come from outside the picture, and have left it before they're gone.
+for (const a of pages) for (const b of pages) if (a !== b) {
+  const trip = Object.assign(begin(a.x), { sight: 2800 });
+  go(trip, b.x, 1.5, branchOf(a.x, b.x));
+  if (heavy(trip.plan)) assert.ok(Math.abs(pulling(trip, trip.plan, trip.dir, 0)) > trip.sight + half[trip.plan], `${a.label} to ${b.label}: the ${trip.plan} appears in the picture`);
+  while (busy(trip)) {
+    const before = trip.away;
+    step(trip, 1 / 60);
+    for (const { mode, x } of before.filter(car => !trip.away.includes(car))) assert.ok(!heavy(mode) || Math.abs(x - trip.x) > trip.sight + half[mode], `${a.label} to ${b.label}: the ${mode} vanishes in the picture`);
+  }
 }
 let seed = 7;
 const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -136,10 +148,10 @@ const run = (seconds: number) => {
 
 const [, start, , far] = mainLine;
 const clouds = node({ style: { transform: "" } });
-let canvas = node();
+let canvas = node(), boarded = 0;
 const parts = () => ({
   canvas: canvas = node({ parentElement: node({ querySelector: () => node() }), getContext: () => nothing, toggleAttribute() {}, setPointerCapture() {} }),
-  clouds, dusk: node(), sign: node(), point() {}, board() {},
+  clouds, dusk: node(), sign: node(), point() {}, board() { boarded++; },
 });
 /** The menu gets the same trip the stage is showing. */
 const started = () => { run(.05); return menu.last!; };
@@ -214,18 +226,23 @@ assert.ok(["train", "bike", "run"].every(ride => rides.has(ride)), `dragging pas
 pointer("pointerup", -5700);
 run(3);
 assert.ok(mainLine.some(stop => stop.x === trip.x), "letting go carries on to a stop");
-// Resting a finger on the scene for a whole ride doesn't strand the tour at the next stop.
+// Resting a finger on the scene for a whole ride doesn't strand the tour at the next stop, or open the page that ends up under it.
 tour.depart(homeStop);
 run(4);
 assert.equal(trip.x, homeStop.x, "back at Union Station before pressing");
 pointer("pointerdown", 900);
 run(24);
-pointer("pointerup", 900);
+while (trip.moving) run(.016);
+pointer("pointerup", 552);
+assert.equal(boarded, 0, "letting go doesn't open a landmark that rode in under the finger");
 assert.ok(trip.x > advocacy.x, "the tour carries on under a resting finger");
+pointer("pointerdown", 552);
+pointer("pointerup", 552);
+assert.equal(boarded, 1, "a tap on a landmark opens it");
 
 // Pull the scenery right from Union Station to find the stop outside the tour.
 tour.depart(homeStop);
-run(4);
+run(6);
 assert.equal(trip.x, homeStop.x);
 pointer("pointerdown", 100);
 for (let x = 125; x <= 600; x += 25) {
