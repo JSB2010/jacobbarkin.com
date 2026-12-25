@@ -22,7 +22,7 @@ assert.equal(between("/projects/archive", "/about"), "bus", "leaving a project f
 
 // ---- Nobody ever jumps, gets stuck or vanishes
 const branchOf = (a: number, b: number) => stops.find(stop => stop.x === a)?.branch ?? stops.find(stop => stop.x === b)?.branch;
-let farthest = 0, said = "";
+let farthest = 0, said = "", tail = 0;
 /** Steps the trip, and checks how far each of us moved on the screen. */
 function watch(trip: Trip, dt: number, note: string, move?: () => void) {
   const was = who(trip), { x, ride, t, veh, pull } = trip, middle = centre(trip);
@@ -40,6 +40,9 @@ function watch(trip: Trip, dt: number, note: string, move?: () => void) {
   if (trip.ride === "jet" && trip.moving && !trip.hauled && trip.on === 1 && Math.abs(trip.goal - trip.x) > 12) {
     assert.equal(trip.rideDir, trip.dir, `${note}: the jet flies backwards`);
     assert.ok(Math.abs(centre(trip) - trip.x) < 400, `${note}: the jet is ${(centre(trip) - trip.x).toFixed()} units from the camera`);
+    // Even when we change our minds at full speed, it only turns round once it's slow. Beside the lift, it turns as it takes off.
+    tail = Math.abs(trip.v) > 1500 && trip.veh * trip.v < 0 && Math.abs(trip.x - trip.from) > 700 ? tail + dt : 0;
+    assert.ok(tail < .07, `${note}: the jet flies tail first at ${trip.v.toFixed()}`);
   }
   if (trip.ride === "jet") assert.ok(trip.alt + Math.sin(trip.pitch) * nose * shrink(trip.alt) > -1, `${note}: the jet's nose wheel is underground`);
   if (trip.ride === "lift" && now.seated > 0) assert.ok(Math.abs(trip.cable + foot - trip.x - trip.m) < 2, `${note}: we sat down before our chair came`);

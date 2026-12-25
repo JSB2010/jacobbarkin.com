@@ -29,7 +29,7 @@ function Arrival({ from, next }: { from: Stop; next: Stop }) {
     const node = canvas.current, label = name.current, c = node?.getContext("2d");
     if (!node || !label || !c) return;
     const dark = resolvedTheme === "dark", { fontFamily } = getComputedStyle(document.body);
-    // Paused, or with reduced motion, we're already there.
+    // Opened while paused or with reduced motion, we're already there. Paused on the way, we wait where we are.
     const still = !playing || matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0, then = 0, shown = false, asked = false;
     let scene: typeof import("./scenery") | undefined, crew: typeof import("./travelers") | undefined, trips: typeof import("./trip") | undefined;
@@ -40,8 +40,8 @@ function Arrival({ from, next }: { from: Stop; next: Stop }) {
       // From a branch line, the landmarks behind us stand on higher ground.
       const zoom = scene.zoom(node.clientWidth, node.clientHeight - words - (next.branch ? 24 : 0));
       const width = node.clientWidth / zoom, height = node.clientHeight / zoom, head = height - scene.sceneHeight, scale = node.width / width;
-      const coming = ride.current ??= trips.arriving(next.x, next.x > from.x ? 900 : -900, trips.route(from.x, next.x, from.branch ?? next.branch));
-      const trip = still ? trips.settle({ ...coming }, next.x) : coming;
+      const arriving = () => trips!.arriving(next.x, next.x > from.x ? 900 : -900, trips!.route(from.x, next.x, from.branch ?? next.branch));
+      const trip = ride.current ??= still ? trips.settle(arriving(), next.x) : arriving();
       const view = {
         width, anchor: width * (node.clientWidth < 700 ? .5 : .68), x: trip.x, time: trip.t, intro: 1, dark: true,
         on: { writing: next.branch === "writing" ? 1 : 0, projects: next.branch === "projects" ? 1 : 0 },

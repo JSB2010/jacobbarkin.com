@@ -211,6 +211,8 @@ export function step(s: Trip, dt: number) {
   s.t += dt;
   s.cue -= dt;
   s.late = s.late < .5 ? 0 : s.going ? s.late * Math.exp(-dt / .07) : Math.max(s.late - (60 + s.late * 2.6) * dt, 0);
+  // Too fast to stop here, we go past it, turn round and come back.
+  if (s.moving && !s.hauled && s.v * (s.goal - s.x) < 0 && Math.abs(s.goal - s.x) > 150) s.dir = sign(s.goal - s.x);
   const landed = s.moving || !s.on || s.alt < 1 && s.pull === 1; // Nobody gets off a jet in the air.
   if (s.plan === "lift" && s.x + s.v * .11 > peak) s.plan = "ski"; // We're off the chair as it reaches the top.
   if (s.going) {
@@ -278,7 +280,9 @@ export function step(s: Trip, dt: number) {
     if (mode === "lift" && (s.on >= sitting || s.plan === "lift")) s.m = clamp(s.m, foot - s.x, peak - s.x);
   }
   if (s.ride !== "commuter" && s.ride !== "train" && s.ride !== "lift" && (s.ride !== "bike" || s.on > .4)) {
-    const veh = toward(s.veh, s.rideDir, dt * (s.quick ? 9 : 6));
+    // Called back at speed, it brakes nose first and turns round as it comes to a halt.
+    const braking = !s.hauled && s.v * s.rideDir < 0 && Math.abs(s.v) > s.power * .26;
+    const veh = toward(s.veh, braking ? sign(s.v) : s.rideDir, dt * (s.quick ? 9 : 6));
     // Beside the lift it turns on the spot, so its door swings round. Elsewhere there's room to swing the ride round its door.
     if (heavy(s.ride) && !s.hauled && (open(s.from) || rollout(s))) s.m += (veh - s.veh) * doorOf[s.ride];
     s.veh = veh;
