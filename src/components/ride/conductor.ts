@@ -179,6 +179,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
       haul(trip, drag.to, Math.max(dt, .004), fork(bound));
       step(trip, dt);
     } else if (skip) {
+      touring = null; // Or the tour would keep waiting for a ride that's gone.
       if (busy(trip) || left()) settle(trip, (look ?? bound).x);
     } else if (!stuck) {
       step(trip, dt);
@@ -218,7 +219,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     }
     // Out along the main line, then straight home from the last stop. We get on before it's time to go.
     const to = mainLine[(mainLine.indexOf(aim) + 1) % mainLine.length], ride = cruise(Math.abs(to.x - x));
-    if (atHome() && bound === here && playing && still && !drag?.moved && !skip) {
+    if (atHome() && bound === here && playing && still && (touring || !trip.going) && !drag?.moved && !skip) {
       const due = Math.max((steered ? 9 : 2.4) - wait, reading(told) - ride / 2 - read);
       if (due < 2.6 && !touring) {
         touring = to;

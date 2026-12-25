@@ -95,7 +95,8 @@ export function Reading({ className }: { className: string }) {
       const by = scrollY - top;
       top = scrollY;
       if (Math.abs(by) > .5) left = by < 0;
-      if (!calm.matches) {
+      if (calm.matches) pace = 0;
+      else {
         gone += by;
         gait += Math.min(Math.abs(by) * .05, .26);
         pace += (Math.min(Math.abs(by) / 6, 1) - pace) * .2;

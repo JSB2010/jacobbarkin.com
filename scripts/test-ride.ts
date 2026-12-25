@@ -168,15 +168,44 @@ tour.depart(homeStop);
 run(4);
 pointer("pointerdown", 900);
 const rides = new Set<string>();
-for (let x = 900; x > -4200; x -= 25) {
+for (let x = 900; x > -5700; x -= 25) {
   pointer("pointermove", x);
   run(.016);
   if (trip.ride) rides.add(trip.ride);
 }
 assert.ok(["train", "bike", "run"].every(ride => rides.has(ride)), `dragging past three stops changes rides twice, not ${[...rides]}`);
-pointer("pointerup", -4200);
+pointer("pointerup", -5700);
 run(3);
 assert.ok(mainLine.some(stop => stop.x === trip.x), "letting go carries on to a stop");
 tour.stop();
+
+// ---- Going home. The page can open before we've even left, and the tour mustn't take over.
+for (const from of mainLine.slice(1)) for (const wait of [.02, .3, .6]) {
+  const page = conduct({ ...parts(), stop: from } as unknown as Parameters<typeof conduct>[0]);
+  run(12);
+  const { trip: back } = started();
+  page.depart(homeStop);
+  run(wait);
+  page.arrive(homeStop);
+  for (let i = 0; i < 62.5 * 10 && !back.moving; i++) run(.016);
+  for (let i = 0; i < 62.5 * 10 && back.moving; i++) run(.016);
+  assert.equal(back.x, homeStop.x, `home from ${from.path} when the page takes ${wait}s to open`);
+  page.stop();
+}
+
+// ---- Reduced motion, turned on and off again just as the tour is about to leave
+const calm = conduct({ ...parts(), stop: homeStop } as unknown as Parameters<typeof conduct>[0]);
+const { trip: next } = started();
+const reduce = (now: boolean) => { reduced.matches = now; reduced.dispatchEvent(new Event("change")); };
+const boarding = () => next.x === homeStop.x && next.going && !next.moving;
+for (let i = 0; i < 62.5 * 30 && !boarding(); i++) run(.016);
+assert.ok(boarding(), "the tour gets ready to leave Union Station");
+reduce(true);
+assert.equal(run(2), false, "reduced motion has nothing left to draw");
+assert.ok(!next.going && next.x === homeStop.x, "reduced motion keeps us at the stop");
+reduce(false);
+run(12);
+assert.ok(next.x > homeStop.x, "the tour leaves again once reduced motion is off");
+calm.stop();
 console.log(`Trips verified between ${pages.length} pages and through 1,500 changes of mind. The tour takes ${legs[4][2].toFixed(1)}s to reach Contact.`);
 console.log("Pausing verified between stops, on resuming and on changing pages.");
