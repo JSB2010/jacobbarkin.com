@@ -53,13 +53,15 @@ function checkWebp(path: string) {
 
 const paths = sitemap().map(({ url }) => new URL(url).pathname);
 unique(paths, "sitemap path");
-const directory = groups.flatMap(group => group.links.map(link => link.href));
+const listed = groups.flatMap(group => group.links), directory = listed.map(link => link.href);
 unique(directory, "directory link");
-assert.deepEqual(new Set(directory), new Set([...paths, "/embed/debug", "/signatures"]));
+assert.deepEqual(new Set(paths), new Set(listed.filter(link => !link.noindex).map(link => link.href)));
 for (const file of readdirSync("src/app", { recursive: true, encoding: "utf8" })) {
   if (!/(^|\/)page\.tsx$/.test(file) || file.includes("[") || file.startsWith("admin/")) continue;
   const path = "/" + file.replace(/\/?page\.tsx$/, "");
-  assert.ok(directory.includes(path), `Missing from the public directory: ${path}`);
+  const link = listed.find(({ href }) => href === path);
+  assert.ok(link, `Missing from the public directory: ${path}`);
+  assert.equal(!!link.noindex, readFileSync(`src/app/${file}`, "utf8").includes("index: false"), `Its robots tag and noindex in site-pages.ts disagree: ${path}`);
 }
 for (const path of paths) {
   assert.ok(statSync(`public${socialImage(path)}`, { throwIfNoEntry: false })?.isFile(), `Run node scripts/social-images.mjs ${path}`);

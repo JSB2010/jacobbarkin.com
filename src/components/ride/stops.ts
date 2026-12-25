@@ -68,10 +68,10 @@ export function stopFor(path: string): Stop | null {
   if (tools.has(section) || section.includes(".") || path.endsWith(".pdf")) return null;
   const exact = stops.find(stop => stop.path === path);
   if (exact) return exact;
+  if (utilities.has(path)) return airport;
   if (papers.has(path)) return at("Library");
   if (section === "writing") return at("Newsstand");
   if (path.startsWith("/projects/archive/")) return at("Workbench");
-  if (utilities.has(path)) return airport;
   if (section === "signatures" || section === "embed") return null;
   return at("End of the line");
 }
