@@ -1,20 +1,12 @@
-import { Laptop } from "lucide-react";
-import { ArchiveArticle } from "@/components/archive/archive-article";
-import { pageMetadata } from "@/lib/page-metadata";
+import { archiveMetadata } from "../archive";
+import { ArchiveArticle } from "../archive-article";
 
-const title = "One MacBook, a decade of macOS";
-
-export const metadata = pageMetadata(
-  title,
-  "How I used OpenCore to run several versions of macOS on my 2010 MacBook Pro, from Lion to Monterey.",
-  "/macbook-pro-opencore",
-);
+export const metadata = archiveMetadata("macbook-pro-opencore");
 
 export default function MacBookPage() {
   return (
     <ArchiveArticle
-      title={title}
-      icon={Laptop}
+      slug="macbook-pro-opencore"
       lead="I wanted to test software on different versions of macOS. Could I switch from one version to another just by restarting my laptop?"
       resources={[
         { label: "Dortania’s OpenCore Install Guide", href: "https://dortania.github.io/OpenCore-Install-Guide/" },

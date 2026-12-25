@@ -17,6 +17,21 @@ const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   crossOrigin: "anonymous",
+  async redirects() {
+    // The archive moved under /projects in December 2026.
+    return [{
+      source: "/:slug(macos-apple-tv|raspberry-pi-homelab|macbook-pro-opencore|portfolio-website)",
+      destination: "/projects/archive/:slug",
+      permanent: true,
+    },
+    // The first version of the site was plain HTML files.
+    { source: "/index.html", destination: "/", permanent: true },
+    { source: "/project-details.html", destination: "/projects", permanent: true },
+    { source: "/:page(about|contact|projects|public-transportation).html", destination: "/:page", permanent: true },
+    { source: "/:slug(macos-apple-tv|macbook-pro-opencore).html", destination: "/projects/archive/:slug", permanent: true },
+    // Every other paper lives here.
+    { source: "/writing/public-transportation", destination: "/public-transportation", permanent: true }];
+  },
   async headers() {
     return [
       {

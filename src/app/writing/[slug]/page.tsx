@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { ArrowLeft, Download } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { pageMetadata } from "@/lib/page-metadata";
+import { ArticleJsonLd } from "@/components/json-ld";
+import { pageMetadata, siteUrl, type SearchText } from "@/lib/page-metadata";
 import { articles, masthead, papers, type PaperSlug } from "../collection";
 import { getPrintLayout } from "../print/layouts";
 import { PrintReader } from "../print/print-reader";
@@ -30,7 +31,8 @@ async function getPiece({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const piece = await getPiece(props);
-  const meta = pageMetadata(piece.title, piece.summary, `/writing/${piece.slug}`);
+  const search: SearchText = piece.search ?? {};
+  const meta = pageMetadata(search.title ?? piece.title, search.description ?? piece.summary, `/writing/${piece.slug}`);
   return {
     ...meta,
     openGraph: {
@@ -75,6 +77,18 @@ export default async function WritingDetailPage(props: Props) {
   return (
     <div className={`wrap ${styles.reading}`} data-portfolio>
       {back}
+      <ArticleJsonLd type={isPaper ? "ScholarlyArticle" : "NewsArticle"} title={piece.title}
+        description={piece.summary} path={`/writing/${piece.slug}`} trail={[["Writing", "/writing"]]}
+        details={isPaper ? {
+          datePublished: piece.isoDate,
+          encoding: { "@type": "MediaObject", contentUrl: `${siteUrl}/writing/${piece.slug}.pdf`, encodingFormat: "application/pdf" },
+        } : {
+          // The paper gives a month, not a day.
+          datePublished: piece.issueMonth,
+          articleSection: piece.section,
+          pagination: piece.pages,
+          isPartOf: { "@type": "Newspaper", name: masthead },
+        }} />
       <article>
         <header className={print ? `${styles.intro} ${styles.withPrint}` : styles.intro}>
           <div>

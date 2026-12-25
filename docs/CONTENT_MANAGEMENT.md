@@ -37,6 +37,12 @@ Edit the files below on a review branch. These pages are built from the reposito
 2. Create `src/app/projects/<slug>/page.tsx`. Use the same slug in `projectMetadata` and the [project frame](../src/app/projects/project-frame.tsx). Design the body around the user’s task, implementation and outcome. Use the shared [screenshot viewer](../src/app/projects/project-image.tsx).
 3. Save a sanitized screenshot in `public/projects/<slug>/preview.webp`. Map the slug to `"preview"` in the image script’s `cards` object and regenerate the cards. Check that the live link works on the carousel and case study. Update the expected slugs in [the project test](../scripts/test-projects-github.js).
 
+## Add a project to the archive
+
+1. Add the slug, icon, title and description to [archive.ts](../src/app/projects/archive/archive.ts). The array order controls the cards on `/projects/archive`.
+2. Create `src/app/projects/archive/<slug>/page.tsx`. Use the same slug in `archiveMetadata` and the [archive article](../src/app/projects/archive/archive-article.tsx). The sitemap and the train stop need no changes. A longer case study can lay out its own page, as [the history of this site](../src/app/projects/archive/portfolio-website/page.tsx) does. Keep its `ArticleJsonLd` and breadcrumb.
+3. If the page had another address, add a permanent redirect to [the Next.js configuration](../next.config.mjs).
+
 ## Give a page its stop
 
 Every public page is a stop on the train line. The menu sections are on the main line. Projects and pieces of writing are on branches, so a train from Projects to Contact passes them by. The content check fails if a page in the sitemap has no stop.
@@ -48,6 +54,13 @@ Every public page is a stop on the train line. The menu sections are on the main
 New articles stop at the newsstand without any changes. Add a new paper’s path to `papers` in `stops.ts` so it stops at the library.
 
 A new menu section also needs a `title`, which moves the page’s `h1` into the sky, and a `text` caption for the homepage. The homepage shows one caption at a time beside a button to the page, and the train waits at each stop long enough to read it, so keep it under about 25 words. Leave the `h1` out of the page itself. The header has room for six sections.
+
+## Help people find a page
+
+1. Keep the page’s title and description true to what’s on it. Aim for a title under 60 characters and a description of 50 to 160. In the project, archive and writing lists, an optional `search` replaces either one in search results and shared links only. Published headlines stay as printed on the page.
+2. Start `bun run dev`, then run `node scripts/social-images.mjs <path>`. It opens Chrome and draws the page’s sharing card from its stop and `h1`. Run it without a path to redraw every card after changing the scenery. Check the cards in `public/images/social` and commit them.
+3. Set `lastModified` in [the sitemap](../src/app/sitemap.ts) when the content changes. Don’t tie it to the build date.
+4. If a page moves, add a permanent redirect to [the Next.js configuration](../next.config.mjs).
 
 ## Prepare images
 

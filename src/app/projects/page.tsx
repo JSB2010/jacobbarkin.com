@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import { GitHubIcon } from "@/components/github-icon";
-import { projectMetadata, projects } from "./projects";
+import { pageMetadata } from "@/lib/page-metadata";
+import { projects } from "./projects";
 import { GitHubRepos } from "./github-repos";
 import { ProjectCarousel } from "./project-carousel";
 import { ProjectThumbnail } from "./project-image";
 import styles from "./index.module.css";
 
-export const metadata = projectMetadata();
+export const metadata = pageMetadata(
+  "Software for Colorado schools and nonprofits",
+  "Software I’ve built for schools, nonprofits and businesses in Colorado, with screenshots, engineering notes and public repositories.",
+  "/projects",
+);
 
 export default function ProjectsPage() {
   return (
@@ -40,6 +45,12 @@ export default function ProjectsPage() {
           </li>
         ))}
       </ProjectCarousel>
+      <p className={styles.older}>
+        Past projects, from a Mac desktop on an Apple TV to a Raspberry Pi home server.{" "}
+        <Link className="text-link" href="/projects/archive">
+          Project archive <ArrowRight size={18} aria-hidden />
+        </Link>
+      </p>
       <GitHubRepos />
     </div>
   );

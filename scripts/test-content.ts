@@ -4,8 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { classOf, schoolYears } from "../src/app/about/school-years";
 import { changedDetails } from "../src/app/admin/submissions/[id]/client-page";
 import { replyHref } from "../src/lib/api/submissions";
+import { archive } from "../src/app/projects/archive/archive";
 import { projects } from "../src/app/projects/projects";
 import sitemap from "../src/app/sitemap";
+import { socialImage } from "../src/lib/page-metadata";
 import { articles, newsroomRoles, papers, research } from "../src/app/writing/collection";
 import { getPrintLayout, previews } from "../src/app/writing/print/layouts";
 import { branches, nextStop, sectionOf, stopFor, stops } from "../src/components/ride/stops";
@@ -50,6 +52,9 @@ function checkWebp(path: string) {
 
 const paths = sitemap().map(({ url }) => new URL(url).pathname);
 unique(paths, "sitemap path");
+for (const path of paths) {
+  assert.ok(statSync(`public${socialImage(path)}`, { throwIfNoEntry: false })?.isFile(), `Run node scripts/social-images.mjs ${path}`);
+}
 function checkPage(path: string) {
   assert.ok(paths.includes(path), `Missing from sitemap: ${path}`);
 }
@@ -73,7 +78,7 @@ assert.equal(stopFor("/missing")?.place, "End of the line");
 for (const { slug } of articles) assert.equal(stopFor(`/writing/${slug}`)?.label, "The Advocate");
 for (const { slug } of papers) assert.equal(stopFor(`/writing/${slug}`)?.label, "Research", `Add ${slug} to the papers in stops.ts`);
 // The main line passes the branches by, a branch leads back to it, and the end leads home.
-for (const [from, to] of [["/projects", "About"], ["/projects/safe-online-exam", "About"], ["/projects/kenzis", "Kent Denver Alerts"], ["/contact", "Home"]]) {
+for (const [from, to] of [["/projects", "About"], ["/projects/safe-online-exam", "Project archive"], ["/projects/archive", "About"], ["/projects/kenzis", "Kent Denver Alerts"], ["/contact", "Home"]]) {
   assert.equal(nextStop(stopFor(from)!).label, to);
 }
 for (const path of ["/admin/dashboard", "/sign-in", "/embed", "/writing/paper.pdf"]) assert.equal(stopFor(path), null);
@@ -139,4 +144,11 @@ for (const { slug, website, title, description, alt } of projects) {
   checkWebp(`public/projects/cards/${slug}.webp`);
 }
 
-console.log(`Verified ${schoolYears.length} school years, ${articles.length} articles, ${research.length} research entries and ${projects.length} projects.`);
+for (const { slug } of archive) {
+  checkSlug(slug);
+  checkPage(`/projects/archive/${slug}`);
+  assert.ok(statSync(`src/app/projects/archive/${slug}/page.tsx`).isFile());
+  assert.equal(stopFor(`/projects/archive/${slug}`)?.label, "Project archive");
+}
+
+console.log(`Verified ${schoolYears.length} school years, ${articles.length} articles, ${research.length} research entries, ${projects.length} projects and ${archive.length} archived projects.`);

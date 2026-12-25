@@ -2,15 +2,14 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, TrainFront } from "luci
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { ArticleJsonLd } from "@/components/json-ld";
 import { pageMetadata } from "@/lib/page-metadata";
 import TransitPaper from "./project-materials";
 import styles from "./transit.module.css";
 
-const meta = pageMetadata(
-  "Public transportation in Colorado",
-  "Jacob Barkin’s 2024 capstone on Colorado transit, from a single ticket to Breckenridge to passenger rail along the Front Range. Read the paper and see both presentations.",
-  "/public-transportation",
-);
+const description =
+  "My 2024 capstone on public transportation in Colorado, from a single ticket to Breckenridge to passenger rail along the Front Range.";
+const meta = pageMetadata("Colorado public transportation research", description, "/public-transportation");
 
 export const metadata: Metadata = {
   ...meta,
@@ -19,6 +18,7 @@ export const metadata: Metadata = {
     type: "article",
     authors: ["Jacob Barkin"],
     section: "Research",
+    publishedTime: "2024-01-12",
   },
 };
 
@@ -101,6 +101,9 @@ export default function PublicTransportationPage() {
 
   return (
     <div className={`wrap ${styles.page}`} data-portfolio>
+      <ArticleJsonLd type="ScholarlyArticle" title="Public Transportation In Colorado: The Problems and Solutions"
+        description={description} path="/public-transportation" trail={[["Writing", "/writing"]]}
+        details={{ datePublished: "2024-01-12" }} />
       {back}
       <div className={styles.intro}>
         <div>

@@ -1,20 +1,12 @@
-import { Server } from "lucide-react";
-import { ArchiveArticle } from "@/components/archive/archive-article";
-import { pageMetadata } from "@/lib/page-metadata";
+import { archiveMetadata } from "../archive";
+import { ArchiveArticle } from "../archive-article";
 
-const title = "A Raspberry Pi home server";
-
-export const metadata = pageMetadata(
-  title,
-  "How I used a Raspberry Pi 5 and Docker to host my music and video libraries and keep them available away from home.",
-  "/raspberry-pi-homelab",
-);
+export const metadata = archiveMetadata("raspberry-pi-homelab");
 
 export default function RaspberryPiPage() {
   return (
     <ArchiveArticle
-      title={title}
-      icon={Server}
+      slug="raspberry-pi-homelab"
       lead="I wanted to stream music from my own collection while I was away from home. How much else could I run on the same little computer?"
       resources={[
         { label: "Docker documentation", href: "https://docs.docker.com/" },

@@ -1,7 +1,10 @@
+import type { SearchText } from "@/lib/page-metadata";
+
 // Preserve the print wording of Jacob’s articles for The Sun Devils’ Advocate.
 // Credits refer to the original print editions.
-interface Article {
+export interface Article {
   title: string;
+  search?: SearchText; // For search results, when the headline needs context. The page keeps the headline.
   issueMonth: string;
   section: string;
   pages: string;
@@ -13,6 +16,10 @@ interface Article {
 export const reporting = {
   "ai-and-kds": {
     title: "AI & KDS",
+    search: {
+      title: "AI & KDS: teaching with AI at Kent Denver",
+      description: "Kent Denver educators weigh what AI tutoring could do for debaters when a coach is unavailable, and the risk of students relying on it too much.",
+    },
     issueMonth: "2025-09",
     section: "News & Features",
     pages: "11",
@@ -37,6 +44,7 @@ export const reporting = {
   },
   "new-journalism-course": {
     title: "New Journalism Course",
+    search: { title: "New Journalism Course at Kent Denver" },
     issueMonth: "2025-02",
     section: "News",
     pages: "4",
@@ -88,6 +96,10 @@ export const reporting = {
   },
   "mock-trial": {
     title: "Mock Trial",
+    search: {
+      title: "Mock Trial: how Kent Denver’s team prepares",
+      description: "How scrimmages and parent coaches prepare Kent Denver’s Mock Trial team for competition, and how months of practice build friendships across grades.",
+    },
     issueMonth: "2025-04",
     section: "News",
     pages: "4–5",
@@ -111,6 +123,7 @@ export const reporting = {
   },
   "college-seminar": {
     title: "College Seminar",
+    search: { title: "College Seminar at Kent Denver" },
     issueMonth: "2025-03",
     section: "News",
     pages: "14",
@@ -129,6 +142,7 @@ export const reporting = {
   },
   "mr-ates": {
     title: "Mr. Ates Profile",
+    search: { title: "Mr. Ates, Kent Denver’s director of arts" },
     issueMonth: "2024-12",
     section: "Features",
     pages: "5",

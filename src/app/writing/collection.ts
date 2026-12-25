@@ -1,4 +1,5 @@
-import { reporting, type ArticleSlug } from "./reporting";
+import type { SearchText } from "@/lib/page-metadata";
+import { reporting, type Article, type ArticleSlug } from "./reporting";
 
 export const masthead = "The Sun Devils’ Advocate";
 
@@ -8,7 +9,7 @@ const issueFormatter = new Intl.DateTimeFormat("en-US", {
 
 export const articles = (Object.keys(reporting) as ArticleSlug[])
   .map((slug) => {
-    const article = reporting[slug];
+    const article: Article = reporting[slug];
     return {
       ...article,
       slug,
@@ -27,6 +28,7 @@ export const newsroomRoles = [
 interface ResearchEntry {
   slug: string;
   title: string;
+  search?: SearchText;
   course: string;
   isoDate: string;
   photo: { src: string; alt: string };
@@ -41,6 +43,9 @@ const paperEntries = [
   {
     slug: "postwar-gaza",
     title: "A Long-Term Postwar Solution for the Gaza Strip",
+    search: {
+      description: "A research paper arguing for a transitional government in Gaza, rebuilt schools and health care, and an eventual handoff to the Palestinian Authority.",
+    },
     course: "Debate Honors",
     isoDate: "2026-03-08",
     photo: {
@@ -54,6 +59,10 @@ const paperEntries = [
   {
     slug: "airline-deregulation",
     title: "The Alignment of Consumer Interests after Global Airline Deregulation",
+    search: {
+      title: "Airline deregulation and consumer interests",
+      description: "Did airline deregulation give travelers better choices? A research paper comparing fares, routes and competition, including Canada and Australia.",
+    },
     course: "Global History of the Modern World",
     isoDate: "2025-04-29",
     photo: {
