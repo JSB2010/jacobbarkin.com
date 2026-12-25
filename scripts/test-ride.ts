@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { conduct } from "../src/components/ride/conductor";
 import { menu } from "../src/components/ride/line";
 import { airport, branches, mainLine, stations, stops, type Branch } from "../src/components/ride/stops";
-import { altitude, arriving, begin, behind, busy, centre, coming, foot, go, haul, heavy, nose, pulling, racks, route, shrink, step, who, type Mode, type Trip } from "../src/components/ride/trip";
+import { altitude, arriving, begin, behind, busy, centre, coming, foot, go, haul, heavy, nose, racks, route, shrink, step, who, type Mode, type Trip } from "../src/components/ride/trip";
 
 // ---- What runs where
 const stopAt = (path: string) => stops.find(stop => stop.path === path)!;
@@ -89,10 +89,13 @@ for (const a of pages) for (const b of pages) if (a !== b) {
 for (const a of pages) for (const b of pages) if (a !== b) {
   const trip = Object.assign(begin(a.x), { sight: 2800 });
   go(trip, b.x, 1.5, branchOf(a.x, b.x));
-  if (heavy(trip.plan)) assert.ok(Math.abs(pulling(trip, trip.plan, trip.dir, 0)) > trip.sight + half[trip.plan], `${a.label} to ${b.label}: the ${trip.plan} appears in the picture`);
   while (busy(trip)) {
     const before = trip.away;
     step(trip, 1 / 60);
+    if (heavy(trip.ride) && trip.pull > 0 && trip.pull < 1) {
+      assert.ok(trip.far > trip.sight + half[trip.ride], `${a.label} to ${b.label}: the ${trip.ride} appears in the picture`);
+      assert.equal(centre({ ...trip, sight: 300 }), centre(trip), "a ride stays put when the window changes size");
+    }
     for (const { mode, x } of before.filter(car => !trip.away.includes(car))) assert.ok(!heavy(mode) || Math.abs(x - trip.x) > trip.sight + half[mode], `${a.label} to ${b.label}: the ${mode} vanishes in the picture`);
   }
 }

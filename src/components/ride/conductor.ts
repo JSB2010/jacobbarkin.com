@@ -46,8 +46,8 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   // The first caption is on the page before we are.
   let told = home, read = .6, halfway = 0;
   let intro = reduce.matches ? 1 : 0, time = 8, width = 0, onScreen = true;
-  // In pixels: the canvas, the part of it that shows, and how far down the words reach.
-  let page = { width: 0, height: 0, scene: 0, words: 0 };
+  // In pixels: the canvas, the part of it that will show, the part that shows while its frame slides, and how far down the words reach.
+  let page = { width: 0, height: 0, scene: 0, shown: 0, words: 0 };
   let scale = 0, head = 0, floor = 0, drift = 0; // The sky is still this far from its place under the words.
   let dark = document.documentElement.classList.contains("dark");
   let raf = 0, then = 0;
@@ -127,7 +127,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     const words = Math.max(title ? title.offsetTop + title.offsetHeight : 0, button);
     if (page.words) drift += page.words - words;
     page = {
-      width: canvas.clientWidth, height: canvas.clientHeight, words,
+      width: canvas.clientWidth, height: canvas.clientHeight, shown: scene.clientHeight, words,
       scene: Math.max(parseFloat(getComputedStyle(scene).getPropertyValue("--scene")) || scene.clientHeight,
         clouds.offsetTop + clouds.offsetHeight + parseFloat(getComputedStyle(clouds).marginBottom)),
     };
@@ -138,7 +138,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     drift -= drift * ease;
     width = page.width / scale;
     head = page.height / scale - sceneHeight;
-    floor = (page.height - page.scene + page.words + drift) / scale - head;
+    floor = (page.height - page.shown + page.words + drift) / scale - head;
     anchor = before ? anchor * width / before : seat();
     return Math.abs(want - scale) > .002 || Math.abs(drift) > .5;
   }

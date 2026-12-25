@@ -87,11 +87,15 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
   };
   const others = (jets: boolean) => {
     for (const car of s.away) {
-      if ((car.mode === "jet") === jets) vehicle(car.mode, car.x, car.alt, car.veh, car.doors, jets && car.age > .3 ? Math.min(car.alt / 320, .2) : 0, nobody);
+      if ((car.mode === "jet") !== jets) continue;
+      c.save();
+      if (car.mode === "bike") c.globalAlpha *= clamp(1 - car.age * 2); // It fades from the road as it reappears in its rack.
+      vehicle(car.mode, car.x, car.alt, car.veh, car.doors, jets && car.age > .3 ? Math.min(car.alt / 320, .2) : 0, nobody);
+      c.restore();
     }
     const { next } = s;
     if (!next?.pull || !heavy(next.mode) || (next.mode === "jet") !== jets) return; // At 0 it's still waiting its turn.
-    vehicle(next.mode, coming(s, next), jets ? descent(pulling(s, next.mode, next.dir, next.pull)) : 0, next.dir, 0, 0, nobody);
+    vehicle(next.mode, coming(s, next), jets ? descent(pulling(next.far, next.dir, next.pull)) : 0, next.dir, 0, 0, nobody);
   };
   const aboard = () => {
     if (!heavy(ride) || !s.pull) return;

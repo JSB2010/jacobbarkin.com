@@ -50,13 +50,13 @@ export interface Trip {
   sight: number; // How far the picture reaches from the camera, on its wider side.
   x: number; v: number; from: number; goal: number; power: number; dir: Dir;
   ride: Mode | null; plan: Mode | null;
-  next: { mode: Mode; dir: Dir; pull: number; T: number } | null; // What we'll take next, once the last ride is out of its way. `dir` is the way it faces.
+  next: { mode: Mode; dir: Dir; pull: number; far: number; T: number } | null; // What we'll take next, once the last ride is out of its way. `dir` is the way it faces.
   going: boolean; moving: boolean; quick: boolean; hauled: boolean;
   cue: number; // Seconds until the camera should set off.
   edge: number; leg: number; // While someone drags the land: the furthest it's been pulled this way, and which leg that's on.
   on: number; // 0 on foot, 1 aboard.
   m: number; // Where the ride is, measured from the camera.
-  rideDir: Dir; veh: number; pull: number; T: number; doors: number; alt: number; pitch: number;
+  rideDir: Dir; veh: number; pull: number; far: number; T: number; doors: number; alt: number; pitch: number;
   face: number; kit: Kit; into: Kit; spin: number; cable: number; bikeFace: number; parked: number;
   late: number; // How far short of the stop we still are when the page first opens.
   rest: number; // How long we've been at this stop.
@@ -67,7 +67,7 @@ export interface Trip {
 export function begin(x: number): Trip {
   return {
     t: 8, sight: 0, x, v: 0, from: x, goal: x, power: 900, dir: 1, ride: null, plan: null, next: null, going: false, moving: false, quick: false, hauled: false,
-    cue: 0, edge: x, leg: 0, on: 0, m: 0, rideDir: 1, veh: 1, pull: 1, T: 1, doors: 0, alt: 0, pitch: 0,
+    cue: 0, edge: x, leg: 0, on: 0, m: 0, rideDir: 1, veh: 1, pull: 1, far: 0, T: 1, doors: 0, alt: 0, pitch: 0,
     face: 1, kit: "fleece", into: "fleece", spin: 0, cable: 0, bikeFace: 1, parked: 1, late: 0, rest: 0,
     me: x, u: 0, gait: 0, dog: x + 56, du: 0, dogGait: 0, dogFace: 1, away: [],
   };
@@ -169,16 +169,18 @@ export function haul(s: Trip, x: number, dt: number, branch?: Branch) {
 }
 
 /** The middle of whatever we're riding. */
-export const centre = (s: Trip) => s.x + s.m - s.veh * doorOf[s.ride ?? "run"] + (heavy(s.ride) ? pulling(s, s.ride, s.rideDir, s.pull) : 0);
+export const centre = (s: Trip) => s.x + s.m - s.veh * doorOf[s.ride ?? "run"] + (heavy(s.ride) ? pulling(s.far, s.rideDir, s.pull) : 0);
 /** How far away even the longest ride is out of the picture. */
 const gone = (s: Trip) => Math.max(1200, s.sight + 350);
 /** How far a ride still has to come before its door is where we're waiting. */
-export const pulling = (s: Trip, mode: Mode, dir: Dir, pull: number) => -dir * Math.max(mode === "jet" ? 1500 : 1000, s.sight + 350) * (1 - pull) ** 2;
+export const pulling = (far: number, dir: Dir, pull: number) => -dir * far * (1 - pull) ** 2;
+/** How far away it starts. It keeps this distance all the way in, even if the window changes size. */
+const start = (s: Trip, mode: Mode) => Math.max(mode === "jet" ? 1500 : 1000, s.sight + 350);
 /** The middle of the ride that's coming for us. */
-export const coming = (s: Trip, { mode, dir, pull }: NonNullable<Trip["next"]>) => s.x + door(s.x, mode, reach[mode] * dir) - dir * doorOf[mode] + pulling(s, mode, dir, pull);
+export const coming = (s: Trip, { mode, dir, pull, far }: NonNullable<Trip["next"]>) => s.x + door(s.x, mode, reach[mode] * dir) - dir * doorOf[mode] + pulling(far, dir, pull);
 /** A jet this far from where it stops is still on its way down, or already on its way up. */
 export const descent = (off: number) => clamp((Math.abs(off) - 120) * .24, 0, 118);
-export const altitude = (s: Trip) => s.ride === "jet" ? Math.max(s.alt, descent(pulling(s, "jet", s.rideDir, s.pull))) : s.alt;
+export const altitude = (s: Trip) => s.ride === "jet" ? Math.max(s.alt, descent(pulling(s.far, s.rideDir, s.pull))) : s.alt;
 /** A jet looks smaller the higher it gets, which also keeps its tail out of the page's title. */
 export const shrink = (alt: number) => 1 - .3 * clamp(alt / 118);
 
@@ -218,7 +220,7 @@ export function step(s: Trip, dt: number) {
   if (s.going) {
     const plan = s.plan!, sec = s.moving ? .24 : boarding(s, plan);
     if (s.ride !== plan) {
-      s.next ??= { mode: plan, dir: facing(s), pull: 0, T: s.moving || s.quick ? .2 : clamp(s.cue - sec, .3, 1.5) };
+      s.next ??= { mode: plan, dir: facing(s), pull: 0, far: 0, T: s.moving || s.quick ? .2 : clamp(s.cue - sec, .3, 1.5) };
       if (s.ride && landed) {
         // Even during a swipe, leave time to come down the jet stairs and walk back.
         const transfer = s.ride === "jet" ? .28 + Math.abs(s.m) / 3000 : .22;
@@ -228,6 +230,7 @@ export function step(s: Trip, dt: number) {
       if (!s.ride) {
         s.ride = plan;
         s.pull = s.next.pull;
+        s.far = s.next.far;
         s.T = s.next.T;
         s.rideDir = s.next.dir;
         s.next = null;
@@ -245,8 +248,14 @@ export function step(s: Trip, dt: number) {
     s.on -= dt / boarding(s, s.ride);
     if (s.on <= 0) release(s);
   }
-  if (s.next && !(s.next.pull === 0 && blocked(s, s.next.mode))) s.next.pull = Math.min(s.next.pull + dt / s.next.T, 1);
-  if (s.ride && !(s.pull === 0 && s.on === 0 && blocked(s, s.ride))) s.pull = Math.min(s.pull + dt / s.T, 1);
+  if (s.next && !(s.next.pull === 0 && blocked(s, s.next.mode))) {
+    if (!s.next.pull) s.next.far = start(s, s.next.mode);
+    s.next.pull = Math.min(s.next.pull + dt / s.next.T, 1);
+  }
+  if (s.ride && !(s.pull === 0 && s.on === 0 && blocked(s, s.ride))) {
+    if (!s.pull) s.far = start(s, s.ride);
+    s.pull = Math.min(s.pull + dt / s.T, 1);
+  }
   if (s.ride !== "bike") s.parked = Math.min(s.parked + dt * 2, 1);
 
   if (s.moving && !s.hauled) {
@@ -330,7 +339,7 @@ export function step(s: Trip, dt: number) {
     if (car.mode === "jet") car.alt += car.left ? 260 * dt : Math.max(Math.abs(car.v) - 330, 0) * .42 * dt;
   }
   // Once one is out of sight we never catch it up.
-  s.away = s.away.filter(car => Math.abs(car.x - s.x) < (car.left ? Math.max(1900, gone(s)) : gone(s) + 1) && car.age < 7);
+  s.away = s.away.filter(car => Math.abs(car.x - s.x) < (car.left ? Math.max(1900, gone(s)) : gone(s) + 1) && car.age < (car.mode === "bike" ? .5 : 7));
 
   // How fast each of us is really moving over the ground sets our stride.
   const now = who(s), blend = 1 - Math.exp(-dt / .05);
