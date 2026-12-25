@@ -5,7 +5,7 @@ export const siteDescription =
   "I’m Jacob Barkin, a student at Kent Denver School. I build software for Colorado schools and nonprofits, edit the school newspaper and work on youth policy.";
 
 // Utility pages share the homepage's card. scripts/social-images.mjs draws one for every other page.
-const shared = new Set(["/", "/sitemap", "/credits", "/privacy", "/embed", "/embed/debug", "/signatures"]);
+const shared = new Set(["/", "/sitemap", "/credits", "/privacy"]);
 export const socialImage = (path: string) =>
   shared.has(path) ? "/images/jacob-barkin-preview.jpg" : `/images/social${path}.jpg`;
 

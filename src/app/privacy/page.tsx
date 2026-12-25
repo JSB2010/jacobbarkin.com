@@ -301,7 +301,6 @@ export default function PrivacyPage() {
           </PolicySection>
           <div className={styles.footer}>
             <Link href="/contact" className="text-link">Contact Jacob <ArrowRight size={19} aria-hidden /></Link>
-            <Link href="/embed" className="text-link">Embed details <ArrowRight size={19} aria-hidden /></Link>
           </div>
         </article>
       </div>

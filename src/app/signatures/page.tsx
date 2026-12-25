@@ -1,21 +1,13 @@
 import { Mail } from "lucide-react";
-import { pageMetadata } from "@/lib/page-metadata";
 import SignatureGallery from "./signature-gallery";
 import { SITE_BASE_URL, signatures } from "./signatures-data";
 import styles from "../utility.module.css";
 
-export const metadata = {
-  ...pageMetadata(
-    "Email signatures",
-    "Preview Jacob Barkin’s email signatures and copy their HTML or direct links.",
-    "/signatures",
-  ),
-  robots: { index: false, follow: false },
-};
+export const metadata = { title: "Email signatures" };
 
 export default function SignaturesPage() {
   return (
-    <div className={`wrap ${styles.page}`}>
+    <div className={`mx-auto ${styles.page}`}>
       <header>
         <p className="eyebrow"><Mail size={20} aria-hidden /> Email tools</p>
         <h1 className="display">Email signatures</h1>

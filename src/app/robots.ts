@@ -5,7 +5,7 @@ export const dynamic = "force-static";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    // Sign-in, signatures and the embed checker carry noindex. Crawlers have to load a page to see that.
+    // Sign-in carries noindex. Crawlers have to load a page to see that.
     rules: {
       userAgent: "*",
       allow: "/",

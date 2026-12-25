@@ -123,15 +123,12 @@ export default function EmbedPageClient({ instructionsText }: EmbedPageClientPro
   const previewThemeAttr = previewTheme === "auto" ? undefined : previewTheme;
 
   return (
-    <div className={`wrap ${styles.page}`}>
+    <div className={`mx-auto ${styles.page}`}>
       <header>
         <p className="eyebrow"><Code size={20} aria-hidden /> Website tools</p>
         <h1 className="display">Designer credit</h1>
         <p className="lead">Preview the “Designed by Jacob Barkin” credit, then copy the code for your site.</p>
-        <div className="mt-4 flex flex-wrap gap-x-6">
-          <a className="text-link" href="#install">Get the code</a>
-          <Link className="text-link" href="/embed/debug">Check an embed</Link>
-        </div>
+        <a className="text-link mt-4" href="#install">Get the code</a>
       </header>
 
       <section className={styles.section}>

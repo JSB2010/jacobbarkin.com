@@ -205,6 +205,18 @@ test("the admin layout enforces authorization independently of middleware", asyn
   await expect(layout({ children: null })).rejects.toThrow("404");
   auth.mockResolvedValue({ userId: "user_production" });
   expect(await layout({ children: null })).toBeDefined();
+  for (const page of ["embed", "signatures"]) {
+    expect((await import(`../src/app/${page}/layout`)).default).toBe(layout);
+  }
+});
+
+test("signature files are only served to the administrator", async () => {
+  const { GET } = await import("../src/app/signatures/[slug]/html/route");
+  const path = "/signatures/kent-denver/html", context = { params: Promise.resolve({ slug: "kent-denver" }) };
+  for (const [userId, status] of [[null, 401], ["user_other", 401], ["user_production", 200]]) {
+    auth.mockResolvedValue({ userId });
+    expect((await GET(request(path), context)).status).toBe(status);
+  }
 });
 
 test("the configured administrator can read templates through the reporting helper", async () => {
@@ -219,8 +231,9 @@ test("the configured administrator can read templates through the reporting help
   expect(getD1Database).toHaveBeenCalledTimes(2);
 });
 
-test("admin pages match the middleware", () => {
-  for (const url of ["/admin", "/admin/dashboard", "/admin/submissions/123", "/admin/embed-analytics"]) {
+test("private pages match the middleware", () => {
+  for (const url of ["/admin", "/admin/dashboard", "/admin/submissions/123", "/admin/embed-analytics",
+    "/embed", "/embed?from=test", "/embed.rsc", "/signatures", "/signatures.rsc", "/signatures/kent-denver/html"]) {
     expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
   }
 });
@@ -237,7 +250,7 @@ test("public embed requests bypass Clerk, while ordinary pages and APIs stay out
     expect((await middleware(request(path, method))).status).toBe(200);
   }
   expect(auth).not.toHaveBeenCalled();
-  for (const url of ["/", "/sign-in", "/projects", "/api/healthz", "/api/github-repos", "/api/contact"]) {
+  for (const url of ["/", "/sign-in", "/projects", "/embed/credit.js", "/embed/credit.v3.js", "/embed/jb-logo.png", "/api/healthz", "/api/github-repos", "/api/contact"]) {
     expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
   }
 });

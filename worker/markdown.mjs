@@ -19,7 +19,7 @@ function render(node, base) {
   if (node.nodeName === "#comment" || skipped.has(tag) || "hidden" in attrs || attrs["aria-hidden"] === "true") return "";
   if (tag === "br") return "\\\n";
   if (tag === "img") return attrs.alt ? `![${attrs.alt.replace(/[\\[\]]/g, "\\$&")}](${new URL(attrs.src, base)})` : "";
-  // Four backticks, because /embed shows a Markdown document with its own fences.
+  // Four backticks, in case the code is a Markdown document with its own fences.
   if (tag === "pre") return `\n\n\`\`\`\`\n${plainText(node).trim()}\n\`\`\`\`\n\n`;
   if (tag === "code") return `\`${plainText(node)}\``;
 

@@ -59,8 +59,8 @@ export const mainLine = stops.filter(stop => stop.text && stop !== airport);
 export const stations = [airport, ...mainLine];
 
 const papers = new Set(["/writing/postwar-gaza", "/writing/airline-deregulation"]);
-const utilities = new Set(["/credits", "/privacy", "/embed", "/embed/debug", "/signatures"]);
-const tools = new Set(["admin", "sign-in", "api"]);
+const utilities = new Set(["/credits", "/privacy"]);
+const tools = new Set(["admin", "sign-in", "api", "embed", "signatures"]);
 
 /** Where a page is on the line. Private pages and raw files have no scene. */
 export function stopFor(path: string): Stop | null {
@@ -72,7 +72,6 @@ export function stopFor(path: string): Stop | null {
   if (papers.has(path)) return at("Library");
   if (section === "writing") return at("Newsstand");
   if (path.startsWith("/projects/archive/")) return at("Workbench");
-  if (section === "signatures" || section === "embed") return null;
   return at("End of the line");
 }
 

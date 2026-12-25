@@ -53,7 +53,7 @@ for (const host of [origin, version]) {
   for (const path of ["/", "/projects", "/writing/mock-trial", "/api/healthz", "/api/github-repos"]) {
     assert.equal(guardPreview(endpoint(host, path), config.vars), undefined);
   }
-  for (const path of ["/admin", "/admin/dashboard", "/contact", "/sign-in", "/sign-in/callback", "/api/admin/submissions", "/api/embed-report/events"]) {
+  for (const path of ["/admin", "/admin/dashboard", "/contact", "/embed", "/signatures/kent-denver/html", "/sign-in", "/sign-in/callback", "/api/admin/submissions", "/api/embed-report/events"]) {
     const request = endpoint(host, path + "?state=private");
     blocked(request, config.vars);
     blocked(request, {});

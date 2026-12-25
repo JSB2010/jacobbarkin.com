@@ -4,6 +4,9 @@
 # Local development fixture, never served by the deployed Worker.
 /embed/smoke.html
 
+# The same instructions are on /embed, behind sign-in.
+/embed/INSTRUCTIONS.md
+
 # Authoring sources used only to generate smaller display images.
 /photos/snow.webp
 /photos/station.webp

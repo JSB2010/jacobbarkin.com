@@ -79,7 +79,7 @@ async function checkWorker(port) {
 
   const { body: sitemap } = await check("/sitemap.xml");
   const pages = new Set(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), m => new URL(m[1]).pathname));
-  for (const path of ["/", "/about", "/writing", "/advocacy", "/projects", "/contact", "/embed"]) {
+  for (const path of ["/", "/about", "/writing", "/advocacy", "/projects", "/contact"]) {
     assert(pages.has(path), `Missing sitemap entry for ${path}`);
   }
   const titles = new Set();
@@ -151,11 +151,9 @@ async function checkWorker(port) {
     const { headers } = await check("/about", 200, { ...options, headers: { ...options?.headers, Accept: accept } });
     assert(headers.get("content-type")?.startsWith(type), `Accept: ${accept} should return ${type}`);
   }
-  for (const path of ["/signatures", "/embed/debug", "/sign-in"]) {
-    for (const method of ["GET", "HEAD"]) {
-      const { headers } = await check(path, 200, { ...asMarkdown, method });
-      assert.match(headers.get("x-robots-tag") ?? "", /noindex/, `${method} ${path} as Markdown lost its noindex`);
-    }
+  for (const method of ["GET", "HEAD"]) {
+    const { headers } = await check("/sign-in", 200, { ...asMarkdown, method });
+    assert.match(headers.get("x-robots-tag") ?? "", /noindex/, `${method} /sign-in as Markdown lost its noindex`);
   }
   // Routes with their own HEAD handler keep it.
   const probe = await check("/api/healthz", 200, { ...asMarkdown, method: "HEAD" });
@@ -168,8 +166,7 @@ async function checkWorker(port) {
     assert.match(script.headers.get("cache-control") ?? "", /max-age=300,/);
     assert.match(script.headers.get("content-type") ?? "", /javascript/);
   }
-  assert.match((await check("/embed/debug")).body, /name="robots" content="noindex/);
-  await check("/embed/smoke.html", 404);
+  for (const path of ["/embed/debug", "/embed/smoke.html", "/embed/INSTRUCTIONS.md"]) await check(path, 404);
   await check("/photos/biking.webp", 404);
   await check("/photos/display/biking.webp");
   await check("/photos/display/mobile/jacob.webp");
@@ -197,9 +194,16 @@ async function checkWorker(port) {
     const { headers } = await check(`/${slug}`, 308);
     assert.equal(new URL(headers.get("location"), origin).pathname, `/projects/archive/${slug}`);
   }
-  const admin = await check("/admin", 307, { headers: { "Sec-Fetch-Dest": "document" } });
-  assert(admin.headers.has("location"), "Anonymous admin request did not redirect");
-  console.log(`Verified ${pages.size} pages, assets, local D1, scheduled rollup, API validation, 404 and admin redirect.`);
+  // Clerk returns to redirect_url after signing in.
+  for (const path of ["/admin", "/embed", "/signatures", "/signatures/kent-denver/html"]) {
+    assert(!pages.has(path), `${path} is private but in the sitemap`);
+    for (const headers of [{ "Sec-Fetch-Dest": "document" }, asMarkdown.headers]) {
+      const { headers: sent } = await check(path, 307, { headers });
+      const back = new URL(sent.get("location")).searchParams.get("redirect_url");
+      assert.equal(back && new URL(back).pathname, path, `Signing in from ${path} should lead back to it`);
+    }
+  }
+  console.log(`Verified ${pages.size} pages, assets, local D1, scheduled rollup, API validation, 404 and sign-in redirects.`);
 }
 
 // Isolate Wrangler's config directory, home, local bindings and secret files.
