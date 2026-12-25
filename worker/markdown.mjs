@@ -72,13 +72,14 @@ export async function negotiateMarkdown(request, fetchPage) {
   const markdown = ["GET", "HEAD"].includes(request.method) && wanted > 0 &&
     wanted >= quality(accept, "text/html", "text/*", "*/*");
   if (markdown) {
-    // HEAD needs the page too, for its robots tags. The runtime leaves the body out of the reply.
-    request = new Request(request, { method: "GET" });
+    request = new Request(request);
     // An ETag from the HTML would return 304 for a Markdown copy the agent doesn't have.
     request.headers.delete("If-None-Match");
   }
-  const page = await fetchPage(request);
+  let page = await fetchPage(request);
   if (!page.headers.get("Content-Type")?.startsWith("text/html")) return page;
+  // HEAD needs the page too, for its robots tags. The runtime leaves the body out of the reply.
+  if (markdown && request.method === "HEAD") page = await fetchPage(new Request(request, { method: "GET" }));
   const headers = new Headers(page.headers);
   headers.append("Vary", "Accept");
   if (!markdown) return new Response(page.body, { status: page.status, headers });

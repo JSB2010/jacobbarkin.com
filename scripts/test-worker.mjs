@@ -157,6 +157,9 @@ async function checkWorker(port) {
       assert.match(headers.get("x-robots-tag") ?? "", /noindex/, `${method} ${path} as Markdown lost its noindex`);
     }
   }
+  // Routes with their own HEAD handler keep it.
+  const probe = await check("/api/healthz", 200, { ...asMarkdown, method: "HEAD" });
+  assert.equal(probe.headers.get("content-type"), (await check("/api/healthz", 200, { method: "HEAD" })).headers.get("content-type"));
   assert.match((await check("/smoke-missing-page", 404, asMarkdown)).headers.get("content-type") ?? "", /^text\/markdown/);
   assert.match((await check("/api/healthz", 200, asMarkdown)).headers.get("content-type") ?? "", /json/);
   assert.match((await check("/robots.txt")).body, /^User-Agent: \*\n(?:.+\n)*Content-Signal: ai-train=no, search=yes, ai-input=yes$/m);
