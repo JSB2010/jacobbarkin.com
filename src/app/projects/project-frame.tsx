@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { ArticleJsonLd } from "@/components/json-ld";
+import type { SearchText } from "@/lib/page-metadata";
 import { projects, type ProjectSlug } from "./projects";
 import styles from "./project.module.css";
 
@@ -12,10 +13,11 @@ type ProjectFrameProps = {
 };
 
 export function ProjectFrame({ slug, className, children }: ProjectFrameProps) {
-  const project = projects.find((project) => project.slug === slug)!;
+  const project: { title: string; description: string; website: string; search?: SearchText } =
+    projects.find((project) => project.slug === slug)!;
   return (
     <article className={`${styles.story} ${className}`}>
-      <ArticleJsonLd title={project.title} description={project.search.description} path={`/projects/${slug}`}
+      <ArticleJsonLd title={project.title} description={project.search?.description ?? project.description} path={`/projects/${slug}`}
         trail={[["Projects", "/projects"]]}
         details={{ about: { "@type": "WebSite", name: project.title, url: project.website } }} />
       <div className={`wrap ${styles.top}`}>

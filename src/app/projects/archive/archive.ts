@@ -44,7 +44,7 @@ export const archive = [
 export type ArchiveSlug = (typeof archive)[number]["slug"];
 
 export function archiveMetadata(slug: ArchiveSlug) {
-  const { title, description, search }: { title: string; description: string; search: SearchText } =
+  const { title, description, search }: { title: string; description: string; search?: SearchText } =
     archive.find((item) => item.slug === slug)!;
-  return pageMetadata(search.title ?? title, search.description ?? description, `/projects/archive/${slug}`);
+  return pageMetadata(search?.title ?? title, search?.description ?? description, `/projects/archive/${slug}`);
 }

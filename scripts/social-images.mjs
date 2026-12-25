@@ -50,6 +50,8 @@ const profile = mkdtempSync(join(tmpdir(), "social-images-"));
 const chrome = spawn(chromePath, [
   "--headless=new", "--remote-debugging-port=0", "--hide-scrollbars", `--user-data-dir=${profile}`, "about:blank",
 ], { stdio: ["ignore", "ignore", "pipe"] });
+// Listen now, because Chrome may fail to start or be gone before the cleanup runs.
+const closed = new Promise(done => chrome.once("close", done));
 try {
   const endpoint = await new Promise((found, failed) => {
     let log = "";
@@ -106,8 +108,7 @@ try {
     console.log(file, heading);
   }
 } finally {
-  chrome.removeAllListeners("exit");
   chrome.kill();
-  await once(chrome, "exit");
+  await closed;
   rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
 }

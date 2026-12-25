@@ -57,7 +57,7 @@ A new menu section also needs a `title`, which moves the page’s `h1` into the 
 
 ## Help people find a page
 
-1. Keep the page’s title and description true to what’s on it. Aim for a title under 60 characters and a description of 50 to 160. In the project, archive and writing lists, `search` replaces them in search results and shared links only. Published headlines stay as printed on the page.
+1. Keep the page’s title and description true to what’s on it. Aim for a title under 60 characters and a description of 50 to 160. In the project, archive and writing lists, an optional `search` replaces either one in search results and shared links only. Published headlines stay as printed on the page.
 2. Start `bun run dev`, then run `node scripts/social-images.mjs <path>`. It opens Chrome and draws the page’s sharing card from its stop and `h1`. Run it without a path to redraw every card after changing the scenery. Check the cards in `public/images/social` and commit them.
 3. Set `lastModified` in [the sitemap](../src/app/sitemap.ts) when the content changes. Don’t tie it to the build date.
 4. If a page moves, add a permanent redirect to [the Next.js configuration](../next.config.mjs).

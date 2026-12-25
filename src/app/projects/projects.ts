@@ -1,4 +1,4 @@
-import { pageMetadata } from "@/lib/page-metadata";
+import { pageMetadata, type SearchText } from "@/lib/page-metadata";
 
 // Cards and links use title and description. Search results and shared links use search.
 export const projects = [
@@ -62,6 +62,7 @@ export const projects = [
 export type ProjectSlug = (typeof projects)[number]["slug"];
 
 export function projectMetadata(slug: ProjectSlug) {
-  const { search } = projects.find((item) => item.slug === slug)!;
-  return pageMetadata(search.title, search.description, `/projects/${slug}`);
+  const { title, description, search }: { title: string; description: string; search?: SearchText } =
+    projects.find((item) => item.slug === slug)!;
+  return pageMetadata(search?.title ?? title, search?.description ?? description, `/projects/${slug}`);
 }
