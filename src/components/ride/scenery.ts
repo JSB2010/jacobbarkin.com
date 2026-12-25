@@ -93,7 +93,8 @@ const sights: Sight[] = [
   { x: at("Workbench"), clear: 320, reach: 480, branch: "projects", paint: mark.workbench },
   { x: divide, clear: 560, reach: 560, paint: mark.tunnel },
   { x: breck, clear: 500, reach: 620, paint: breckenridge },
-  { x: pass, clear: 390, reach: 470, paint: mark.boreas },
+  { x: pass, clear: 700, reach: 470, paint(c, { dark }) { rise(c, dark ? "#7389bb" : "#e9f4fb", 300, 74); } },
+  { x: pass, clear: 700, reach: 470, paint: mark.boreas },
   { x: end, clear: 330, reach: 360, paint: mark.endOfLine },
 ];
 const waiting = stops.filter(stop => stop.place !== "End of the line");
@@ -124,8 +125,8 @@ let land: ReturnType<typeof survey> | undefined;
 const city = [["", -640, 46, 150], ["", -585, 60, 206], ["clock", -506, 26, 196], ["", -470, 70, 176], ["", -392, 52, 236], ["vault", -330, 74, 262],
   ["", 262, 66, 254], ["", 336, 48, 190], ["", 392, 72, 226], ["", 474, 44, 166], ["", 528, 64, 204], ["", 606, 50, 140]] as const;
 
-/** Whoever is travelling goes in front of the land and behind the snow. */
-export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head, floor, dark, page, font }: View, travelers: () => void) {
+/** Whoever is travelling goes in front of the land and behind the snow, except a jet passing behind the ski lift. */
+export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head, floor, dark, page, font }: View, travelers: (back: boolean) => void) {
   const { far, middle, hills, resort, summit, plants, forest, flakes } = land ??= survey();
   const scene = { time, dark, font, anchor };
   // Everything stands on the track we're using.
@@ -274,7 +275,14 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
       lay(5, brand, above);
     }
     c.translate(0, track);
-    for (const sight of sights) place(sight.x, 1, sight.reach, () => sight.paint(c, scene), sight.x === airport.x ? west : present(sight));
+    for (const sight of sights) {
+      if (sight.paint === mark.boreas) {
+        c.translate(0, -track);
+        travelers(true);
+        c.translate(0, track);
+      }
+      place(sight.x, 1, sight.reach, () => sight.paint(c, scene), sight.x === airport.x ? west : present(sight));
+    }
     // In front of the hills, so none of them end in a bare slope.
     for (const plant of plants) {
       const { x, size, kind } = plant, sx = anchor + x - cam, shown = present(plant);
@@ -345,7 +353,7 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
     disc(c, page, sx, surface(stop.x), 6 * size);
   }
 
-  travelers();
+  travelers(false);
 
   if (winter > .02) {
     c.fillStyle = "#ffffff";

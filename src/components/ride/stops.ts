@@ -46,9 +46,9 @@ export const stops: Stop[] = [
   { x: 12640, path: "/projects/archive", label: "Project archive", place: "Workbench", branch: "projects" },
   { x: 15650, path: "/about", label: "About", place: "Breckenridge", title: "About me",
     text: "I love being outside in Colorado, whether I’m skiing, biking or running." },
-  { x: 17250, path: "/contact", label: "Contact", place: "Boreas Pass", title: "Get in touch",
+  { x: 17525, path: "/contact", label: "Contact", place: "Boreas Pass", title: "Get in touch",
     text: "Send me a note. I’d love to hear from you." },
-  { x: 18450, label: "Not found", place: "End of the line" },
+  { x: 18725, label: "Not found", place: "End of the line" },
 ];
 
 const by = (path: string) => stops.find(stop => stop.path === path)!;

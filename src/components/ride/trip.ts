@@ -23,7 +23,12 @@ const toward = (from: number, to: number, by: number) => from + clamp(to - from,
 const sign = (n: number): Dir => n < 0 ? -1 : 1;
 
 // The chairlift is one long loop: up the hill, round the top wheel, back down and round the bottom one.
-export const foot = breck.x + reach.lift, peak = pass.x - reach.lift, span = peak - foot, bend = 150;
+// It ends well short of Boreas Pass, and we ski the rest of the way.
+export const foot = breck.x + reach.lift, peak = pass.x - 400, span = peak - foot, bend = 150;
+/** The lift stands right beside two stops. Every other ride keeps to the open side of them: left of Breckenridge, right of Boreas Pass. */
+const open = (x: number): Dir | 0 => x === breck.x ? -1 : x === pass.x ? 1 : 0;
+/** Where a ride's door goes at a stop, measured from us. A jet is long, so beside the lift we walk out to it. */
+const door = (x: number, mode: Mode, usual: number) => open(x) * (mode === "jet" ? 215 : reach[mode]) || usual;
 const sitting = .5; // How far on we are when we reach the chair.
 export const loop = 2 * (span + bend), chairs = Math.round(loop / 290), spacing = loop / chairs;
 /** The cable rises to clear the rollers and comes down to meet each station. */
@@ -42,7 +47,7 @@ export interface Trip {
   t: number;
   x: number; v: number; from: number; goal: number; power: number; dir: Dir;
   ride: Mode | null; plan: Mode | null;
-  next: { mode: Mode; dir: Dir; pull: number; T: number } | null; // Pulling in while we're still getting off the last one.
+  next: { mode: Mode; dir: Dir; pull: number; T: number } | null; // What we'll take next, once the last ride is out of its way. `dir` is the way it faces.
   going: boolean; moving: boolean; quick: boolean; hauled: boolean;
   cue: number; // Seconds until the camera should set off.
   edge: number; leg: number; // While someone drags the land: the furthest it's been pulled this way, and which leg that's on.
@@ -93,9 +98,17 @@ export function route(x: number, goal: number, branch?: Branch): Mode {
   return stations.some(stop => stop.x > low && stop.x < high) ? "jet" : legMode(legAt((x + goal) / 2), sign(goal - x));
 }
 /** Seconds to get on or off. After a click we hurry on, but nothing waits for us to get off. */
-export const boarding = (s: Trip, mode: Mode) => s.quick && s.going ? .3 : (s.quick ? .65 : .85) + (mode === "jet" ? .2 : 0);
+export const boarding = (s: Trip, mode: Mode) => {
+  const hurry = s.quick && s.going, walk = mode === "jet" && open(s.x) ? hurry ? .15 : .35 : 0;
+  return walk + (hurry ? .3 : (s.quick ? .65 : .85) + (mode === "jet" ? .2 : 0));
+};
 // A jet still unloading at a stop shouldn't take off again when we drag.
 const inFlight = (s: Trip) => s.ride === "jet" && s.moving && s.plan === "jet";
+// Beside the lift, a ride pulls in facing it. Anywhere else it faces the way we're going.
+const facing = (s: Trip): Dir => {
+  const side = open(s.moving ? s.from : s.x);
+  return side && heavy(s.plan) && Math.abs(s.x - s.from) < 700 ? sign(-side) : s.dir;
+};
 
 /** Set off for another stop. Without a cue, we leave as soon as we're aboard, and boarding comes out of the ride. */
 export function go(s: Trip, goal: number, seconds: number, branch?: Branch, cue?: number) {
@@ -113,12 +126,11 @@ export function go(s: Trip, goal: number, seconds: number, branch?: Branch, cue?
   s.from = s.x;
   if (distance > .5) s.dir = sign(goal - s.x);
   s.plan = inFlight(s) ? "jet" : route(s.x, goal, branch);
-  if (s.plan === "lift" && s.x > peak) s.plan = "ski"; // Past the last chair.
-  if (s.next && (s.next.mode !== s.plan || s.next.dir !== s.dir)) s.next = null;
+  if (s.next && (s.next.mode !== s.plan || s.next.dir !== facing(s))) s.next = null;
   if (s.quick) {
-    s.T = Math.min(s.T, .2);
+    if (s.on < 1) s.T = Math.min(s.T, .2);
     if (s.next) s.next.T = Math.min(s.next.T, .2);
-    if (!s.moving) seconds -= heavy(s.plan) ? .48 : .37;
+    if (!s.moving) seconds -= boarding(s, s.plan) + (heavy(s.plan) ? .18 : .07);
   }
   // Enough to cover the distance in time, and to brake when someone picks a nearby stop at full speed.
   s.power = Math.max(4 * distance / seconds ** 2, Math.abs(s.v) * 1.3, 900);
@@ -132,7 +144,7 @@ export function haul(s: Trip, x: number, dt: number, branch?: Branch) {
     s.edge = s.x;
     s.leg = legAt(s.x + s.dir * 5);
     s.hauled = s.going = s.moving = s.quick = true;
-    s.T = Math.min(s.T, .2);
+    if (s.on < 1) s.T = Math.min(s.T, .2);
   }
   s.v += (by / dt - s.v) * (1 - Math.exp(-dt / .05));
   s.x = x;
@@ -157,6 +169,11 @@ export function haul(s: Trip, x: number, dt: number, branch?: Branch) {
 export const centre = (s: Trip) => s.x + s.m - s.veh * doorOf[s.ride ?? "run"] + (heavy(s.ride) ? pulling(s.ride, s.rideDir, s.pull) : 0);
 /** How far a ride still has to come before its door is where we're waiting. */
 export const pulling = (mode: Mode, dir: Dir, pull: number) => -dir * (mode === "jet" ? 1500 : 1000) * (1 - pull) ** 2;
+/** The middle of the ride that's coming for us. */
+export const coming = (s: Trip, { mode, dir, pull }: NonNullable<Trip["next"]>) => s.x + door(s.x, mode, reach[mode] * dir) - dir * doorOf[mode] + pulling(mode, dir, pull);
+/** A jet this far from where it stops is still on its way down, or already on its way up. */
+export const descent = (off: number) => clamp((Math.abs(off) - 120) * .24, 0, 118);
+export const altitude = (s: Trip) => s.ride === "jet" ? Math.max(s.alt, descent(pulling("jet", s.rideDir, s.pull))) : s.alt;
 /** A jet looks smaller the higher it gets, which also keeps its tail out of the page's title. */
 export const shrink = (alt: number) => 1 - .3 * clamp(alt / 118);
 
@@ -164,8 +181,8 @@ function release(s: Trip) {
   if (s.ride === "bike" && !s.moving) {
     s.bikeFace = sign(s.veh);
     s.parked = 1;
-  } else if (heavy(s.ride) || s.ride === "bike") {
-    s.away.push({ mode: s.ride, x: centre(s), v: s.v, dir: s.rideDir, veh: s.veh, alt: s.alt, doors: s.doors, age: 0, left: s.moving });
+  } else if (heavy(s.ride) && s.pull || s.ride === "bike") { // One that never got its turn isn't here to leave.
+    s.away.push({ mode: s.ride, x: centre(s), v: s.v, dir: !s.moving && open(s.x) || s.rideDir, veh: s.veh, alt: altitude(s), doors: s.doors, age: 0, left: s.moving });
   }
   s.ride = null;
   s.on = s.alt = s.pitch = s.doors = 0;
@@ -174,22 +191,32 @@ function release(s: Trip) {
 function meet(s: Trip, mode: Mode) {
   if (mode === "bike") return (racks.find(rack => Math.abs(rack - s.x) < 160) ?? s.x) - s.x;
   if (mode === "lift") return clamp(s.x, foot, peak) - s.x;
-  return s.moving ? 0 : reach[mode] * s.rideDir;
+  return s.moving ? 0 : door(s.x, mode, reach[mode] * s.rideDir);
 }
+// Off the edge of even a very wide screen.
+const gone = 1200;
+/** Is another ride still where this one has to come in? One that's climbing away only blocks a jet. */
+const blocked = (s: Trip, mode: Mode) => heavy(mode) && !s.moving && (!!s.next && heavy(s.ride)
+  || s.away.some(car => heavy(car.mode) && Math.abs(car.x - s.x) < gone && (mode === "jet" || car.alt < 160)));
+// Coming in over the lift, a jet rolls out past it onto the open side, then turns round to let us off.
+const rollout = (s: Trip) => s.ride === "jet" && !s.hauled && s.dir === open(s.goal);
+/** From Breckenridge to Baker’s Tank, a jet passes behind the lift and everything else. It parks clear of them all. */
+export const behind = (at: number) => at > breck.x - 220 && at < pass.x + 300;
 
 export function step(s: Trip, dt: number) {
   if (dt <= 0) return;
   s.t += dt;
   s.cue -= dt;
   s.late = s.late < .5 ? 0 : s.going ? s.late * Math.exp(-dt / .07) : Math.max(s.late - (60 + s.late * 2.6) * dt, 0);
-  const landed = s.moving || s.alt < 1; // Nobody gets off a jet in the air.
+  const landed = s.moving || !s.on || s.alt < 1 && s.pull === 1; // Nobody gets off a jet in the air.
+  if (s.plan === "lift" && s.x + s.v * .11 > peak) s.plan = "ski"; // We're off the chair as it reaches the top.
   if (s.going) {
     const plan = s.plan!, sec = s.moving ? .24 : boarding(s, plan);
     if (s.ride !== plan) {
-      s.next ??= { mode: plan, dir: s.dir, pull: 0, T: s.moving || s.quick ? .2 : clamp(s.cue - sec, .3, 1.5) };
+      s.next ??= { mode: plan, dir: facing(s), pull: 0, T: s.moving || s.quick ? .2 : clamp(s.cue - sec, .3, 1.5) };
       if (s.ride && landed) {
-        // Even during a swipe, leave time to come down the jet stairs.
-        const transfer = s.ride === "jet" ? .28 : .22;
+        // Even during a swipe, leave time to come down the jet stairs and walk back.
+        const transfer = s.ride === "jet" ? .28 + Math.abs(s.m) / 3000 : .22;
         s.on -= dt / (s.moving ? transfer : boarding(s, s.ride));
         if (s.on <= 0) release(s);
       }
@@ -204,17 +231,17 @@ export function step(s: Trip, dt: number) {
         if (plan === "bike") s.parked = 0;
       }
     } else if ((s.moving || s.cue <= sec) && s.late < 4 && (!heavy(plan) || s.pull >= (s.quick || s.moving ? .45 : 1))) {
-      s.rideDir = s.dir;
       // Nobody steps through a door that hasn't arrived.
       s.on = Math.min(s.on + dt / sec, heavy(plan) && s.pull < 1 ? Math.max(s.on, .3) : 1);
       if (s.on === 1 && s.cue <= 1e-6) s.moving = true;
+      if (s.on === 1 && s.moving) s.rideDir = rollout(s) && Math.abs(s.goal - s.x) < 12 && Math.abs(s.v) < 200 ? sign(-s.dir) : s.dir;
     }
   } else if (s.ride && landed) {
     s.on -= dt / boarding(s, s.ride);
     if (s.on <= 0) release(s);
   }
-  if (s.next) s.next.pull = Math.min(s.next.pull + dt / s.next.T, 1);
-  if (s.ride) s.pull = Math.min(s.pull + dt / s.T, 1);
+  if (s.next && !(s.next.pull === 0 && blocked(s, s.next.mode))) s.next.pull = Math.min(s.next.pull + dt / s.next.T, 1);
+  if (s.ride && !(s.pull === 0 && s.on === 0 && blocked(s, s.ride))) s.pull = Math.min(s.pull + dt / s.T, 1);
   if (s.ride !== "bike") s.parked = Math.min(s.parked + dt * 2, 1);
 
   if (s.moving && !s.hauled) {
@@ -236,15 +263,23 @@ export function step(s: Trip, dt: number) {
   const left = Math.abs(s.goal - s.x), near = left < Math.max(Math.abs(s.goal - s.from) / 2, s.hauled ? 0 : 450);
   if (s.on === 0) { if (s.ride) s.m = meet(s, s.ride); }
   else {
-    const mode = s.ride!, out = mode === "bike" ? (racks.find(rack => Math.abs(rack - s.goal) < 160) ?? s.goal) - s.goal : -reach[mode] * s.rideDir;
-    const target = mode === "jet" ? reach.jet * s.rideDir : s.moving ? near ? out : 0 : s.going ? meet(s, mode) : mode === "bike" ? meet(s, mode) : out;
-    const most = (Math.abs(s.v) * .6 + 40) * dt;
+    const mode = s.ride!, ahead = mode === "jet" ? reach.jet * s.rideDir : 0;
+    const out = mode === "bike" ? (racks.find(rack => Math.abs(rack - s.goal) < 160) ?? s.goal) - s.goal : mode === "lift" ? 0 : door(s.goal, mode, ahead || -reach[mode] * s.rideDir);
+    // Rolling out, it draws ahead of the camera the whole way down, unless we're going too fast to stop here.
+    const past = rollout(s) && s.rideDir === s.dir && lerp(ahead, out + 2 * doorOf.jet * s.dir, clamp(1 - Math.sqrt(Math.max(left - 200, Math.abs(s.v) / 8 - 200, 0) / 2800)));
+    const target = s.moving ? past || (near ? out : ahead) : s.going || mode === "bike" ? meet(s, mode) : out;
+    const most = (s.moving ? Math.abs(s.v) * .6 + 40 : Math.abs(target - s.m) * 3 + 40) * dt;
     s.m += clamp((target - s.m) * (1 - Math.exp(-dt / .14)), -most, most);
     // Keep the chair on its cable. Once our feet touch down during a drag,
     // let us follow the camera even if it has gone past the last tower.
     if (mode === "lift" && (s.on >= sitting || s.plan === "lift")) s.m = clamp(s.m, foot - s.x, peak - s.x);
   }
-  if (s.ride !== "commuter" && s.ride !== "train" && s.ride !== "lift" && (s.ride !== "bike" || s.on > .4)) s.veh = toward(s.veh, s.rideDir, dt * (s.quick ? 9 : 6));
+  if (s.ride !== "commuter" && s.ride !== "train" && s.ride !== "lift" && (s.ride !== "bike" || s.on > .4)) {
+    const veh = toward(s.veh, s.rideDir, dt * (s.quick ? 9 : 6));
+    // Beside the lift it turns on the spot, so its door swings round. Elsewhere there's room to swing the ride round its door.
+    if (heavy(s.ride) && !s.hauled && (open(s.from) || rollout(s))) s.m += (veh - s.veh) * doorOf[s.ride];
+    s.veh = veh;
+  }
   s.doors = toward(s.doors, s.ride && s.pull >= .92 && s.on < 1 ? 1 : 0, dt * (s.quick ? 12 : 5));
 
   // The jet lifts off as it gains speed and is down again before the stop. If we've just flown past it, we turn round first.
@@ -275,16 +310,19 @@ export function step(s: Trip, dt: number) {
   } else s.cable += 78 * dt;
   s.cable = (s.cable % loop + loop) % loop;
 
+  const rush = s.quick && s.going && heavy(s.plan); // Something's waiting for its place.
   for (const car of s.away) {
     car.age += dt;
     car.doors = Math.max(car.doors - dt * 5, 0);
-    // Left behind mid-ride, it slows and drops back. At a stop, it pulls away.
-    if (car.left) car.v += ((car.mode === "bike" ? 0 : 160 * car.dir) - car.v) * (1 - Math.exp(-dt * 4));
-    else if (car.age > .28) car.v += car.dir * (car.mode === "jet" ? 980 : 760) * dt;
+    // Left behind mid-ride, it goes back the way it came, or up if it's a jet. At a stop, it pulls away.
+    if (car.left) car.v += ((car.mode === "bike" ? 0 : car.mode === "jet" ? 160 * car.dir : -400 * car.dir) - car.v) * (1 - Math.exp(-dt * 6));
+    else if (rush || car.age > .28) car.v += car.dir * (car.mode === "jet" ? 980 : 760) * (rush ? 5 : 1) * dt;
+    if ((car.mode === "jet" || car.mode === "bus") && (rush || car.age > .28)) car.veh = toward(car.veh, car.left ? sign(car.v) : car.dir, dt * (rush ? 12 : 6));
     car.x += car.v * dt;
     if (car.mode === "jet") car.alt += car.left ? 260 * dt : Math.max(Math.abs(car.v) - 330, 0) * .42 * dt;
   }
-  s.away = s.away.filter(car => Math.abs(car.x - s.x) < 1900 && car.age < 7);
+  // Once one is out of sight we never catch it up.
+  s.away = s.away.filter(car => Math.abs(car.x - s.x) < (car.left ? 1900 : gone + 1) && car.age < 7);
 
   // How fast each of us is really moving over the ground sets our stride.
   const now = who(s), blend = 1 - Math.exp(-dt / .05);
@@ -313,11 +351,12 @@ const myself = .82, hisself = .8;
 export function who(s: Trip): { me: Spot; dog: Spot; seated: number } {
   const { on, ride } = s, home = 56 * s.face, short = s.late;
   if (heavy(ride)) {
-    const seat = seats[ride], jet = ride === "jet", enter = jet ? .62 : .36, mid = centre(s), k = jet ? shrink(s.alt) : 1;
+    const seat = seats[ride], jet = ride === "jet", enter = jet ? .62 : .36, mid = centre(s), alt = altitude(s), k = jet ? shrink(alt) : 1;
     const seated = ease(clamp((on - .62) / .38)), early = ease(clamp((on - (jet ? .5 : .3)) / .5)), ahead = Math.min(on * 1.18, 1); // Hagen goes first.
     const inside = (at: readonly [number, number], q: number, size: number): Spot =>
-      ({ x: mid + s.veh * k * lerp(seat.door, at[0], q), up: s.alt + k * lerp(seat.floor, at[1], q), size: size * k, inside: true });
-    const climb = (n: number) => jet ? clamp((n - .2) / .42) : 0, walk = (n: number) => ease(clamp(n / (jet ? .2 : .3)));
+      ({ x: mid + s.veh * k * lerp(seat.door, at[0], q), up: alt + k * lerp(seat.floor, at[1], q), size: size * k, inside: true });
+    const stroll = jet ? .2 + .25 * clamp((Math.abs(s.m) - 34) / 180) : .3; // How much of getting on is walking over to it.
+    const climb = (n: number) => jet ? clamp((n - stroll) / (.62 - stroll)) : 0, walk = (n: number) => ease(clamp(n / stroll));
     const outside = (n: number, from: number, size: number): Spot => ({
       x: s.x + lerp(from, s.m, walk(n)) + s.veh * 104 * climb(n) - short, inside: false,
       up: (jet ? 54 * climb(n) : 18 * ease(clamp((n - .24) / .12))) + roll(s.x) * (1 - walk(n)), size: size * lerp(1, seat.size / myself, climb(n)),

@@ -4,15 +4,15 @@ import { box, clamp, disc, line, shape, words, type Ctx, type Point } from "./dr
 import * as rides from "./rides";
 import { height, roll, sceneHeight, sunk, type View } from "./scenery";
 import { mainLine } from "./stops";
-import { bend, centre, chairs, doorOf, foot, hang, heavy, loop, peak, pulling, racks, reach, shrink, skiing, spacing, span, who, type Mode, type Spot, type Trip } from "./trip";
+import { altitude, behind, bend, centre, chairs, coming, descent, foot, hang, heavy, loop, peak, pulling, racks, shrink, skiing, spacing, span, who, type Mode, type Spot, type Trip } from "./trip";
 
 const [, , , laptop, breck, pass] = mainLine;
 // Turning round passes through a sliver, never through nothing.
 const thin = (n: number) => Math.abs(n) < .14 ? n < 0 ? -.14 : .14 : n;
 const nobody = () => {};
 
-/** `said` is how long ago someone petted Hagen, in seconds. */
-export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, dark, font }: View, s: Trip, said = 9) {
+/** `said` is how long ago someone petted Hagen, in seconds. `back` draws only what passes behind the land, and otherwise that's left out. */
+export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, dark, font }: View, s: Trip, back: boolean, said = 9) {
   const { ride, on } = s, { me, dog, seated } = who(s);
   const here = 516 + height(x, tracks);
   const level = (at: number) => Math.min(here - height(at, tracks), sceneHeight - 11), across = (at: number) => anchor + at - x;
@@ -52,7 +52,7 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
     paint();
     c.restore();
   };
-  rising(() => {
+  if (!back) rising(() => {
     for (const at of racks) {
       if (!seen(at)) continue;
       put(at, level(at) + 1, at < mainLine[1].x + 200 ? 1 : -1, 1, () => rides.rack(c, dark));
@@ -67,7 +67,7 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
 
   // Rides, whoever is in them, and rides on their way out.
   const vehicle = (mode: Mode, at: number, alt: number, veh: number, doors: number, pitch: number, inside: () => void) => {
-    if (!seen(at, 360)) return;
+    if (!seen(at, 360) || (mode === "jet" && behind(at)) !== back) return;
     const way = Math.sign(veh), look = { doors, wheel: at / (mode === "commuter" ? 10 : mode === "train" ? 9 : mode === "bike" ? 14 : 17) * way, dark, left: veh < 0, font };
     const slope = mode === "jet" ? 0 : Math.atan2(level(at + 90) - level(at - 90), 180);
     put(at, level(at) - alt, thin(veh), mode === "jet" ? shrink(alt) : mode === "bike" ? .82 : 1, () => {
@@ -85,24 +85,21 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
       else rides.bike(c, look);
     }, slope - pitch * way);
   };
-  // A jet coming in to pick us up is still on its way down.
-  const descent = (off: number) => Math.max(Math.abs(off) - 120, 0) * .24;
   const others = (jets: boolean) => {
     for (const car of s.away) {
       if ((car.mode === "jet") === jets) vehicle(car.mode, car.x, car.alt, car.veh, car.doors, jets && car.age > .3 ? Math.min(car.alt / 320, .2) : 0, nobody);
     }
     const { next } = s;
-    if (!next || !heavy(next.mode) || (next.mode === "jet") !== jets) return;
-    const off = pulling(next.mode, next.dir, next.pull);
-    vehicle(next.mode, x + (reach[next.mode] - doorOf[next.mode]) * next.dir + off, jets ? descent(off) : 0, next.dir, 0, 0, nobody);
+    if (!next?.pull || !heavy(next.mode) || (next.mode === "jet") !== jets) return; // At 0 it's still waiting its turn.
+    vehicle(next.mode, coming(s, next), jets ? descent(pulling(next.mode, next.dir, next.pull)) : 0, next.dir, 0, 0, nobody);
   };
   const aboard = () => {
-    if (!heavy(ride)) return;
-    const at = centre(s), alt = s.alt + (ride === "jet" ? descent(pulling(ride, s.rideDir, s.pull)) : 0), size = ride === "jet" ? shrink(alt) : 1;
+    if (!heavy(ride) || !s.pull) return;
+    const at = centre(s), alt = altitude(s), size = ride === "jet" ? shrink(alt) : 1;
     vehicle(ride, at, alt, s.veh, s.doors, s.pitch, () => {
       const local = (spot: Spot, paint: () => void) => {
         c.save();
-        c.translate((spot.x - at) / thin(s.veh) / size, (s.alt - spot.up) / size);
+        c.translate((spot.x - at) / thin(s.veh) / size, (alt - spot.up) / size);
         c.scale(spot.size / size, spot.size / size);
         paint();
         c.restore();
@@ -112,6 +109,11 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
       if (me.inside) local(me, () => jacob(cast.blend(afoot(), cast.sit(time), seated), false));
     });
   };
+  if (back) {
+    others(true);
+    if (ride === "jet") aboard();
+    return;
+  }
   others(false);
   if (ride !== "jet") aboard();
 

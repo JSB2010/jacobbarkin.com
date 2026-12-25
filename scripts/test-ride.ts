@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { conduct } from "../src/components/ride/conductor";
 import { menu } from "../src/components/ride/line";
 import { airport, branches, mainLine, stations, stops, type Branch } from "../src/components/ride/stops";
-import { arriving, begin, busy, centre, foot, go, haul, heavy, racks, route, step, who, type Mode, type Trip } from "../src/components/ride/trip";
+import { altitude, arriving, begin, behind, busy, centre, coming, foot, go, haul, heavy, racks, route, shrink, step, who, type Mode, type Trip } from "../src/components/ride/trip";
 
 // ---- What runs where
 const stopAt = (path: string) => stops.find(stop => stop.path === path)!;
@@ -25,7 +25,7 @@ const branchOf = (a: number, b: number) => stops.find(stop => stop.x === a)?.bra
 let farthest = 0, said = "";
 /** Steps the trip, and checks how far each of us moved on the screen. */
 function watch(trip: Trip, dt: number, note: string, move?: () => void) {
-  const was = who(trip), { x, ride, t, veh } = trip, middle = centre(trip);
+  const was = who(trip), { x, ride, t, veh, pull } = trip, middle = centre(trip);
   move?.();
   step(trip, dt);
   const now = who(trip);
@@ -36,15 +36,34 @@ function watch(trip: Trip, dt: number, note: string, move?: () => void) {
     if (moved > farthest) [farthest, said] = [moved, `${one} on ${trip.ride} at ${t.toFixed(2)}s, ${note}`];
   }
   assert.ok(trip.on >= 0 && trip.on <= 1, note);
+  // Under way, a jet flies the way we're going and stays in the picture. It only turns once it's all but stopped.
+  if (trip.ride === "jet" && trip.moving && !trip.hauled && trip.on === 1 && Math.abs(trip.goal - trip.x) > 12) {
+    assert.equal(trip.rideDir, trip.dir, `${note}: the jet flies backwards`);
+    assert.ok(Math.abs(centre(trip) - trip.x) < 400, `${note}: the jet is ${(centre(trip) - trip.x).toFixed()} units from the camera`);
+  }
   if (trip.ride === "lift" && now.seated > 0) assert.ok(Math.abs(trip.cable + foot - trip.x - trip.m) < 2, `${note}: we sat down before our chair came`);
-  // A ride turning round pivots on its door, so its middle swings. Otherwise it stays put.
-  if (heavy(trip.ride) && trip.ride === ride && trip.pull === 1 && trip.on > .4 && trip.veh === veh) {
-    assert.ok(Math.abs(centre(trip) - trip.x - middle + x) < 40, `${note}: the ${ride} jumped`);
+  // A ride turning round pivots on its door, so its middle swings, and one pulling in is still moving. Otherwise it stays put.
+  if (heavy(trip.ride) && trip.ride === ride && pull === 1 && trip.pull === 1 && trip.on > .4 && trip.veh === veh) {
+    assert.ok(Math.abs(centre(trip) - trip.x - middle + x) < 40 * Math.max(dt * 60, 1), `${note}: the ${ride} jumped`);
   }
 }
-function finish(trip: Trip, dt: number, note: string) {
+const half = { commuter: 253, train: 222, bus: 210, jet: 338 };
+/** No two rides share the picture's space. Only a jet passing behind the chairlift and Baker's Tank shares theirs. One can climb out over another. */
+function apart(trip: Trip, note: string, room = 650) {
+  const { x, ride, next } = trip, all: [string, number, number, number][] = [["lift", foot - 100, contact.x - 34, 0]];
+  const add = (mode: Mode | null, at: number, alt: number) => { if (heavy(mode) && !(mode === "jet" && behind(at))) all.push([mode, at - half[mode] * shrink(alt), at + half[mode] * shrink(alt), alt]); };
+  for (const car of trip.away) add(car.mode, car.x, car.alt);
+  if (next?.pull) add(next.mode, coming(trip, next), 0);
+  if (trip.pull) add(ride, centre(trip), altitude(trip));
+  all.forEach(([one, left, right, alt], i) => all.slice(i + 1).forEach(([other, start, end, up]) => {
+    const shared = Math.min(right, end, x + room) - Math.max(left, start, x - 800);
+    // A jet's nose is shorter than its tail, so a sliver isn't really touching.
+    assert.ok(shared < 30 || one !== "lift" && Math.abs(alt - up) > 150, `${note}: the ${other} and the ${one} share ${shared.toFixed()} units at ${trip.t.toFixed(2)}s`);
+  }));
+}
+function finish(trip: Trip, dt: number, note: string, room = 0) {
   let seconds = 0;
-  for (; busy(trip) && seconds < 20; seconds += dt) watch(trip, dt, note);
+  for (; busy(trip) && seconds < 20; seconds += dt) { watch(trip, dt, note); if (room) apart(trip, note, room); }
   assert.ok(seconds < 20, `${note}: stuck, ${JSON.stringify(trip)}`);
   assert.equal(trip.x, trip.goal, note);
   assert.ok(!trip.ride && !trip.next, note);
@@ -58,9 +77,9 @@ for (const a of pages) for (const b of pages) if (a !== b) {
   const trip = begin(a.x), note = `${a.label} to ${b.label}`, far = Math.abs(b.x - a.x);
   go(trip, b.x, 1 + far / 11000, branchOf(a.x, b.x));
   let seconds = 0;
-  for (; trip.going && seconds < 9; seconds += 1 / 120) watch(trip, 1 / 120, note);
+  for (; trip.going && seconds < 9; seconds += 1 / 120) { watch(trip, 1 / 120, note); apart(trip, note, 420); } // We stand further right on an inner page.
   assert.ok(seconds < 1.8 + far / 11000 * 1.15, `${note} takes ${seconds.toFixed(2)}s`);
-  finish(trip, 1 / 120, note);
+  finish(trip, 1 / 120, note, 420);
 }
 let seed = 7;
 const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -157,17 +176,28 @@ const tour = conduct({ ...parts(), stop: homeStop } as unknown as Parameters<typ
 const { trip } = started();
 const legs: [string, number, number][] = [];
 const opened = now;
-let left = 0, was = false;
-for (let i = 0; i < 62.5 * 50 && legs.length < 7; i++) {
-  const ride = trip.ride;
+let left = 0, was = false, ride: Mode | null = null;
+for (let i = 0; i < 62.5 * 60 && legs.length < 7; i++) {
   run(.016);
-  if (trip.moving && !was) left = now;
+  apart(trip, "the tour");
+  if (trip.moving && !was) [left, ride] = [now, trip.ride];
   if (!trip.moving && was) legs.push([ride!, (left - opened) / 1000, (now - opened) / 1000]);
   was = trip.moving;
 }
 assert.deepEqual(legs.map(([ride]) => ride).slice(0, 6), ["train", "bike", "run", "bus", "lift", "jet"], "the tour takes every ride, then flies home");
 assert.ok(legs[0][1] < 5.2, `the tour leaves Union Station after ${legs[0][1]}s`);
 assert.ok(Math.abs(legs[4][2] - 32.2) < .5, `the tour reaches Contact after ${legs[4][2]}s`);
+assert.ok(legs[6][1] - legs[5][2] < 5.2, `the light rail waits for the jet to clear, but not for ${(legs[6][1] - legs[5][2]).toFixed(1)}s`);
+// Changing our minds while the next ride is still waiting its turn.
+for (const [from, to, then] of [["/about", "/projects", "/public-transportation"], ["/", "/about", "/contact"]]) {
+  const trip = begin(stopAt(from).x), hop = (path: string) => go(trip, stopAt(path).x, 1.5, path === "/public-transportation" ? "writing" : undefined);
+  hop(to);
+  while (trip.going) step(trip, 1 / 60);
+  hop("/");
+  for (let i = 0; i < 25; i++) step(trip, 1 / 60);
+  hop(then);
+  finish(trip, 1 / 60, `${from} to ${to}, then ${then}`);
+}
 
 // ---- Dragging
 const pointer = (type: string, x: number) => canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: 420, pointerType: "touch" }));

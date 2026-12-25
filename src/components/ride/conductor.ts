@@ -154,7 +154,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
       on: { writing: smooth(on.writing, 0, 1), projects: smooth(on.projects, 0, 1) },
       page: dark ? "#0c1520" : "#ffffff", font: fontFamily,
     };
-    draw(c, view, () => travelers(c, view, trip, said ?? undefined));
+    draw(c, view, back => travelers(c, view, trip, back, said ?? undefined));
     clouds.style.transform = `translate3d(${-((x * .07 + time * 5) % 900)}px, ${drift}px, 0)`;
     dusk.style.opacity = String(smooth(x, 13600, 16800));
     const named = hover ?? look, half = sign.offsetWidth / 2 + 10;

@@ -21,7 +21,7 @@ export interface Small {
 export const between = (from: Stop, to: Stop) => route(from.x, to.x, from.branch ?? to.branch);
 export const fromTrip = (s: Trip, riding: boolean, dark: boolean): Small => ({
   mode: riding && s.ride && s.on > .5 ? s.ride : null, kit: riding ? s.kit : "fleece", time: s.t, gone: s.x, gait: s.gait,
-  pace: riding ? clamp(Math.abs(s.u) / 260) : 0, left: (riding && s.ride ? s.veh : s.face) < 0, dark,
+  pace: riding ? clamp(Math.abs(s.u) / 260) : 0, left: (riding && s.ride ? s.dir : s.face) < 0, dark,
 });
 
 export function small(c: Ctx, { mode, kit, time, gone, gait, pace, left = false, dark }: Small) {

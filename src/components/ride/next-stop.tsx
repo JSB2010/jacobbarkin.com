@@ -47,7 +47,7 @@ function Arrival({ from, next }: { from: Stop; next: Stop }) {
       };
       c.setTransform(scale, 0, 0, scale, 0, head * scale);
       c.clearRect(0, -head, width, height);
-      scene.draw(c, view, () => crew!.travelers(c, view, trip));
+      scene.draw(c, view, back => crew!.travelers(c, view, trip, back));
     };
     const frame = (now: number) => {
       if (disposed) return;

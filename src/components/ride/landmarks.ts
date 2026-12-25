@@ -907,16 +907,16 @@ function bakersTank(c: Ctx, dark: boolean) {
 }
 
 // Boreas Pass had a railroad of its own once. The section house is still there.
+// Everything is left of the stop, and the right is clear for a jet.
 export function boreas(c: Ctx, { time, dark }: Scene) {
   const snow = dark ? "#8fa6d6" : "#f6fbff", log = dark ? "#5a4452" : "#8c5b38", gap = dark ? "#453347" : "#6b4328", glass = dark ? "#ffcf7d" : "#ffe3a1";
-  rise(c, dark ? "#7389bb" : "#e9f4fb", 300, 74);
   c.save();
-  c.translate(183, -72);
+  c.translate(-79, -72);
   c.scale(.84, .84);
   bakersTank(c, dark);
   c.restore();
   c.save();
-  c.translate(116, -72);
+  c.translate(-146, -72);
   c.scale(.63, .63);
   if (dark) glow(c, "#ffbe5c66", -110, -40, 170);
   box(c, dark ? "#7d6a72" : "#9a8f86", -62, -150, 24, 60);
@@ -942,7 +942,7 @@ export function boreas(c: Ctx, { time, dark }: Scene) {
   c.restore();
   // Letters come and go from the mailbox beside the path.
   c.save();
-  c.translate(34, -10);
+  c.translate(-228, -10);
   c.scale(.52, .52);
   box(c, gap, 122, -56, 16, 58);
   const flag = Math.sin(time * 1.1) > -.4 ? 0 : 1.2;
