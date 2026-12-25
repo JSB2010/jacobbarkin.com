@@ -53,7 +53,7 @@ Every public page is a stop on one line. Hagen and I travel between them. The me
 
 New articles stop at the newsstand without any changes. Add a new paper’s path to `papers` in `stops.ts` so it stops at the library.
 
-A new menu section also needs a `title`, which moves the page’s `h1` into the sky, and a `text` caption for the homepage. The homepage shows one caption at a time beside a button to the page, and we wait at each stop long enough to read it, so keep it under about 25 words. Leave the `h1` out of the page itself. The header has room for six sections. A new section also needs a ride: add how we get there to `legs` in `trip.ts`.
+A new menu section also needs a `title`, which moves the page’s `h1` into the sky, and a `text` caption for the homepage. The homepage shows one caption at a time beside a button to the page, and we wait at each stop long enough to read it, so keep it under about 25 words. Leave the `h1` out of the page itself. The header has room for six sections. A new section also needs a ride. Put how we get there in `legs` in `trip.ts`, in the same order as the stops. `trip.ts` and [travelers.ts](../src/components/ride/travelers.ts) also pick stops out of `mainLine` by position for the bike racks, bus stops and chairlift, so update those too, or the lift ends up at the wrong pages. Then update the rides that [the ride test](../scripts/test-ride.ts) expects.
 
 ## Help people find a page
 

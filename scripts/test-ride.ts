@@ -177,6 +177,14 @@ assert.ok(["train", "bike", "run"].every(ride => rides.has(ride)), `dragging pas
 pointer("pointerup", -5700);
 run(3);
 assert.ok(mainLine.some(stop => stop.x === trip.x), "letting go carries on to a stop");
+// Resting a finger on the scene for a whole ride doesn't strand the tour at the next stop.
+tour.depart(homeStop);
+run(4);
+assert.equal(trip.x, homeStop.x, "back at Union Station before pressing");
+pointer("pointerdown", 900);
+run(24);
+pointer("pointerup", 900);
+assert.ok(trip.x > advocacy.x, "the tour carries on under a resting finger");
 tour.stop();
 
 // ---- Going home. The page can open before we've even left, and the tour mustn't take over.

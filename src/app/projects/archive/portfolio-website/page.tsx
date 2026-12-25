@@ -217,8 +217,8 @@ export default function PortfolioWebsitePage() {
               I can. In the redesign, the whole site is one trip. The homepage is
               Union Station. Advocacy is the State Capitol, Writing is Kent Denver
               and About is Breckenridge. When you click a link, my dog Hagen and I
-              head there by light rail, bike, bus or chairlift, or on foot. If it’s
-              more than one section away, we fly.
+              head there by light rail, bike, bus or chairlift, on skis or on foot.
+              If it’s more than one section away, we fly.
             </p>
             <p>
               Dark mode turns the scene to night and lights the windows. You can

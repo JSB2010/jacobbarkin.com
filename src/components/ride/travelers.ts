@@ -59,7 +59,7 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
       if (ride !== "bike") put(at, level(at), s.bikeFace, .82, () => { c.globalAlpha *= s.parked; rides.bike(c, { dark }); });
     }
     for (const at of [laptop.x + 92, breck.x - 92]) if (seen(at)) put(at, level(at) + 2, 1, 1, () => rides.busStop(c, dark));
-    const left = kit === "ski" ? changing ? 1 - s.spin : 0 : changing && s.kit === "ski" ? s.spin * 2 - 1 : 1;
+    const left = !changing ? Number(kit !== "ski") : s.into === "ski" ? 1 - s.spin : s.kit === "ski" ? s.spin : 1;
     for (const at of [breck.x + 84, pass.x - 84]) {
       if (seen(at) && left > .02) put(at, level(at) + 3 + (1 - left) * 26, 1, .82, () => { c.globalAlpha *= left; rides.skis(c, dark); });
     }
@@ -132,8 +132,16 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
         c.translate(0, 176);
         rides.chair(c, dark, () => {
           if (!ours) return;
-          c.save(); c.translate(20, -34); c.scale(.8, .8); hagen(cast.dogSit(time)); c.restore();
-          c.save(); c.translate(-12, -34); c.scale(.82, .82); jacob(cast.blend(afoot(), cast.chair(time), seated)); c.restore();
+          // We step up from the ground, so draw us where we are, not in our seats already.
+          const place = (spot: Spot, paint: () => void) => {
+            c.save();
+            c.translate(spot.x - p, hang(p) - spot.up);
+            c.scale(spot.size, spot.size);
+            paint();
+            c.restore();
+          };
+          place(dog, () => hagen(paws(seated)));
+          place(me, () => jacob(cast.blend(afoot(), cast.chair(time), seated)));
         });
         c.restore();
       }

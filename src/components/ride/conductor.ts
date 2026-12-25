@@ -186,7 +186,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     }
     const { x } = trip, still = !trip.moving;
     if (!still) wait = 0;
-    if (touring && !still && !drag) {
+    if (touring && !still) {
       toward(touring);
       touring = null;
       steered = false;

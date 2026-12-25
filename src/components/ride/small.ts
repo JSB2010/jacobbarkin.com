@@ -1,4 +1,4 @@
-// The same trip, small enough for the menu. We stand on y = 0, and nothing is taller than 20 pixels.
+// The same trip, small enough for the menu. We stand on y = 0, and nothing is taller than the 22 pixels the reading bar shows.
 import * as cast from "./cast";
 import { clamp, type Ctx } from "./draw";
 import * as rides from "./rides";
@@ -35,7 +35,7 @@ export function small(c: Ctx, { mode, kit, time, gone, gait, pace, left = false,
   // Lit windows stay bright, whatever the page looks like.
   const jacob = (pose: cast.Pose) => cast.jacob(c, pose, { kit, time, left }), hagen = (pose: cast.Dog) => cast.hagen(c, pose, { time });
   const look = { wheel: gone / 12, dark, left, time }, sit = () => hagen(cast.dogSit(time));
-  const size = mode === "train" || mode === "bus" ? .14 : mode === "jet" ? .1 : mode === "lift" ? .16 : .175;
+  const size = mode === "train" || mode === "bus" ? .14 : mode === "jet" ? .093 : mode === "lift" ? .139 : .175;
   c.save();
   c.scale(left && mode !== "lift" ? -size : size, size);
   if (mode === "train") rides.train(c, look, () => { at(131, -46, .8, sit); at(93, -26, .82, () => jacob(cast.sit(time))); });
