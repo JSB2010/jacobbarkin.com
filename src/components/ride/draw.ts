@@ -4,6 +4,7 @@ export type Ctx = CanvasRenderingContext2D;
 export type Point = [number, number];
 
 export const clamp = (n: number, low = 0, high = 1) => Math.min(Math.max(n, low), high);
+export const mixed = (a: number, b: number, t: number) => a + (b - a) * t;
 export const smooth = (n: number, from: number, to: number) => {
   const t = clamp((n - from) / (to - from));
   return t * t * (3 - 2 * t);
@@ -64,7 +65,7 @@ export function peaks(seed: number, from: number, to: number, gap: Point, height
   return result;
 }
 
-export function box(c: Ctx, color: string, x: number, y: number, w: number, h: number, r: number | number[] = 0) {
+export function box(c: Ctx, color: string | CanvasGradient, x: number, y: number, w: number, h: number, r: number | number[] = 0) {
   c.fillStyle = color;
   c.beginPath();
   if (r) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
@@ -118,7 +119,7 @@ export function turned(c: Ctx, x: number, y: number, angle: number, paint: () =>
   paint();
   c.restore();
 }
-// Lift a landmark above the roof of the train.
+// Lift a landmark above the roof of a train.
 export function rise(c: Ctx, color: string, half: number, height: number) {
   c.fillStyle = color;
   c.beginPath();
@@ -159,21 +160,4 @@ export function aspen(c: Ctx, x: number, y: number, h: number, color: string, tr
     box(c, trunk, x + dx - 1.6, y - h * tall * .7, 3.2, h * tall * .7);
     disc(c, color, x + dx, y - h * tall * .7, h * .13, h * .29);
   }
-}
-
-export function person(c: Ctx, x: number, y: number, shirt: string, hair: string, time = 0, waving = false) {
-  const skin = "#e9b795";
-  c.lineCap = "round";
-  line(c, "#27364a", 4.6, [[x - 3, y - 20], [x - 3.6, y - 2]]);
-  line(c, "#27364a", 4.6, [[x + 3, y - 20], [x + 3.6, y - 2]]);
-  line(c, shirt, 4, [[x - 6, y - 36], [x - 8.5, y - 22]]);
-  if (waving) line(c, shirt, 4, [[x + 6, y - 36], [x + 12, y - 44], [x + 12 + Math.sin(time * 7) * 5, y - 56]]);
-  else line(c, shirt, 4, [[x + 6, y - 36], [x + 8.5, y - 22]]);
-  c.lineCap = "butt";
-  box(c, shirt, x - 7, y - 41, 14, 23, 5);
-  disc(c, skin, x, y - 48, 6);
-  c.fillStyle = hair;
-  c.beginPath();
-  c.arc(x, y - 49.5, 6.6, Math.PI, 0);
-  c.fill();
 }

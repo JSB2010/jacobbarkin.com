@@ -8,51 +8,56 @@ import { ArrowRight } from "lucide-react";
 import { clamp } from "./draw";
 import { useRide } from "./line";
 import { nextStop, stopFor, type Stop } from "./stops";
+import type { Trip } from "./trip";
 import styles from "./ride.module.css";
 
-/** Every page ends at dusk, with a train pulling in for the next one. */
+/** Every page ends at dusk, as we pull in to the next one. */
 export function NextStop() {
   const stop = stopFor(usePathname() ?? "/");
   const next = stop && nextStop(stop);
-  return next && <Departure key={next.x} next={next} />;
+  return next && <Arrival key={stop.x + "–" + next.x} from={stop} next={next} />;
 }
 
-function Departure({ next }: { next: Stop }) {
+function Arrival({ from, next }: { from: Stop; next: Stop }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const name = useRef<HTMLSpanElement>(null);
   const { resolvedTheme } = useTheme();
   const { playing } = useRide();
-  const view = useRef({ time: 0, arrival: 0 });
+  const ride = useRef<Trip | null>(null);
 
   useEffect(() => {
     const node = canvas.current, label = name.current, c = node?.getContext("2d");
     if (!node || !label || !c) return;
     const dark = resolvedTheme === "dark", { fontFamily } = getComputedStyle(document.body);
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0, then = 0, scene: typeof import("./scenery") | undefined, shown = false, asked = false;
+    // Opened while paused or with reduced motion, we're already there. Paused on the way, we wait where we are.
+    const still = !playing || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0, then = 0, shown = false, asked = false;
+    let scene: typeof import("./scenery") | undefined, crew: typeof import("./travelers") | undefined, trips: typeof import("./trip") | undefined;
     let disposed = false;
     const paint = () => {
-      if (disposed || !scene || !node.height) return;
-      const words = label.offsetHeight, zoom = scene.zoom(node.clientWidth, node.clientHeight - words);
+      if (disposed || !scene || !crew || !trips || !node.height) return;
+      const words = label.offsetHeight;
+      // From a branch line, the landmarks behind us stand on higher ground.
+      const zoom = scene.zoom(node.clientWidth, node.clientHeight - words - (next.branch ? 24 : 0));
       const width = node.clientWidth / zoom, height = node.clientHeight / zoom, head = height - scene.sceneHeight, scale = node.width / width;
-      const { time, arrival } = view.current, left = still ? 0 : (1 - clamp(arrival / 2)) ** 3;
-      c.setTransform(scale, 0, 0, scale, 0, head * scale);
-      c.clearRect(0, -head, width, height);
-      scene.draw(c, {
-        width, anchor: width * (node.clientWidth < 700 ? .5 : .68), x: next.x, train: next.x - left * (width * .7 + 260),
-        time: time + 4, intro: 1, doors: still ? 1 : clamp((arrival - 2.1) * 2), forward: true, dark: true,
+      const arriving = () => trips!.arriving(next.x, next.x > from.x ? 900 : -900, trips!.route(from.x, next.x, from.branch ?? next.branch));
+      const trip = ride.current ??= still ? trips.settle(arriving(), next.x) : arriving();
+      const view = {
+        width, anchor: width * (node.clientWidth < 700 ? .5 : .68), x: trip.x, time: trip.t, intro: 1, dark: true,
         on: { writing: next.branch === "writing" ? 1 : 0, projects: next.branch === "projects" ? 1 : 0 },
         head, floor: words / zoom - head, page: dark ? "#0c1520" : "#ffffff", font: fontFamily,
-      });
+      };
+      trip.sight = view.anchor;
+      c.setTransform(scale, 0, 0, scale, 0, head * scale);
+      c.clearRect(0, -head, width, height);
+      scene.draw(c, view, back => crew!.travelers(c, view, trip, back));
     };
     const frame = (now: number) => {
       if (disposed) return;
-      const dt = clamp((now - then) / 1000, 0, .05);
+      if (ride.current) trips!.step(ride.current, clamp((now - then) / 1000, 0, .05));
       then = now;
-      if (playing) view.current.time += dt;
-      view.current.arrival += dt;
       paint();
-      raf = playing || view.current.arrival < 2.8 ? requestAnimationFrame(frame) : 0;
+      raf = requestAnimationFrame(frame);
     };
     const run = () => {
       if (disposed || raf || !shown || !scene || still) return;
@@ -67,16 +72,16 @@ function Departure({ next }: { next: Stop }) {
       paint();
     });
     resize.observe(node);
-    // Get the scene ready just before it's needed, then hold the train until it can be seen.
+    // Get the scene ready just before it's needed, then wait to pull in until we can be seen.
     const visible = new IntersectionObserver(entries => {
       if (disposed) return;
       const { isIntersecting, intersectionRatio } = entries[entries.length - 1];
       shown = isIntersecting && intersectionRatio > .3;
       if (isIntersecting && !asked) {
         asked = true;
-        void import("./scenery").then(loaded => {
+        void Promise.all([import("./scenery"), import("./travelers"), import("./trip")]).then(loaded => {
           if (disposed) return;
-          scene = loaded;
+          [scene, crew, trips] = loaded;
           paint();
           run();
         });
@@ -91,7 +96,7 @@ function Departure({ next }: { next: Stop }) {
       resize.disconnect();
       visible.disconnect();
     };
-  }, [next, resolvedTheme, playing]);
+  }, [from, next, resolvedTheme, playing]);
 
   return (
     <nav aria-label="Next stop" className={styles.next}>

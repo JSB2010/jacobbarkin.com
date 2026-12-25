@@ -10,7 +10,7 @@ export default function Credits() {
     <article className={`wrap ${styles.credits}`}>
       <h1 className="display">Credits</h1>
       <p className="lead">
-        The train and everything it passes are drawn in code. The photos of me <Link href="/about#outside">skiing, biking and running</Link>,
+        The scenery is drawn in code, along with Hagen, me and everything we ride. RTD, Bustang, Boeing and Breckenridge have no connection to this site. The photos of me <Link href="/about#outside">skiing, biking and running</Link>,
         the one of <Link href="/about#hagen">Hagen</Link>, the mountain view on <Link href="/contact">Contact</Link>, and the YouthBiz gala and
         Colorado State Capitol photos on the{" "}
         <Link href="/advocacy">Advocacy page</Link> come from my photo library.

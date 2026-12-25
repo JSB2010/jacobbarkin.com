@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { classOf, schoolYears } from "../src/app/about/school-years";
 import { changedDetails } from "../src/app/admin/submissions/[id]/client-page";
@@ -7,10 +7,11 @@ import { replyHref } from "../src/lib/api/submissions";
 import { archive } from "../src/app/projects/archive/archive";
 import { projects } from "../src/app/projects/projects";
 import sitemap from "../src/app/sitemap";
+import { groups } from "../src/app/site-pages";
 import { socialImage } from "../src/lib/page-metadata";
 import { articles, newsroomRoles, papers, research } from "../src/app/writing/collection";
 import { getPrintLayout, previews } from "../src/app/writing/print/layouts";
-import { branches, nextStop, sectionOf, stopFor, stops } from "../src/components/ride/stops";
+import { airport, branches, home, mainLine, nextStop, sectionOf, stopFor, stops } from "../src/components/ride/stops";
 import { documentSection } from "../src/components/site-vitals";
 
 // A delayed metric belongs to the document load, even after navigation.
@@ -52,6 +53,16 @@ function checkWebp(path: string) {
 
 const paths = sitemap().map(({ url }) => new URL(url).pathname);
 unique(paths, "sitemap path");
+const listed = groups.flatMap(group => group.links), directory = listed.map(link => link.href);
+unique(directory, "directory link");
+assert.deepEqual(new Set(paths), new Set(listed.filter(link => !link.noindex).map(link => link.href)));
+for (const file of readdirSync("src/app", { recursive: true, encoding: "utf8" })) {
+  if (!/(^|\/)page\.tsx$/.test(file) || file.includes("[") || file.startsWith("admin/")) continue;
+  const path = "/" + file.replace(/\/?page\.tsx$/, "");
+  const link = listed.find(({ href }) => href === path);
+  assert.ok(link, `Missing from the public directory: ${path}`);
+  assert.equal(!!link.noindex, readFileSync(`src/app/${file}`, "utf8").includes("index: false"), `Its robots tag and noindex in site-pages.ts disagree: ${path}`);
+}
 for (const path of paths) {
   assert.ok(statSync(`public${socialImage(path)}`, { throwIfNoEntry: false })?.isFile(), `Run node scripts/social-images.mjs ${path}`);
 }
@@ -81,7 +92,16 @@ for (const { slug } of papers) assert.equal(stopFor(`/writing/${slug}`)?.label, 
 for (const [from, to] of [["/projects", "About"], ["/projects/safe-online-exam", "Project archive"], ["/projects/archive", "About"], ["/projects/kenzis", "Kent Denver Alerts"], ["/contact", "Home"]]) {
   assert.equal(nextStop(stopFor(from)!).label, to);
 }
-for (const path of ["/admin/dashboard", "/sign-in", "/embed", "/writing/paper.pdf"]) assert.equal(stopFor(path), null);
+for (const path of ["/signatures", "/embed/debug", "/embed", "/credits", "/privacy", "/sitemap"]) {
+  assert.equal(stopFor(path), airport);
+  assert.ok(directory.includes(path));
+}
+assert.equal(nextStop(airport), home);
+assert.deepEqual(mainLine.map(stop => stop.path), ["/", "/advocacy", "/writing", "/projects", "/about", "/contact"]);
+for (const path of ["/admin/dashboard", "/sign-in", "/signatures/sample/html", "/embed/credit.js", "/writing/paper.pdf"]) {
+  assert.equal(stopFor(path), null);
+  assert.ok(!directory.includes(path));
+}
 
 assert.ok(schoolYears.length);
 const grades = ["Freshman", "Sophomore", "Junior", "Senior"];

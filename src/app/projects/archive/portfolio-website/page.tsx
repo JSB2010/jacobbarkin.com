@@ -214,20 +214,21 @@ export default function PortfolioWebsitePage() {
           <div className={styles.copy}>
             <p>
               I can’t drive because of my vision, so I take public transit whenever
-              I can. In the redesign, the whole site is one railway. The homepage is
+              I can. In the redesign, the whole site is one trip. The homepage is
               Union Station. Advocacy is the State Capitol, Writing is Kent Denver
-              and About is Breckenridge. When you click a link, the train leaves for
-              that page.
+              and About is Breckenridge. When you click a link, my dog Hagen and I
+              head there by light rail, bike, bus or chairlift, on skis or on foot.
+              If it’s more than one section away, we fly.
             </p>
             <p>
               Dark mode turns the scene to night and lights the windows. You can
-              pause the train, and it stays parked if your device is set to reduce
+              pause the trip, and we stay put if your device is set to reduce
               motion. If your browser can’t draw the scene, the page still works
               without it.
             </p>
             <p>
               There’s less running behind it, too. In the Next.js version, 85 files
-              were marked to run in your browser. Now it’s 41, including the train.
+              were marked to run in your browser. Now it’s 42, including the whole trip.
             </p>
           </div>
         </div>

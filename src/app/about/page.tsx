@@ -232,8 +232,8 @@ export default function AboutPage() {
         <div className={styles.prose}>
           <h2 id="hagen"><PawPrint size={34} aria-hidden /> My dog, Hagen</h2>
           <p>
-            He’s a chocolate Lab. You’ll also find him waiting for the train at the
-            stations on this site. Pet him and he’ll say hello.
+            He’s a chocolate Lab. He also comes along on every trip at the top of
+            this site. Pet him when we stop and he’ll say hello.
           </p>
         </div>
         <Image src="/photos/display/hagen.webp" width={960} height={720} unoptimized

@@ -1,6 +1,6 @@
 // Everything the train passes. Each landmark is drawn around x = 0 with the
-// track at y = 0. A stopped train covers the lowest 95 units.
-import { aspen, box, clamp, disc, glow, line, mix, person, pine, random, ring, rise, shape, smoke, smooth, tree, turned, words, type Ctx, type Point } from "./draw";
+// track at y = 0. A stopped train or bus covers the lowest 140 units.
+import { aspen, box, clamp, disc, glow, line, mix, pine, random, ring, rise, shape, smoke, smooth, tree, turned, words, type Ctx, type Point } from "./draw";
 
 export const lawn = (dark: boolean) => dark ? "#24564f" : "#4fae6c";
 
@@ -8,6 +8,7 @@ export interface Scene {
   time: number;
   dark: boolean;
   font: string;
+  anchor: number; // Room to the left of a stop when the camera is there.
 }
 
 export function tower(c: Ctx, x: number, w: number, h: number, kind: string, wall: string, side: string, dark: boolean, seed: number) {
@@ -130,11 +131,15 @@ export function stateCapitol(c: Ctx, { time, dark }: Scene) {
 
 // Kent Denver's folded roofs, tall glass and brick, between a cottonwood and a spruce.
 const roof: Point[] = [[-352, -72], [-204, -150], [-62, -112], [66, -136]];
-export function school(c: Ctx, { time, dark }: Scene) {
+export function school(c: Ctx, { time, dark }: Scene, winter = false) {
   const brick = dark ? "#7a4459" : "#a9563f", band = dark ? "#63374f" : "#8d4432", frame = dark ? "#1a2240" : "#27343f";
   const glass = dark ? "#ffc56b" : "#4d8299", sheen = dark ? "#ffd995" : "#6fa6ba", trunk = dark ? "#2c2c4c" : "#6d5242", edge = dark ? "#c3cfe6" : "#ffffff";
-  aspen(c, -352, 0, 176, dark ? "#8f6a2c" : "#f0b429", trunk);
-  aspen(c, -318, 0, 140, dark ? "#7c5a28" : "#e09a22", trunk);
+  if (winter) {
+    pine(c, -338, 0, 167, dark ? "#1b4158" : "#17716f", .85);
+  } else {
+    aspen(c, -352, 0, 176, dark ? "#8f6a2c" : "#f0b429", trunk);
+    aspen(c, -318, 0, 140, dark ? "#7c5a28" : "#e09a22", trunk);
+  }
   const wall = (x: number, w: number, color: string, top = 0) => {
     c.save();
     c.beginPath();
@@ -163,9 +168,15 @@ export function school(c: Ctx, { time, dark }: Scene) {
   for (const x of [-338, -296]) line(c, frame, 4, [[x, 0], [x, x < -300 ? -76 : -98]]);
   shape(c, dark ? "#8493b3" : "#cfd8dd", [...roof.map(([x, y]): Point => [x, y + 9]), [50, -118], [-62, -96], [-204, -134], [-318, -76]]);
   line(c, edge, 11, roof);
+  if (winter) {
+    box(c, edge, 46, -164, 54, 11, 5);
+    for (const [x, y] of roof) disc(c, edge, x, y - 3, 14, 6);
+  }
   // The front door.
   box(c, dark ? "#ffe0a0" : "#8fc0cf", -14, -44, 36, 44);
   line(c, frame, 3, [[4, -44], [4, 0]]);
+  box(c, frame, -24, -48, 56, 5);
+  for (const x of [-3, 9]) box(c, frame, x, -27, 2, 9);
   for (const step of [0, 1]) box(c, dark ? "#7d88a5" : "#d8d2c6", -26 - step * 8, -8 + step * 4, 60 + step * 16, 4);
   line(c, dark ? "#8fa3cc" : "#8595a3", 3, [[-238, 0], [-238, -208]]);
   colorado(c, -237, -206, .8, time);
@@ -216,74 +227,6 @@ export function frontPage(c: Ctx, { time, dark, font }: Scene) {
   c.lineCap = "butt";
 }
 
-export function runner(c: Ctx, x: number, y: number, time: number, cold = false) {
-  const stride = time * 11, skin = "#f3cdb5", leg = cold ? "#22365c" : skin, arm = cold ? "#e8622a" : skin;
-  c.lineCap = "round";
-  for (const phase of [0, Math.PI]) {
-    const swing = Math.sin(stride + phase), knee: Point = [x + swing * 9, y - 15];
-    line(c, leg, 4.5, [[x, y - 26], knee, [x + swing * 13 - Math.max(-swing, 0) * 5 - 2, y - 2 - Math.max(-swing, 0) * 9]]);
-    line(c, arm, cold ? 4.4 : 3.4, [[x + 1, y - 43], [x - swing * 7, y - 35], [x - swing * 7 + 7, y - 38]]);
-  }
-  box(c, cold ? leg : "#c8242f", x - 5.5, y - 31, 11, 9, 2);
-  box(c, cold ? arm : "#17284a", x - 5, y - 46, 11, 17, 3);
-  if (!cold) box(c, "#ffffff", x - 2.6, y - 41, 6.6, 6, 1);
-  disc(c, skin, x + 2, y - 52, 5.6);
-  box(c, "#17284a", x - 4, y - 58.5, cold ? 11.5 : 12.5, cold ? 6 : 5, [4, cold ? 4 : 1, 0, 0]);
-  box(c, "#e8622a", x + 3, y - 54, 5.4, 3, 1);
-  c.lineCap = "butt";
-}
-
-export function cyclist(c: Ctx, x: number, y: number, time: number, dark: boolean) {
-  const turn = time * 7, frame = dark ? "#4fc3ff" : "#0b84d0", tire = dark ? "#0c1326" : "#1f2a36";
-  c.save();
-  c.translate(x, y);
-  c.lineCap = c.lineJoin = "round";
-  for (const wheel of [-22, 22]) {
-    ring(c, tire, 5.4, wheel, -14.5, 12);
-    for (let i = 0; i < 3; i++) {
-      const a = turn + i * Math.PI / 3;
-      line(c, dark ? "#7f90b8" : "#8b99a6", 1, [[wheel - Math.cos(a) * 9, -14.5 - Math.sin(a) * 9], [wheel + Math.cos(a) * 9, -14.5 + Math.sin(a) * 9]]);
-    }
-  }
-  // Each knee sits where the thigh and the shin meet.
-  const hip: Point = [-9, -43], leg = (phase: number, color: string) => {
-    const foot: Point = [Math.cos(turn * .55 + phase) * 7, -13 + Math.sin(turn * .55 + phase) * 7];
-    const dx = foot[0] - hip[0], dy = foot[1] - hip[1], span = Math.hypot(dx, dy), bend = Math.sqrt(Math.max(19 ** 2 - (span / 2) ** 2, 0)) / span;
-    line(c, color, 5, [hip, [hip[0] + dx / 2 + dy * bend, hip[1] + dy / 2 - dx * bend], foot]);
-  };
-  leg(Math.PI, "#1a2746");
-  line(c, frame, 3.4, [[-22, -14.5], [-9, -36], [14, -37], [0, -13], [-22, -14.5]]);
-  line(c, frame, 3.4, [[-9, -36], [0, -13]]);
-  line(c, frame, 3.4, [[22, -14.5], [13, -42], [18, -45]]);
-  line(c, tire, 4, [[-14, -39], [-4, -39]]);
-  leg(0, "#2a3c66");
-  line(c, "#f2b632", 11, [[-7, -47], [3, -60]]);
-  box(c, "#d8442f", -17, -66, 11, 18, 4);
-  line(c, "#f2b632", 4.4, [[4, -59], [10, -50], [18, -46]]);
-  disc(c, "#f3cdb5", 10, -70, 5.6);
-  c.fillStyle = "#d8442f";
-  c.beginPath(); c.arc(9.4, -71.4, 7, Math.PI * .94, .12); c.fill();
-  box(c, "#ff8a2b", 11, -71.6, 5.4, 3, 1);
-  c.restore();
-}
-
-// Colorado in the winter. Main Street, and a trail for whoever isn't on the mountain.
-export function outdoors(c: Ctx, { time, dark }: Scene) {
-  const snow = dark ? "#6f86b8" : "#f4faff";
-  rise(c, snow, 440, 104);
-  line(c, dark ? "#8ba1cf" : "#cfe2ee", 7, [[-150, -99], [420, -99]]);
-  // They come out from behind the houses, and head off into the trees.
-  runner(c, -110 + (time * 58 + 250) % 580, -100, time, true);
-  cyclist(c, -110 + (time * 104 + 150) % 580, -95, time, dark);
-  c.save();
-  c.translate(-262, -98);
-  c.scale(.88, .88);
-  mainStreet(c, dark);
-  c.restore();
-  for (const [x, y, h] of [[402, -90, 104], [478, -90, 122], [440, -90, 150], [-424, -6, 76], [-372, -2, 98], [-314, -6, 66], [372, -4, 80], [424, 0, 104]])
-    pine(c, x, y, h, dark ? "#1b4158" : "#17716f", .8);
-}
-
 const code = [[0, 58, 40], [1, 34, 82], [2, 70, 26], [2, 46, 60, 22], [1, 92], [1, 28, 50, 34], [2, 64, 44], [0, 24]];
 export function computer(c: Ctx, time: number, dark: boolean, font: string) {
   rise(c, lawn(dark), 300, 58);
@@ -331,58 +274,6 @@ export function turbine(c: Ctx, x: number, h: number, time: number, color: strin
   disc(c, color, x, -h, 5);
 }
 
-const homes = [["#c9553c", 58, 100], ["#3f82ad", 50, 118], ["#e3ad3d", 64, 94], ["#4f9271", 54, 112], ["#8d5b8a", 60, 98], ["#d9784b", 52, 116], ["#4b6fb0", 62, 102]] as const;
-function mainStreet(c: Ctx, dark: boolean) {
-  let x = -236;
-  for (const [color, w, h] of homes) {
-    const wall = dark ? mix(color, "#152347", .5) : color;
-    box(c, wall, x, -h + 22, w, h - 22);
-    shape(c, wall, [[x, -h + 24], [x + w / 2, -h - 8], [x + w, -h + 24]]);
-    line(c, dark ? "#c9d8f0" : "#ffffff", 8, [[x - 4, -h + 26], [x + w / 2, -h - 9], [x + w + 4, -h + 26]]);
-    for (const wx of [w * .27, w * .73]) box(c, dark ? "#ffc56b" : "#f3fbff", x + wx - 6, -h + 34, 12, 16, 1);
-    x += w + 7;
-  }
-}
-
-export function skiHill(c: Ctx, time: number, dark: boolean) {
-  // Wide, easy turns that stay on the face of the mountain.
-  const swing = (u: number) => u * 17 + .6;
-  const at = (u: number): Point => [-22 + u * 44 + Math.sin(swing(u)) * Math.min(5 + u * 74, 48), -266 + u * 142];
-  const run = (time * .085) % 1.25, last = Math.min(run, 1);
-  c.lineCap = c.lineJoin = "round";
-  const tracks: Point[] = [];
-  for (let u = 0; u < last; u += .01) tracks.push(at(u));
-  const [x, y] = at(last), turn = clamp(Math.cos(swing(last)) * 8, -1, 1);
-  if (tracks.length) line(c, dark ? "#62c6fb" : "#0b84d0", 3, [...tracks, [x, y]]);
-  c.save();
-  c.globalAlpha *= clamp((1.25 - run) * 12);
-  c.translate(x, y);
-  c.scale(turn * 1.6, 1.6);
-  c.rotate(.3);
-  line(c, "#d5402e", 2.4, [[-11, 1], [12, 1]]);
-  line(c, "#1b6aa8", 5.5, [[1, -1], [4, -5], [-2, -9]]);
-  line(c, "#16202c", 7, [[-2, -10], [2, -16]]);
-  line(c, "#16202c", 3, [[2, -15], [8, -11]]);
-  line(c, dark ? "#c3cfe6" : "#5b6b78", 1, [[8, -12], [2, 1]]);
-  disc(c, "#16202c", 3, -21.5, 4.4);
-  box(c, "#ff8a2b", 3.4, -23.4, 5, 3.4, 1);
-  c.restore();
-  // The lift climbs away from town.
-  const wire = dark ? "#8ea6cf" : "#31485e", foot: Point = [-420, -96], top: Point = [-52, -250];
-  for (const u of [.12, .5, .86]) {
-    const tx = foot[0] + (top[0] - foot[0]) * u, ty = foot[1] + (top[1] - foot[1]) * u;
-    line(c, wire, 4, [[tx, ty + 4], [tx, ty + 66]]);
-    line(c, wire, 3, [[tx - 9, ty], [tx + 9, ty]]);
-  }
-  line(c, wire, 1.6, [foot, top]);
-  for (let i = 0; i < 7; i++) {
-    const u = (i / 7 + time * .022) % 1, cx = foot[0] + (top[0] - foot[0]) * u, cy = foot[1] + (top[1] - foot[1]) * u;
-    line(c, wire, 1.8, [[cx, cy], [cx, cy + 13]]);
-    line(c, dark ? "#ffb35c" : "#e4572e", 3.4, [[cx - 7, cy + 9], [cx - 7, cy + 16], [cx + 7, cy + 16]]);
-  }
-  c.lineCap = "butt";
-}
-
 // Where I opened my first account, at five.
 // Young Americans, where I bank and serve on the board, and MidFirst, where I'm a
 // teller. Both signs are redrawn from the banks' own logos.
@@ -409,10 +300,10 @@ export function banks(c: Ctx, { time, dark }: Scene) {
     for (const pane of [[[14.8, 16.4], [18.3, 14.6], [21.8, 16.4], [21.8, 32.8], [14.8, 32.8]], [[4, 7.3], [14.8, 12.7], [11, 14.6], [11, 32.8], [4, 32.8]], [[32.6, 7.3], [21.8, 12.7], [25.6, 14.6], [25.6, 32.8], [32.6, 32.8]]] as Point[][]) shape(c, sign, pane);
   });
 
-  box(c, wall, 8, -100, 140, 100);
+  box(c, wall, 8, -128, 140, 128);
   for (let i = 0; i < 5; i++) box(c, dark ? "#5470ab" : "#fffaf0", 13 + i * 29.2, -97, 12, 97);
   box(c, glass, 64, -84, 28, 84, [14, 14, 0, 0]);
-  board(78, -144, 144, 44, () => {
+  board(78, -171, 144, 44, () => {
     c.scale(.5, .5);
     c.translate(-71.5, -33.6);
     shape(c, "#74bc41", [[0, 0], [33, 0], [47, 20.2], [61, 0], [83, 0], [55.8, 38.5], [66.4, 38.5], [46.4, 67.2], [14.4, 67.2], [30.4, 43.8]]);
@@ -420,8 +311,8 @@ export function banks(c: Ctx, { time, dark }: Scene) {
   });
   // The piggy bank takes a coin every few seconds.
   c.save();
-  c.translate(78, -66);
-  c.scale(.74, .74);
+  c.translate(78, -105);
+  c.scale(.63, .63);
   const pink = dark ? "#c97c9b" : "#f59ab5", deep = dark ? "#a55f80" : "#e27898";
   const drop = (time * .42) % 1, squash = drop > .62 ? Math.sin((drop - .62) * 22) * (1 - drop) * 7 : 0;
   if (dark) glow(c, "#ff9ec04d", 0, -160, 130);
@@ -454,6 +345,11 @@ export function newsstand(c: Ctx, { time, dark, font }: Scene) {
       box(c, i % 2 ? "#9fc7bb" : "#e9b27b", -10, 11, 20, 11);
       for (const y of [25, 29, 33]) box(c, "#a9b6c4", -10, y, 20, 1.6);
     });
+  }
+  // Recessed panels underneath the counter.
+  for (const x of [-93, -29, 35]) {
+    box(c, deep, x, -55, 58, 42, 3);
+    box(c, wood, x + 4, -51, 50, 34, 2);
   }
   box(c, deep, -112, -72, 224, 9, 2);
   for (let i = 0; i < 9; i++) box(c, i % 2 ? "#ffffff" : "#e4572e", -117 + i * 26, -166, 26, 30, [0, 0, 11, 11]);
@@ -516,10 +412,27 @@ export function workshop(c: Ctx, { time, dark, font }: Scene) {
   for (let x = -290; x < 300; x += 20) box(c, rib, x, -130, 2, 130);
   box(c, "#1f5da6", -300, -128, 600, 25);
   words(c, "#ffffff", font, 18, "LIGHT RAIL WORKSHOP", 0, -115);
+  shape(c, steel, [[-300, 0], [300, 0], [318, 24], [-318, 24]]);
+  box(c, rib, -318, 23, 636, 4);
   for (let i = 0; i < 4; i++) {
     const x = -282 + i * 145;
     box(c, inside, x, -96, 128, 96, [4, 4, 0, 0]);
+    // The overhead truss, guard rails and inspection tracks in each bay.
+    for (let j = 0; j < 4; j++) {
+      const left = x + 32 * j;
+      line(c, rib, 2, [[left, -94], [left + 16, -84], [left + 32, -94]]);
+    }
+    for (const side of [-1, 1]) {
+      const rail = x + 64 + side * 51;
+      const safety = dark ? "#af5126" : "#ebac32";
+      box(c, safety, rail - 2, -68, 4, 68);
+      box(c, safety, rail - 11, -68, 22, 3);
+      line(c, dark ? "#8295b6" : "#607586", 3, [[x + 64 + side * 16, -8], [x + 64 + side * 32, 22]]);
+    }
     if (i === 2) {
+      box(c, "#445667", x + 28, -34, 72, 34);
+      box(c, "#9eaeb8", x + 22, -37, 84, 6);
+      for (const dx of [40, 88]) disc(c, "#152739", x + dx, -15, 11);
       // Sparks from the welder in the third bay.
       if (dark) glow(c, "#bfe7ff80", x + 64, -30, 60);
       if (Math.sin(time * 2.1) > -.2) for (let s = 0; s < 9; s++) {
@@ -533,36 +446,117 @@ export function workshop(c: Ctx, { time, dark, font }: Scene) {
     // A light rail car, nose first.
     box(c, dark ? "#cdd6e6" : "#fbf9f3", x + 26, -84, 76, 84, [16, 16, 0, 0]);
     box(c, "#13202c", x + 33, -76, 62, 36, [9, 9, 3, 3]);
-    box(c, "#1f5da6", x + 26, -30, 76, 7);
-    box(c, "#e4482d", x + 26, -23, 76, 4);
+    box(c, "#667b8d", x + 63, -75, 2, 34);
+    for (const dx of [43, 70]) line(c, "#adbdc9", 1.6, [[x + dx, -44], [x + dx + 12, -57]]);
+    box(c, "#243344", x + 48, -14, 32, 9, 2);
+    ["#f6ae2d", "#ee6b26", "#c93431"].forEach((stripe, n) => box(c, stripe, x + 26, -31 + n * 4, 76, 4.2));
     for (const lamp of [38, 90]) disc(c, "#fff2c4", x + lamp, -34.5, 3.6);
   }
   c.restore();
 }
 
-export function washPark(c: Ctx, { time, dark }: Scene) {
-  const water = dark ? "#274f86" : "#3ba9d6", red = dark ? "#8a4048" : "#c9503c", wall = dark ? "#8b9cc4" : "#fdf6e8";
-  const trunk = dark ? "#24304f" : "#6c5545";
-  [[-330, 130], [-268, 96], [312, 138], [372, 104]].forEach(([x, h], i) =>
-    tree(c, x, -6, h, dark ? ["#1f5650", "#2a6a5a"][i % 2] : ["#2f9f6c", "#5cba63"][i % 2], trunk));
-  box(c, water, -250, -34, 540, 34);
-  for (let i = 0; i < 16; i++) {
-    const x = -238 + ((i * 67 + time * 9) % 500);
-    line(c, dark ? "#7fa9e0" : "#d3f1fb", 1.6, [[x, -28 + (i % 4) * 7], [x + 16, -28 + (i % 4) * 7]]);
+// The three children and their wooden shoe, carved in marble by Mabel Landrum Torrey.
+function wynken(c: Ctx, dark: boolean) {
+  const stone = dark ? "#a6b6d5" : "#fff6e4", shade = dark ? "#778bad" : "#dbd2c0";
+  const deep = dark ? "#53698e" : "#afa99f";
+  disc(c, deep, 0, -6, 82, 9);
+  box(c, shade, -76, -23, 152, 18, 7);
+  disc(c, stone, 0, -22, 76, 7);
+  for (let i = 0; i < 7; i++) {
+    const x = -57 + i * 19;
+    disc(c, shade, x, -28, 15, 11);
+    ring(c, stone, 4, x, -29, 9, 3, 6.5);
   }
-  // The boathouse on Smith Lake.
-  for (let i = 0; i < 6; i++) box(c, wall, 30 + i * 32, -86, 6, 62);
-  box(c, wall, 22, -92, 184, 9);
-  box(c, wall, 22, -40, 184, 6);
-  shape(c, red, [[8, -91], [44, -128], [184, -128], [220, -91]]);
-  box(c, red, 92, -146, 44, 20);
-  shape(c, red, [[84, -145], [114, -164], [144, -145]]);
-  // Geese own this park.
+  // Curled toe, high heel, and a paddle trailing in the waves.
+  c.fillStyle = stone;
+  c.beginPath();
+  c.moveTo(-50, -36);
+  c.quadraticCurveTo(-90, -87, -56, -77);
+  c.bezierCurveTo(-31, -59, 25, -83, 57, -64);
+  c.lineTo(63, -36);
+  c.quadraticCurveTo(0, -25, -50, -36);
+  c.fill();
+  line(c, shade, 4, [[-56, -72], [-28, -66], [29, -68], [56, -61]]);
+  for (const [x, y, color] of [[-2, -115, shade], [-27, -98, stone], [32, -81, stone]] as const) {
+    disc(c, shade, x + 6, y + 20, 16, 17);
+    disc(c, color, x, y + 15, 14, 19);
+    disc(c, color, x - 5, y, 13, 14);
+    disc(c, color, x - 17, y + 3, 2);
+    disc(c, deep, x + 2, y + 3, 3);
+    disc(c, color, x + 1, y + 3, 2.5);
+    line(c, deep, 1.6, [[x - 15, y], [x - 12, y + 2], [x - 9, y + 1]]);
+    line(c, deep, 1.5, [[x - 15, y + 7], [x - 11, y + 6]]);
+    // A wave of hair across the brow.
+    line(c, deep, 2, [[x - 16, y - 5], [x - 8, y - 8], [x - 2, y - 4], [x + 6, y - 3]]);
+  }
+  line(c, deep, 5, [[-27, -79], [45, -24]]);
+  line(c, shade, 10, [[26, -37], [51, -17]]);
+  line(c, shade, 10, [[-21, -84], [-30, -73], [-41, -74]]);
+  line(c, stone, 8, [[-22, -86], [-31, -76], [-41, -76]]);
+  disc(c, stone, -43, -76, 5);
+  line(c, shade, 6, [[41, -75], [36, -69], [17, -70]]);
+  disc(c, stone, 16, -70, 4);
+}
+
+export function washPark(c: Ctx, { time, dark }: Scene) {
+  const water = dark ? "#274f86" : "#3ba9d6", wall = dark ? "#a3b5da" : "#fff9eb";
+  const trim = dark ? "#193a49" : "#246555", roof = dark ? "#394665" : "#88735f";
+  const bank = dark ? "#345f51" : "#89c563";
+  rise(c, lawn(dark), 340, 84);
+  for (const [x, size] of [[-349, 1.65], [-293, 1], [-213, 1.6], [-126, .75], [-64, 1.15], [245, 1.2], [328, 1.7], [390, .7]]) {
+    grow(c, "tree", x, -82, size, 0, size - .7, false, dark);
+  }
+  disc(c, bank, 0, -81, 389, 7);
+  box(c, water, -195, -78, 530, 60, 30);
+  disc(c, water, 72, -44, 253, 33);
+  disc(c, dark ? "#284675" : "#2495bd", 121, -68, 153, 10);
+  // Smith Lake's open pavilion. The green fretwork repeats between the columns.
+  box(c, dark ? "#203550" : "#214d50", 10, -154, 236, 75);
+  box(c, dark ? "#8c7257" : "#749a84", 15, -146, 226, 50);
+  for (let x = 20; x < 246; x += 14) box(c, trim, x, -146, 3, 60);
+  box(c, trim, 4, -167, 248, 20);
+  for (let x = 12; x <= 244; x += 29) {
+    box(c, wall, x - 5, -151, 10, 74);
+    box(c, wall, x - 8, -152, 16, 6);
+    box(c, wall, x - 7, -85, 14, 8);
+    if (x < 244) line(c, "#edebcc", 1.5, [[x + 3, -160], [x + 3, -156], [x + 26, -156], [x + 26, -160]]);
+    box(c, "#e0f5ff57", x - 5, -77, 10, 12);
+    box(c, "#e0f5ff47", x - 2, -63, 9, 8 + Math.sin(x) * 5);
+  }
+  shape(c, roof, [[-12, -164], [41, -196], [215, -196], [268, -164]]);
+  shape(c, "#16243340", [[215, -196], [268, -164], [203, -164]]);
+  line(c, wall, 4, [[-12, -164], [268, -164]]);
+  line(c, trim, 3, [[40, -196], [216, -196]]);
+  // Blue rental pedal boats tied up together, each with its own sun shade.
+  for (const x of [81, 129, 177]) {
+    line(c, wall, 2, [[x - 16, -75], [x - 11, -95], [x + 11, -95], [x + 16, -75]]);
+    box(c, "#1385da", x - 18, -98, 36, 7, [6, 6, 1, 1]);
+    box(c, "#105897", x - 21, -80, 42, 10, 5);
+    for (const dx of [-14, 14]) box(c, "#38b9f2", x + dx - 6, -83, 12, 14, 4);
+  }
+  for (let i = 0; i < 25; i++) {
+    const x = -158 + ((i * 67 + time * 9) % 450), y = -65 + (i % 5) * 10;
+    line(c, dark ? "#7fa9e0" : "#bdebf6", 1.6, [[x, y], [x + 16, y]]);
+  }
   for (let i = 0; i < 3; i++) {
-    const x = -200 + i * 44 + Math.sin(time * .3 + i) * 12, y = -22 - (i % 2) * 5;
-    disc(c, dark ? "#7d88a5" : "#8a7a66", x, y, 11, 5.4);
-    line(c, "#1f262d", 3.4, [[x + 8, y - 2], [x + 12, y - 14]]);
-    disc(c, "#1f262d", x + 14, y - 15, 3.4);
+    const x = -135 + i * 45 + Math.sin(time * .3 + i) * 12, y = -41 - (i % 2) * 12;
+    disc(c, "#c2e6f6", x, y + 6, 17, 1.5);
+    disc(c, dark ? "#7d88a5" : "#8a7a66", x, y, 12, 6);
+    line(c, "#1f262d", 4, [[x + 8, y], [x + 12, y - 15], [x + 19, y - 15]]);
+    disc(c, "#1f262d", x + 13, y - 16, 4);
+    disc(c, "#fff9eb", x + 12, y - 14, 2);
+  }
+  c.save();
+  c.translate(-239, -51);
+  wynken(c, dark);
+  c.restore();
+  // Flower beds on the near shore, behind the running path.
+  for (const start of [-344, -249, 245, 338]) {
+    disc(c, trim, start, -29, 51, 12);
+    disc(c, bank, start, -34, 49, 9);
+    for (let i = 0; i < 13; i++) {
+      disc(c, ["#ffbc35", "#f26377", "#ffedf2"][i % 3], start - 42 + i * 7, -32 - (i * 7) % 11, 4);
+    }
   }
 }
 
@@ -623,6 +617,24 @@ export function toyShop(c: Ctx, { time, dark, font }: Scene) {
     if (i === 3) { shape(c, "#8a5bc0", [[x + 29, -152], [x + 42, -136], [x + 29, -120], [x + 16, -136]]); line(c, "#8a5bc0", 1.6, [[x + 29, -120], [x + 34, -116]]); }
   }
   for (let i = 0; i < 12; i++) box(c, i % 2 ? "#ffffff" : (dark ? "#3a7f86" : "#12a0a0"), -168 + i * 28, -112, 28, 22, [0, 0, 11, 11]);
+  // Double doors between two holiday window displays.
+  const trim = dark ? "#216067" : "#136568", ribbon = "#ffca42";
+  box(c, deep, -165, -90, 330, 7);
+  for (const side of [-1, 1]) {
+    const x = side * 102;
+    box(c, trim, side * 21 - 20, -74, 40, 74, 2);
+    box(c, glass, side * 21 - 14, -68, 28, 43, 1);
+    box(c, ribbon, side * 9 - 2, -42, 4, 14, 2);
+    box(c, trim, x - 49, -75, 98, 64, 5);
+    box(c, glass, x - 44, -70, 88, 54, 2);
+    for (const dx of [-26, 0, 26]) {
+      const h = dx === 0 ? 30 : 18;
+      box(c, dx === 0 ? wall : trim, x + dx - 11, -16 - h, 22, h, 1);
+      box(c, ribbon, x + dx - 2, -16 - h, 4, h);
+      for (const bow of [-4, 4]) ring(c, wall, 2, x + dx + bow, -19 - h, 3);
+    }
+    box(c, trim, x - 44, -60, 88, 3);
+  }
   // A teddy bear big enough to run the place.
   const fur = dark ? "#8c6248" : "#b97a45", light = dark ? "#c29a78" : "#e9c294", wave = Math.sin(time * 4) * .3;
   for (const s of [-1, 1]) disc(c, fur, s * 26 - 84, -262, 11);
@@ -650,18 +662,15 @@ export function toyShop(c: Ctx, { time, dark, font }: Scene) {
 }
 
 // A phone as tall as the school, on a snowy morning.
-export function lateStart(c: Ctx, { time, dark, font }: Scene) {
-  const brick = dark ? "#73405a" : "#b9583c", deep = dark ? "#57314d" : "#96412c", cap = dark ? "#c9d6ee" : "#ffffff";
-  box(c, brick, -190, -118, 150, 118);
-  box(c, cap, -197, -128, 164, 13, 6);
-  for (let i = 0; i < 4; i++) box(c, dark ? "#ffc56b" : "#35607c", -178 + i * 34, -108, 20, 22, 1);
-  // The bell rings with each message.
-  box(c, brick, -148, -172, 58, 90);
-  box(c, dark ? "#1a2746" : "#5e2a1d", -138, -160, 38, 44, [19, 19, 0, 0]);
-  shape(c, deep, [[-156, -170], [-119, -210], [-82, -170]]);
-  line(c, cap, 7, [[-156, -171], [-119, -211], [-82, -171]]);
-  const beat = time % 5, ringing = beat < 1.6 ? Math.sin(beat * 16) * (1.6 - beat) * .3 : 0;
-  turned(c, -119, -156, ringing, () => { shape(c, "#f2b632", [[-5, 2], [5, 2], [13, 28], [-13, 28]]); disc(c, "#a86f12", 0, 30, 4); });
+export function lateStart(c: Ctx, scene: Scene) {
+  const { time, dark, font } = scene, beat = time % 5;
+  // The same campus as the writing stop, under fresh snow.
+  rise(c, dark ? "#8299c4" : "#eaf5fc", 186, 56);
+  c.save();
+  c.translate(-38, -54);
+  c.scale(.58, .7);
+  school(c, scene, true);
+  c.restore();
   if (dark) glow(c, "#7fd0ff52", 92, -160, 190);
   turned(c, 92, 0, .04, () => {
     box(c, dark ? "#0b1220" : "#17212c", -66, -262, 132, 270, 20);
@@ -745,9 +754,22 @@ export function crestmoor(c: Ctx, { time, dark }: Scene) {
     box(c, front, x, -50, w, 50);
     shape(c, top, [[x - 12, -48], [x + 20, -80], [x + w - 20, -80], [x + w + 12, -48]]);
     if (i % 2 === 0) { box(c, front, x + 12, -70, 40, 24); shape(c, top, [[x + 6, -68], [x + 32, -94], [x + 58, -68]]); box(c, glass, x + 23, -66, 18, 17, 2); }
+    // Shutters, porch, front walk and clipped hedges.
+    for (const dx of [5, 48]) box(c, top, x + dx, -39, 5, 23);
     box(c, glass, x + 12, -38, 34, 20, 2);
-    box(c, top, x + w - 42, -36, 17, 36, 2);
+    box(c, top, x + 28, -38, 2, 20);
+    box(c, top, x + 12, -31, 34, 2);
+    const door = x + w - 34;
+    box(c, top, door - 9, -36, 18, 36, 2);
+    box(c, glass, door - 5, -32, 10, 12, 1);
+    box(c, top, door - 18, -41, 36, 5, 1);
+    for (const dx of [-16, 14]) box(c, top, door + dx, -36, 2, 36);
+    const path = dark ? "#909cb7" : "#efe4c9";
+    shape(c, path, [[door - 8, 0], [door + 8, 0], [door + 30, 48], [door + 6, 48]]);
+    box(c, path, door - 18, -3, 36, 6, 2);
+    for (const dx of [9, 25, 41]) disc(c, dark ? "#164743" : "#23754d", x + dx, -3, 11, 8);
   });
+  box(c, dark ? "#7988a5" : "#d8ceb9", -295, 47, 590, 8, 4);
   tree(c, -286, 0, 118, dark ? "#2c6a58" : "#2f9f6c", trunk);
   tree(c, 4, 0, 92, dark ? "#7c5638" : "#eaa934", trunk);
   tree(c, 292, 0, 130, dark ? "#2c6a58" : "#4bae62", trunk);
@@ -820,18 +842,82 @@ export function tunnel(c: Ctx, { time, dark }: Scene) {
     box(c, dark ? "#7f90b8" : "#d9cfbd", x - 15, -140, 30, 142, 4);
     for (let y = -120; y < 0; y += 24) box(c, dark ? "#66779f" : "#bfb29b", x - 15, y, 30, 2);
   }
+  // Ventilation louvers and the green lane arrows at the two portals.
+  for (const side of [-1, 1]) {
+    const x = side * 326;
+    box(c, dark ? "#7f90b8" : "#d9cfbd", x - 50, -159, 100, 34, 3);
+    for (let y = -154; y < -132; y += 6) box(c, deep, x - 43, y, 86, 3);
+    box(c, "#152437", x - 14, -135, 28, 26, 3);
+    line(c, "#64fca3", 3, [[x, -131], [x, -115]]);
+    line(c, "#64fca3", 3, [[x - 8, -123], [x, -115], [x + 8, -123]]);
+  }
   // Water finds its way down.
   c.globalAlpha = .7;
   for (let i = 0; i < 3; i++) disc(c, "#a9d8ef", -210 + i * 190, -126 + ((time * .7 + i / 3) % 1) ** 2 * 122, 2.2, 3.4);
   c.globalAlpha = 1;
 }
 
+// Baker's Tank on the old narrow-gauge line. The delivery spout hangs beside
+// the staves, above the frost box and two bays of timber cross-bracing.
+function bakersTank(c: Ctx, dark: boolean) {
+  const shadow = dark ? "#452e42" : "#733823", beam = dark ? "#8a5048" : "#ac5532";
+  const wood = dark ? "#ad6050" : "#d97542", sun = dark ? "#d08063" : "#ed9a61";
+  const snow = dark ? "#c1d1ec" : "#ffffff";
+  box(c, shadow, -14, -77, 28, 77);
+  for (const x of [-48, 0]) {
+    line(c, shadow, 6, [[x, -70], [x + 48, -4]]);
+    line(c, beam, 6, [[x, -4], [x + 48, -70]]);
+  }
+  for (const x of [-48, 0, 48]) {
+    box(c, beam, x - 5, -74, 10, 76);
+    box(c, wood, x - 5, -70, 3, 70);
+    box(c, shadow, x - 8, -77, 16, 12);
+    box(c, snow, x - 8, -78, 16, 3, 2);
+    disc(c, shadow, x, -12, 1.8);
+  }
+  box(c, beam, -64, -83, 128, 9);
+  box(c, wood, -57, -174, 114, 92);
+  disc(c, wood, 0, -82, 57, 5);
+  // Narrower staves at the edges give the barrel its round profile.
+  for (let i = -9; i < 9; i++) {
+    const x = 57 * Math.sin(i * Math.PI / 18);
+    const right = 57 * Math.sin((i + 1) * Math.PI / 18);
+    box(c, i < -5 || i > 2 ? beam : i % 3 ? wood : sun, x, -174, right - x + .3, 92);
+    box(c, "#54203638", x, -174, 1, 92);
+  }
+  for (const y of [-166, -150, -136, -123, -111, -100, -91, -85]) {
+    c.beginPath();
+    c.ellipse(0, y, 57, 5, 0, Math.PI, 2 * Math.PI);
+    c.strokeStyle = beam;
+    c.lineWidth = 4;
+    c.stroke();
+    c.strokeStyle = sun;
+    c.lineWidth = 1.8;
+    c.stroke();
+  }
+  disc(c, shadow, 0, -174, 61, 7);
+  disc(c, snow, 0, -177, 62, 7);
+  line(c, shadow, 3, [[45, -81], [45, -188], [51, -188], [51, -81]]);
+  line(c, beam, 5, [[56, -151], [66, -151], [66, -144]]);
+  box(c, beam, 61, -146, 10, 70, 3);
+  box(c, sun, 62, -145, 3, 67, 1);
+  box(c, shadow, 59, -80, 14, 6, 2);
+  disc(c, snow, -40, 1, 35, 5);
+  disc(c, snow, 40, 2, 29, 4);
+}
+
 // Boreas Pass had a railroad of its own once. The section house is still there.
+// Everything is left of the stop, and the right is clear for a jet.
 export function boreas(c: Ctx, { time, dark }: Scene) {
   const snow = dark ? "#8fa6d6" : "#f6fbff", log = dark ? "#5a4452" : "#8c5b38", gap = dark ? "#453347" : "#6b4328", glass = dark ? "#ffcf7d" : "#ffe3a1";
-  rise(c, dark ? "#7389bb" : "#e9f4fb", 300, 74);
   c.save();
-  c.translate(0, -72);
+  c.translate(-79, -72);
+  c.scale(.84, .84);
+  bakersTank(c, dark);
+  c.restore();
+  c.save();
+  c.translate(-146, -72);
+  c.scale(.63, .63);
   if (dark) glow(c, "#ffbe5c66", -110, -40, 170);
   box(c, dark ? "#7d6a72" : "#9a8f86", -62, -150, 24, 60);
   smoke(c, dark ? "#9db0d6" : "#ffffff", -50, -154, time);
@@ -839,10 +925,25 @@ export function boreas(c: Ctx, { time, dark }: Scene) {
   for (let y = -60; y < 0; y += 12) box(c, gap, -214, y, 208, 2.4);
   shape(c, log, [[-214, -72], [-110, -134], [-6, -72]]);
   line(c, snow, 15, [[-230, -68], [-110, -140], [10, -68]]);
-  for (const x of [-196, -58]) { box(c, gap, x - 3, -56, 40, 34, 2); box(c, glass, x, -53, 34, 28, 1); line(c, gap, 2.4, [[x + 17, -53], [x + 17, -25]]); }
+  for (const x of [-196, -58]) {
+    box(c, gap, x - 3, -56, 40, 34, 2);
+    box(c, glass, x, -53, 34, 28, 1);
+    box(c, gap, x + 16, -53, 2, 28);
+    box(c, gap, x, -41, 34, 2);
+    box(c, snow, x - 4, -25, 42, 5, 2);
+  }
+  box(c, gap, -124, -103, 28, 24, 2);
+  box(c, glass, -120, -99, 20, 16, 1);
+  box(c, gap, -111, -99, 2, 16);
   box(c, gap, -126, -52, 32, 52, 2);
   box(c, glass, -119, -46, 18, 15, 1);
-  // Letters come and go through a mailbox the size of the house.
+  box(c, log, -135, -3, 50, 8);
+  box(c, snow, -140, 4, 60, 5, 2);
+  c.restore();
+  // Letters come and go from the mailbox beside the path.
+  c.save();
+  c.translate(-228, -10);
+  c.scale(.52, .52);
   box(c, gap, 122, -56, 16, 58);
   const flag = Math.sin(time * 1.1) > -.4 ? 0 : 1.2;
   c.fillStyle = dark ? "#2f6fb4" : "#0f7fc4";
@@ -904,71 +1005,6 @@ export function plane(c: Ctx, x: number, y: number, time: number, dark: boolean)
   shape(c, "#e4572e", [[x - 24, y - 2], [x - 32, y - 16], [x - 24, y - 16], [x - 13, y - 3]]);
   shape(c, dark ? "#7f90b8" : "#c3d5e2", [[x + 5, y + 1], [x - 12, y + 14], [x - 5, y + 14], [x + 15, y + 1]]);
   if (dark && time % 1.2 < .15) disc(c, "#ff6a55", x - 8, y + 14, 3);
-}
-
-/** Me, in the front window. The curls and the fleece are from my photo on Boreas Pass. */
-export function jacob(c: Ctx, x: number) {
-  box(c, "#343b49", x - 5.5, -45, 11, 5, [4, 4, 0, 0]);
-  line(c, "#2f8ae0", 1.3, [[x - 2.6, -45], [x, -42.4], [x + 2.6, -45]]);
-  disc(c, "#fbdccb", x, -49, 3.9);
-  for (const [dx, dy, r] of [[-3.6, -50.6, 1.7], [-2.6, -53, 2], [0, -54, 2.2], [2.6, -53, 2], [3.6, -50.6, 1.7]]) disc(c, dx % 2 ? "#e6bf73" : "#f1d28e", x + dx, dy, r);
-}
-
-/** My dog. He's at every station on the main line, in one of his bandanas. */
-export function hagen(c: Ctx, { time, dark, font }: Scene, x: number, bandana: string, said: number, edge: number) {
-  const coat = dark ? "#96634b" : "#52301f", deep = dark ? "#6f4534" : "#3b2116", light = dark ? "#b07d63" : "#6b4331";
-  const hop = said < .8 ? Math.abs(Math.sin(said / .8 * Math.PI * 2)) * 15 : 0, happy = said < 2.6, wag = Math.sin(time * (happy ? 22 : 9)) * (happy ? 8 : 5);
-  c.save();
-  c.translate(x, -hop);
-  c.scale(1.14, 1.14);
-  c.lineCap = c.lineJoin = "round";
-  c.strokeStyle = coat;
-  c.lineWidth = 5;
-  c.beginPath(); c.moveTo(13, -5); c.quadraticCurveTo(23, -4, 27, -13 + wag); c.stroke();
-  // Sitting up straight, the way he does for a photo.
-  c.fillStyle = coat;
-  c.beginPath();
-  c.moveTo(-10, -1); c.quadraticCurveTo(-15, -20, -12, -36); c.lineTo(1, -37); c.quadraticCurveTo(13, -25, 17, -8); c.quadraticCurveTo(18, 0, 11, 0);
-  c.fill();
-  disc(c, light, 8, -9, 8.6, 8);
-  line(c, deep, 1, [[1, -4], [2, -12]]);
-  line(c, coat, 5, [[4, -2], [11, -2]]);
-  line(c, deep, 5, [[-3, -18], [-3.6, -2.4], [-6, -2.2]]);
-  line(c, coat, 5.4, [[-9, -20], [-9.4, -2.4], [-12, -2.2]]);
-  shape(c, bandana, [[-16, -34], [-13, -38], [3, -38], [5, -33], [-3, -28], [-11, -19]]);
-  shape(c, bandana, [[3, -37], [10, -38], [8, -32]]);
-  for (const [dx, dy] of [[-10.5, -32], [-5, -33], [0, -34.4], [-9.4, -26.6], [-5.6, -28.6]]) disc(c, "#ffffff", dx, dy, .9);
-  disc(c, "#d5dbe3", -10.6, -16.8, 1.9);
-  // Head, muzzle and one soft ear.
-  disc(c, coat, -7, -46, 9.6, 9);
-  box(c, coat, -23, -48, 17, 9.6, [4.4, 3, 4, 4.4]);
-  box(c, light, -22.4, -47.6, 12, 4, 2);
-  disc(c, "#a06f62", -22.6, -45.8, 2.6, 2.1);
-  if (happy) box(c, "#f0879a", -17.4, -39.4, 4.6, 6.4, [0, 0, 2.4, 2.4]);
-  line(c, deep, 1.1, [[-20.6, -40.6], [-15, -39.4], [-11, -41.6]]);
-  disc(c, "#d59a45", -11.6, -49, 1.7);
-  disc(c, "#1c100b", -11.9, -49, 1);
-  turned(c, -1.6, -51, happy ? .35 : .1, () => { c.fillStyle = deep; c.beginPath(); c.moveTo(-4, -1.6); c.quadraticCurveTo(5, -3, 6, 6); c.quadraticCurveTo(5.4, 14, 1.4, 14); c.quadraticCurveTo(-4, 9, -4, -1.6); c.fill(); });
-  c.restore();
-  c.lineCap = "butt";
-  c.lineJoin = "round";
-  if (!happy) return;
-  // His own introduction, kept inside the edge of the screen.
-  const show = clamp(said * 7) * clamp((2.6 - said) * 5), at = Math.min(x - 8, edge - 68);
-  c.globalAlpha = show;
-  box(c, "#0c1a2a26", at - 61.5, -115, 123, 33, 11);
-  box(c, "#ffffff", at - 60, -115, 120, 30, 10);
-  shape(c, "#ffffff", [[x - 15, -87], [x - 1, -87], [x - 10, -70]]);
-  words(c, "#0c1a2a", font, 14.5, "Hi, I’m Hagen.", at, -99.5);
-  c.globalAlpha = 1;
-}
-
-/** A few people waiting for the next train. */
-export function riders(c: Ctx, seed: number, time: number) {
-  const next = random(seed), shirts = ["#e4572e", "#1f7fc0", "#f2b632", "#2f9f7c", "#8a5bc0"], hair = ["#2b2019", "#7a4a2a", "#d9a441", "#1d1d22"];
-  for (let i = 0; i < 3; i++) {
-    person(c, 298 + i * 27 + next() * 9, 0, shirts[(seed + i * 2) % 5], hair[Math.floor(next() * 4)], time + i, i === seed % 3);
-  }
 }
 
 export function grow(c: Ctx, kind: "pine" | "tree" | "aspen", x: number, y: number, size: number, cold: number, tint: number, fall: boolean, dark: boolean) {
