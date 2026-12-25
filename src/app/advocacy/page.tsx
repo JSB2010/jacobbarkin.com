@@ -5,8 +5,8 @@ import { pageMetadata } from "@/lib/page-metadata";
 import styles from "./advocacy.module.css";
 
 export const metadata = pageMetadata(
-  "Youth advocacy",
-  "From a childhood account at Young Americans to its Youth Advisory Board, and my work on AI education for Senate District 31 on the Colorado Youth Advisory Council.",
+  "Youth advocacy in Colorado",
+  "I work on AI policy in education for the Colorado Youth Advisory Council (COYAC) and serve on the Youth Advisory Board at Young Americans Bank.",
   "/advocacy",
 );
 

@@ -1,20 +1,12 @@
-import { Tv } from "lucide-react";
-import { ArchiveArticle } from "@/components/archive/archive-article";
-import { pageMetadata } from "@/lib/page-metadata";
+import { archiveMetadata } from "../archive";
+import { ArchiveArticle } from "../archive-article";
 
-const title = "Mac OS X on an Apple TV";
-
-export const metadata = pageMetadata(
-  title,
-  "An early hardware experiment with a first-generation Apple TV and the desktop version of Mac OS X Leopard.",
-  "/macos-apple-tv",
-);
+export const metadata = archiveMetadata("macos-apple-tv");
 
 export default function AppleTVPage() {
   return (
     <ArchiveArticle
-      title={title}
-      icon={Tv}
+      slug="macos-apple-tv"
       lead="The first Apple TV came with a version of Mac OS X made for watching movies and listening to music. Could I get it to load the Mac desktop instead?"
       resources={[
         { label: "Installing Leopard on Apple TV at TinkerDifferent", href: "https://tinkerdifferent.com/threads/installing-mac-os-x-leopard-on-the-apple-tv-1st-generation.733/" },

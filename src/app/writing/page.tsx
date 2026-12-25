@@ -8,7 +8,7 @@ import { PaperPhoto } from "./paper-photo";
 import styles from "./writing.module.css";
 
 export const metadata = pageMetadata(
-  "Writing and editing",
+  "Student journalism and research papers",
   `Read Jacob Barkin’s reporting for ${masthead} at Kent Denver and explore his research on transportation, aviation and postwar Gaza.`,
   "/writing",
 );

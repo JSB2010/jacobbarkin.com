@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { ArticleJsonLd } from "@/components/json-ld";
 import { projects, type ProjectSlug } from "./projects";
 import styles from "./project.module.css";
 
@@ -14,6 +15,9 @@ export function ProjectFrame({ slug, className, children }: ProjectFrameProps) {
   const project = projects.find((project) => project.slug === slug)!;
   return (
     <article className={`${styles.story} ${className}`}>
+      <ArticleJsonLd title={project.title} description={project.search.description} path={`/projects/${slug}`}
+        trail={[["Projects", "/projects"]]}
+        details={{ about: { "@type": "WebSite", name: project.title, url: project.website } }} />
       <div className={`wrap ${styles.top}`}>
         <nav className={styles.path} aria-label="Breadcrumb">
           <Link href="/projects">Projects</Link>

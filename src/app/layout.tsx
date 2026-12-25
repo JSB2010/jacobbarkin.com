@@ -4,7 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
-import JsonLd from "@/components/json-ld";
+import { SiteJsonLd } from "@/components/json-ld";
 import SiteVitals from "@/components/site-vitals";
 import { NextStop } from "@/components/ride/next-stop";
 import { Page, Stage } from "@/components/ride/stage";
@@ -28,8 +28,9 @@ export const metadata: Metadata = {
   applicationName: "Jacob Barkin",
   manifest: "/manifest.webmanifest",
   // Share the manifest's exact URL so the browser can reuse the same PNG.
-  icons: { icon: { url: "/icon.png", sizes: "512x512", type: "image/png" } },
-  referrer: "origin-when-cross-origin",
+  icons: { icon: { url: "/icon.png", sizes: "512x512", type: "image/png" }, apple: "/apple-icon.png" },
+  // Let search engines quote the pages and show full-size images.
+  robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -45,7 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </main>
           <NextStop />
           <Footer />
-          <JsonLd />
+          <SiteJsonLd />
           <SiteVitals />
         </ThemeProvider>
       </body>

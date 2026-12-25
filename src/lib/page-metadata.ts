@@ -2,11 +2,27 @@ import type { Metadata } from "next";
 
 export const siteUrl = "https://jacobbarkin.com";
 export const siteDescription =
-  "I’m Jacob, a student at Kent Denver. I edit my school newspaper, build software and work on financial education and public policy in Colorado.";
+  "I’m Jacob Barkin, a student at Kent Denver School. I build software for Colorado schools and nonprofits, edit the school newspaper and work on youth policy.";
+
+// Utility pages share the homepage's card. scripts/social-images.mjs draws one for every other page.
+const shared = new Set(["/", "/credits", "/privacy", "/embed", "/embed/debug", "/signatures"]);
+export const socialImage = (path: string) =>
+  shared.has(path) ? "/images/jacob-barkin-preview.jpg" : `/images/social${path}.jpg`;
+
+/** The title and description search results show, where the ones on the page need more context. */
+export interface SearchText {
+  title?: string;
+  description?: string;
+}
 
 export function pageMetadata(title: string, description: string, path: string): Metadata {
   const fullTitle = path === "/" ? title : `${title} | Jacob Barkin`;
-  const image = { url: "/images/jacob-barkin-preview.jpg", width: 1200, height: 630, alt: "“Hi, I’m Jacob Barkin” above an illustrated Denver light rail train at Union Station" };
+  const image = {
+    url: socialImage(path), width: 1200, height: 630,
+    alt: shared.has(path)
+      ? "“Hi, I’m Jacob Barkin” above an illustrated Denver light rail train at Union Station"
+      : `${title}, above an illustrated Denver light rail train`,
+  };
   return {
     title: { absolute: fullTitle },
     description,

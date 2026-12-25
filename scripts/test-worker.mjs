@@ -82,9 +82,29 @@ async function checkWorker(port) {
   for (const path of ["/", "/about", "/writing", "/advocacy", "/projects", "/contact", "/embed"]) {
     assert(pages.has(path), `Missing sitemap entry for ${path}`);
   }
+  const titles = new Set();
   for (const path of pages) {
     const { body: html, headers } = await check(path);
     assert(/<h1\b/.test(html) && html.includes("<main"), `Missing page content for ${path}`);
+    // What search results, shared links and assistants read.
+    const meta = name => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1] ?? "";
+    const title = html.match(/<title>([^<]+)/)?.[1];
+    assert(title && !titles.has(title), `Missing or repeated title on ${path}: ${title}`);
+    titles.add(title);
+    assert(title.length <= 70, `Search results will cut off the title of ${path}: ${title}`);
+    const { length } = meta("description");
+    assert(length >= 50 && length <= 165, `The description of ${path} has ${length} characters, expected 50 to 165`);
+    assert(html.includes(`<link rel="canonical" href="https://jacobbarkin.com${path === "/" ? "" : path}"`), `Wrong canonical address on ${path}`);
+    assert.doesNotMatch(meta("robots"), /noindex/, `${path} is in the sitemap but hidden from search`);
+    const card = await check(new URL(meta("og:image")).pathname);
+    assert.match(card.headers.get("content-type") ?? "", /image\/jpeg/, `Missing sharing image for ${path}`);
+    const data = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap(match => JSON.parse(match[1])["@graph"]);
+    assert(data.some(item => item["@type"] === "Person"), `Missing structured data on ${path}`);
+    if (/^\/(writing|projects|projects\/archive)\/(?!archive$)|^\/public-transportation$/.test(path)) {
+      const trail = data.find(item => item["@type"] === "BreadcrumbList")?.itemListElement ?? [];
+      assert.equal(trail.at(-1)?.item, "https://jacobbarkin.com" + path, `Wrong breadcrumb on ${path}`);
+      for (const { item } of trail) assert(pages.has(new URL(item).pathname), `Broken breadcrumb ${item}`);
+    }
     if (path === "/") {
       const policy = headers.get("content-security-policy") || "";
       assert.match(policy, /frame-ancestors 'self'/);
@@ -113,7 +133,26 @@ async function checkWorker(port) {
   for (const shortcut of manifest.shortcuts) {
     assert(pages.has(shortcut.url), `Invalid installed shortcut ${shortcut.url}`);
   }
+  const { body: summary } = await check("/llms.txt");
+  for (const [, path] of summary.matchAll(/\]\(https:\/\/jacobbarkin\.com([^)]*)\)/g)) {
+    assert(pages.has(path), `llms.txt links to ${path}, which is not in the sitemap`);
+  }
+  for (const slug of ["postwar-gaza", "airline-deregulation"]) {
+    const { headers } = await check(`/writing/${slug}.pdf`);
+    assert.equal(headers.get("link"), `<https://jacobbarkin.com/writing/${slug}>; rel="canonical"`);
+  }
+  for (const [from, to] of [
+    ["/index.html", "/"], ["/about.html", "/about"], ["/macos-apple-tv.html", "/projects/archive/macos-apple-tv"],
+    ["/project-details.html", "/projects"], ["/writing/public-transportation", "/public-transportation"],
+  ]) {
+    const { headers } = await check(from, 308);
+    assert.equal(new URL(headers.get("location"), origin).pathname, to);
+  }
   await check("/smoke-missing-page", 404);
+  for (const slug of ["macos-apple-tv", "raspberry-pi-homelab", "macbook-pro-opencore", "portfolio-website"]) {
+    const { headers } = await check(`/${slug}`, 308);
+    assert.equal(new URL(headers.get("location"), origin).pathname, `/projects/archive/${slug}`);
+  }
   const admin = await check("/admin", 307, { headers: { "Sec-Fetch-Dest": "document" } });
   assert(admin.headers.has("location"), "Anonymous admin request did not redirect");
   console.log(`Verified ${pages.size} pages, assets, local D1, scheduled rollup, API validation, 404 and admin redirect.`);

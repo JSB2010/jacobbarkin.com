@@ -23,10 +23,11 @@ Open [localhost:3000](http://localhost:3000). This starts the public site with l
 | Newspaper | Edit `src/app/writing/reporting.ts`. The latest `issueMonth` determines the featured story. Register the preview in `writing/print/layouts.ts` and place the full scans in `public/writing/advocate`. |
 | Research | Update `src/app/writing/collection.ts`, `writing/papers/index.tsx` and the mapping in `writing/[slug]/page.tsx`. PDFs live in `public/writing`. The transit paper has its own route at `/public-transportation`. |
 | Projects | Set the slug, description, image description and live URL in `src/app/projects/projects.ts`. Each case study has its own route, with screenshots in `public/projects/<slug>`. The card image sources are listed in `scripts/optimize-images.js`. |
+| Project archive | Older projects are listed in `src/app/projects/archive/archive.ts`. Each has its own route beside it, under `/projects/archive`. |
 | GitHub directory | Review the public repository list and offline descriptions in `src/app/projects/github-data.ts`. |
 | Photography | Update originals in `public/photos` and attribution in `src/app/credits/page.tsx`. Run `bun run optimize-images` after replacing photos or project screenshots. Review the generated files before committing. |
 | Shared design | See `src/app/globals.css`, `src/components/navigation.module.css` and the CSS modules beside each page. |
-| Search and sharing | Update `src/lib/page-metadata.ts`, `src/app/robots.ts` and `src/app/sitemap.ts`. The sitemap includes the writing and project collections automatically. |
+| Search and sharing | Titles and descriptions come from each page’s `pageMetadata` call, or from `search` in the project, archive and writing lists. Structured data is in `src/components/json-ld.tsx`. The sitemap and `src/app/llms.txt/route.ts` include the collections automatically. With `bun run dev` open, run `node scripts/social-images.mjs <path>` to draw a page’s sharing card. |
 
 Keep the published wording of newspaper articles and papers intact. Label editorial notes separately. Check image rights, remove private metadata and use fictional records in project screenshots. Files under `public` are accessible even when no page links to them.
 

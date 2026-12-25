@@ -3,7 +3,7 @@ import { ArrowRight, House, MapPinOff } from "lucide-react";
 
 import styles from "./not-found.module.css";
 
-export const metadata = { title: "Page not found" };
+export const metadata = { title: "Page not found", robots: { index: false } };
 
 export default function NotFound() {
   return (

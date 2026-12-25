@@ -92,10 +92,26 @@
   margin-top: auto;
 }
 .actions a { gap: .36rem; }
-.actions a:last-child { position: relative; color: var(--green); }
+.actions a:last-child:not(:first-child) { position: relative; color: var(--green); }
 .actions a:first-child::after { content: ""; position: absolute; inset: 0; border-radius: 1.05rem; }
 .actions a:first-child:focus-visible { outline: none; }
 .actions a:first-child:focus-visible::after { outline: 3px solid var(--blue); outline-offset: -3px; }
+.older {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem 1.5rem;
+  margin-top: 1.5rem;
+  color: var(--muted-ink);
+}
+.archive {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: clamp(1.25rem, 2vw, 2rem);
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+.archive .copy > svg { color: var(--green); margin-bottom: .9rem; }
 @media (hover: hover) {
   .card:has(.actions a:first-child:hover), .controls button[aria-disabled="false"]:hover { border-color: var(--blue); }
   .controls button[aria-disabled="false"]:hover { background: var(--wash); }

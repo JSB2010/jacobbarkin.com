@@ -1,12 +1,13 @@
 import { ArrowRight, ChevronDown, GraduationCap, MountainSnow, PawPrint } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { ProfileJsonLd } from "@/components/json-ld";
 import { pageMetadata } from "@/lib/page-metadata";
 import { classOf, schoolYears } from "./school-years";
 import styles from "./about.module.css";
 
 export const metadata = pageMetadata(
-  "About me",
+  "About me: student, editor and developer",
   "I’m Jacob Barkin, a student at Kent Denver School. Read about my years at Kent, what got me into programming and why public transit matters to me.",
   "/about",
 );
@@ -96,6 +97,7 @@ function TransitPhotos() {
 export default function AboutPage() {
   return (
     <article className={styles.about}>
+      <ProfileJsonLd />
       <header className={`wrap ${styles.intro}`}>
         <p className="lead">
           I’m Jacob Barkin, a student at Kent Denver School in Colorado.

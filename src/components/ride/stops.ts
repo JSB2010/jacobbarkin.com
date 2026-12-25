@@ -36,7 +36,7 @@ export const stops: Stop[] = [
   { x: 10500, path: "/projects/lucky-sparrow", label: "Lucky Sparrow Mahjong", place: "Mahjong table", branch: "projects" },
   { x: 11250, path: "/projects/crestmoor", label: "Crestmoor Park HOA", place: "Crestmoor Park", branch: "projects" },
   { x: 11980, path: "/projects/safe-online-exam", label: "Safe Online Exam", place: "Exam room", branch: "projects" },
-  { x: 12640, label: "Project archive", place: "Workbench", branch: "projects" },
+  { x: 12640, path: "/projects/archive", label: "Project archive", place: "Workbench", branch: "projects" },
   { x: 15650, path: "/about", label: "About", place: "Breckenridge", title: "About me",
     text: "I love being outside in Colorado, whether I’m skiing, biking or running." },
   { x: 17250, path: "/contact", label: "Contact", place: "Boreas Pass", title: "Get in touch",
@@ -52,7 +52,6 @@ export const mainLine = stops.filter(stop => stop.text);
 const yard: Stop = { ...home, path: undefined, text: undefined };
 
 const papers = new Set(["/writing/postwar-gaza", "/writing/airline-deregulation"]);
-const archive = new Set(["/macos-apple-tv", "/raspberry-pi-homelab", "/macbook-pro-opencore", "/portfolio-website"]);
 const tools = new Set(["admin", "sign-in", "embed", "signatures", "api"]);
 
 /** Where a page is on the line. Tools and files are not on it. */
@@ -63,7 +62,7 @@ export function stopFor(path: string): Stop | null {
   if (exact) return exact;
   if (papers.has(path)) return at("Library");
   if (section === "writing") return at("Newsstand");
-  if (archive.has(path)) return at("Workbench");
+  if (path.startsWith("/projects/archive/")) return at("Workbench");
   if (path === "/credits" || path === "/privacy") return yard;
   return at("End of the line");
 }

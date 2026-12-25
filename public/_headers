@@ -23,3 +23,10 @@
 
 /writing/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+# Search engines should list the readable page, not its PDF.
+/writing/postwar-gaza.pdf
+  Link: <https://jacobbarkin.com/writing/postwar-gaza>; rel="canonical"
+
+/writing/airline-deregulation.pdf
+  Link: <https://jacobbarkin.com/writing/airline-deregulation>; rel="canonical"

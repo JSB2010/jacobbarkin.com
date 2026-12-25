@@ -12,7 +12,7 @@ export default function Footer() {
           <Link href="/contact">Contact</Link>
           <Link href="/credits">Credits</Link>
           <Link href="/privacy">Privacy</Link>
-          <Link href="/admin/dashboard" prefetch={false}>Admin</Link>
+          <Link href="/admin/dashboard" prefetch={false} rel="nofollow">Admin</Link>
           <a href="#top" aria-label="Back to top"><ArrowUp size={19} aria-hidden /></a>
         </nav>
       </div>
