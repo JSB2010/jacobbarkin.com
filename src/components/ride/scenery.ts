@@ -1,6 +1,7 @@
 // Draws the land along the line. The scene is always 572 units tall, with the track at 520.
-import { clamp, disc, line, mix, peaks, random, range, rise, shape, smooth, type Ctx, type Point } from "./draw";
+import { clamp, disc, mix, peaks, random, range, rise, shape, smooth, type Ctx, type Point } from "./draw";
 import * as mark from "./landmarks";
+import { overhead, platform, platformHalfWidth } from "./platforms";
 import { branches, stops, type Branch } from "./stops";
 
 export const sceneHeight = 572;
@@ -79,7 +80,7 @@ const sights: Sight[] = [
   { x: at("Newsstand"), clear: 190, reach: 240, branch: "writing", paint: mark.newsstand },
   { x: at("Library"), clear: 280, reach: 320, branch: "writing", paint: mark.library },
   { x: at("RTD’s workshop"), clear: 390, reach: 560, branch: "writing", paint: mark.workshop },
-  { x: park, clear: 420, reach: 460, bypass: "writing", paint: mark.washPark },
+  { x: park, clear: 445, reach: 510, bypass: "writing", paint: mark.washPark },
   { x: laptop, clear: 450, reach: 560, paint(c, { dark, time, font }) { mark.computer(c, time, dark, font); } },
   { x: at("Toy Shop"), clear: 210, reach: 240, branch: "projects", paint: mark.toyShop },
   { x: at("Late start"), clear: 240, reach: 260, branch: "projects", paint: mark.lateStart },
@@ -89,7 +90,7 @@ const sights: Sight[] = [
   { x: at("Workbench"), clear: 320, reach: 480, branch: "projects", paint: mark.workbench },
   { x: divide, clear: 560, reach: 560, paint: mark.tunnel },
   { x: breck, clear: 500, reach: 620, paint: mark.outdoors },
-  { x: pass, clear: 360, reach: 540, paint(c, scene) { c.translate(120, 0); mark.boreas(c, scene); } }, // Clear of the chairlift.
+  { x: pass, clear: 390, reach: 470, paint: mark.boreas },
   { x: end, clear: 330, reach: 360, paint: mark.endOfLine },
 ];
 const waiting = stops.filter(stop => stop.place !== "End of the line");
@@ -275,26 +276,24 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
       mark.grow(c, golden && kind > .3 ? "aspen" : kind < alpine * (cold > .1 ? 1.2 : .7) + .1 ? "pine" : cold > .4 ? "pine" : "tree",
         sx, surface(x) - track + (1 - shown) ** 2 * 200, size, cold, size, x > 2700 && x < 7000 && kind > .55, dark);
     }
+    // Both platforms and the entire contact wire are on the same flat grade.
+    const origin = anchor - cam;
+    if (origin + capitol + platformHalfWidth >= 0 && origin - platformHalfWidth <= width) {
+      c.translate(origin, surface(union) - track);
+      overhead(c, dark, union, capitol);
+      for (const stop of [union, capitol]) {
+        if (origin + stop < -platformHalfWidth || origin + stop > width + platformHalfWidth) continue;
+        c.save();
+        c.translate(stop, 0);
+        platform(c, dark, stop === union);
+        c.restore();
+      }
+    }
   });
 
   // Below the rails is the page itself. From the main line, there's a branch on the way down to it.
   shape(c, verge, [...rails, ...low.slice().reverse()]);
   shape(c, page, [[-30, 700], ...low, [width + 30, 700]]);
-
-  const wire = dark ? "#9fb3d8" : "#284257";
-  const mast = 290;
-  for (let i = Math.floor((cam - anchor) / mast) - 1; i * mast < cam + width - anchor; i++) {
-    const from = i * mast + 145, sx = anchor + from - cam, y = surface(from), next = surface(from + mast);
-    if (from > capitol) break; // Only the light rail needs a wire.
-    line(c, wire, 4, [[sx, y], [sx, y - 162]]);
-    line(c, wire, 2, [[sx, y - 158], [sx + 26, y - 151]]);
-    c.strokeStyle = wire;
-    c.lineWidth = 1.3;
-    c.beginPath();
-    c.moveTo(sx + 26, y - 150);
-    c.quadraticCurveTo(sx + 26 + mast / 2, (y + next) / 2 - 146, sx + 26 + mast, next - 150);
-    c.stroke();
-  }
 
   // Every edge goes down before any color, so the tracks join cleanly where they part.
   const others = forks.flatMap(fork => {

@@ -316,10 +316,10 @@ export function banks(c: Ctx, { time, dark }: Scene) {
     for (const pane of [[[14.8, 16.4], [18.3, 14.6], [21.8, 16.4], [21.8, 32.8], [14.8, 32.8]], [[4, 7.3], [14.8, 12.7], [11, 14.6], [11, 32.8], [4, 32.8]], [[32.6, 7.3], [21.8, 12.7], [25.6, 14.6], [25.6, 32.8], [32.6, 32.8]]] as Point[][]) shape(c, sign, pane);
   });
 
-  box(c, wall, 8, -100, 140, 100);
+  box(c, wall, 8, -128, 140, 128);
   for (let i = 0; i < 5; i++) box(c, dark ? "#5470ab" : "#fffaf0", 13 + i * 29.2, -97, 12, 97);
   box(c, glass, 64, -84, 28, 84, [14, 14, 0, 0]);
-  board(78, -144, 144, 44, () => {
+  board(78, -171, 144, 44, () => {
     c.scale(.5, .5);
     c.translate(-71.5, -33.6);
     shape(c, "#74bc41", [[0, 0], [33, 0], [47, 20.2], [61, 0], [83, 0], [55.8, 38.5], [66.4, 38.5], [46.4, 67.2], [14.4, 67.2], [30.4, 43.8]]);
@@ -327,8 +327,8 @@ export function banks(c: Ctx, { time, dark }: Scene) {
   });
   // The piggy bank takes a coin every few seconds.
   c.save();
-  c.translate(78, -66);
-  c.scale(.74, .74);
+  c.translate(78, -105);
+  c.scale(.63, .63);
   const pink = dark ? "#c97c9b" : "#f59ab5", deep = dark ? "#a55f80" : "#e27898";
   const drop = (time * .42) % 1, squash = drop > .62 ? Math.sin((drop - .62) * 22) * (1 - drop) * 7 : 0;
   if (dark) glow(c, "#ff9ec04d", 0, -160, 130);
@@ -446,29 +446,108 @@ export function workshop(c: Ctx, { time, dark, font }: Scene) {
   c.restore();
 }
 
-export function washPark(c: Ctx, { time, dark }: Scene) {
-  const water = dark ? "#274f86" : "#3ba9d6", red = dark ? "#8a4048" : "#c9503c", wall = dark ? "#8b9cc4" : "#fdf6e8";
-  const trunk = dark ? "#24304f" : "#6c5545";
-  [[-330, 130], [-268, 96], [312, 138], [372, 104]].forEach(([x, h], i) =>
-    tree(c, x, -6, h, dark ? ["#1f5650", "#2a6a5a"][i % 2] : ["#2f9f6c", "#5cba63"][i % 2], trunk));
-  box(c, water, -250, -34, 540, 34);
-  for (let i = 0; i < 16; i++) {
-    const x = -238 + ((i * 67 + time * 9) % 500);
-    line(c, dark ? "#7fa9e0" : "#d3f1fb", 1.6, [[x, -28 + (i % 4) * 7], [x + 16, -28 + (i % 4) * 7]]);
+// The three children and their wooden shoe, carved in marble by Mabel Landrum Torrey.
+function wynken(c: Ctx, dark: boolean) {
+  const stone = dark ? "#a6b6d5" : "#fff6e4", shade = dark ? "#778bad" : "#dbd2c0";
+  const deep = dark ? "#53698e" : "#afa99f";
+  disc(c, deep, 0, -6, 82, 9);
+  box(c, shade, -76, -23, 152, 18, 7);
+  disc(c, stone, 0, -22, 76, 7);
+  for (let i = 0; i < 7; i++) {
+    const x = -57 + i * 19;
+    disc(c, shade, x, -28, 15, 11);
+    ring(c, stone, 4, x, -29, 9, 3, 6.5);
   }
-  // The boathouse on Smith Lake.
-  for (let i = 0; i < 6; i++) box(c, wall, 30 + i * 32, -86, 6, 62);
-  box(c, wall, 22, -92, 184, 9);
-  box(c, wall, 22, -40, 184, 6);
-  shape(c, red, [[8, -91], [44, -128], [184, -128], [220, -91]]);
-  box(c, red, 92, -146, 44, 20);
-  shape(c, red, [[84, -145], [114, -164], [144, -145]]);
-  // Geese own this park.
+  // Curled toe, high heel, and a paddle trailing in the waves.
+  c.fillStyle = stone;
+  c.beginPath();
+  c.moveTo(-50, -36);
+  c.quadraticCurveTo(-90, -87, -56, -77);
+  c.bezierCurveTo(-31, -59, 25, -83, 57, -64);
+  c.lineTo(63, -36);
+  c.quadraticCurveTo(0, -25, -50, -36);
+  c.fill();
+  line(c, shade, 4, [[-56, -72], [-28, -66], [29, -68], [56, -61]]);
+  for (const [x, y, color] of [[-2, -115, shade], [-27, -98, stone], [32, -81, stone]] as const) {
+    disc(c, shade, x + 6, y + 20, 16, 17);
+    disc(c, color, x, y + 15, 14, 19);
+    disc(c, color, x - 5, y, 13, 14);
+    disc(c, color, x - 17, y + 3, 2);
+    disc(c, deep, x + 2, y + 3, 3);
+    disc(c, color, x + 1, y + 3, 2.5);
+    line(c, deep, 1.6, [[x - 15, y], [x - 12, y + 2], [x - 9, y + 1]]);
+    line(c, deep, 1.5, [[x - 15, y + 7], [x - 11, y + 6]]);
+    // A wave of hair across the brow.
+    line(c, deep, 2, [[x - 16, y - 5], [x - 8, y - 8], [x - 2, y - 4], [x + 6, y - 3]]);
+  }
+  line(c, deep, 5, [[-27, -79], [45, -24]]);
+  line(c, shade, 10, [[26, -37], [51, -17]]);
+  line(c, shade, 10, [[-21, -84], [-30, -73], [-41, -74]]);
+  line(c, stone, 8, [[-22, -86], [-31, -76], [-41, -76]]);
+  disc(c, stone, -43, -76, 5);
+  line(c, shade, 6, [[41, -75], [36, -69], [17, -70]]);
+  disc(c, stone, 16, -70, 4);
+}
+
+export function washPark(c: Ctx, { time, dark }: Scene) {
+  const water = dark ? "#274f86" : "#3ba9d6", wall = dark ? "#a3b5da" : "#fff9eb";
+  const trim = dark ? "#193a49" : "#246555", roof = dark ? "#394665" : "#88735f";
+  const bank = dark ? "#345f51" : "#89c563";
+  rise(c, lawn(dark), 340, 84);
+  for (const [x, size] of [[-349, 1.65], [-293, 1], [-213, 1.6], [-126, .75], [-64, 1.15], [245, 1.2], [328, 1.7], [390, .7]]) {
+    grow(c, "tree", x, -82, size, 0, size - .7, false, dark);
+  }
+  disc(c, bank, 0, -81, 389, 7);
+  box(c, water, -195, -78, 530, 60, 30);
+  disc(c, water, 72, -44, 253, 33);
+  disc(c, dark ? "#284675" : "#2495bd", 121, -68, 153, 10);
+  // Smith Lake's open pavilion. The green fretwork repeats between the columns.
+  box(c, dark ? "#203550" : "#214d50", 10, -154, 236, 75);
+  box(c, dark ? "#8c7257" : "#749a84", 15, -146, 226, 50);
+  for (let x = 20; x < 246; x += 14) box(c, trim, x, -146, 3, 60);
+  box(c, trim, 4, -167, 248, 20);
+  for (let x = 12; x <= 244; x += 29) {
+    box(c, wall, x - 5, -151, 10, 74);
+    box(c, wall, x - 8, -152, 16, 6);
+    box(c, wall, x - 7, -85, 14, 8);
+    if (x < 244) line(c, "#edebcc", 1.5, [[x + 3, -160], [x + 3, -156], [x + 26, -156], [x + 26, -160]]);
+    box(c, "#e0f5ff57", x - 5, -77, 10, 12);
+    box(c, "#e0f5ff47", x - 2, -63, 9, 8 + Math.sin(x) * 5);
+  }
+  shape(c, roof, [[-12, -164], [41, -196], [215, -196], [268, -164]]);
+  shape(c, "#16243340", [[215, -196], [268, -164], [203, -164]]);
+  line(c, wall, 4, [[-12, -164], [268, -164]]);
+  line(c, trim, 3, [[40, -196], [216, -196]]);
+  // Blue rental pedal boats tied up together, each with its own sun shade.
+  for (const x of [81, 129, 177]) {
+    line(c, wall, 2, [[x - 16, -75], [x - 11, -95], [x + 11, -95], [x + 16, -75]]);
+    box(c, "#1385da", x - 18, -98, 36, 7, [6, 6, 1, 1]);
+    box(c, "#105897", x - 21, -80, 42, 10, 5);
+    for (const dx of [-14, 14]) box(c, "#38b9f2", x + dx - 6, -83, 12, 14, 4);
+  }
+  for (let i = 0; i < 25; i++) {
+    const x = -158 + ((i * 67 + time * 9) % 450), y = -65 + (i % 5) * 10;
+    line(c, dark ? "#7fa9e0" : "#bdebf6", 1.6, [[x, y], [x + 16, y]]);
+  }
   for (let i = 0; i < 3; i++) {
-    const x = -200 + i * 44 + Math.sin(time * .3 + i) * 12, y = -22 - (i % 2) * 5;
-    disc(c, dark ? "#7d88a5" : "#8a7a66", x, y, 11, 5.4);
-    line(c, "#1f262d", 3.4, [[x + 8, y - 2], [x + 12, y - 14]]);
-    disc(c, "#1f262d", x + 14, y - 15, 3.4);
+    const x = -135 + i * 45 + Math.sin(time * .3 + i) * 12, y = -41 - (i % 2) * 12;
+    disc(c, "#c2e6f6", x, y + 6, 17, 1.5);
+    disc(c, dark ? "#7d88a5" : "#8a7a66", x, y, 12, 6);
+    line(c, "#1f262d", 4, [[x + 8, y], [x + 12, y - 15], [x + 19, y - 15]]);
+    disc(c, "#1f262d", x + 13, y - 16, 4);
+    disc(c, "#fff9eb", x + 12, y - 14, 2);
+  }
+  c.save();
+  c.translate(-239, -51);
+  wynken(c, dark);
+  c.restore();
+  // Flower beds on the near shore, behind the running path.
+  for (const start of [-344, -249, 245, 338]) {
+    disc(c, trim, start, -29, 51, 12);
+    disc(c, bank, start, -34, 49, 9);
+    for (let i = 0; i < 13; i++) {
+      disc(c, ["#ffbc35", "#f26377", "#ffedf2"][i % 3], start - 42 + i * 7, -32 - (i * 7) % 11, 4);
+    }
   }
 }
 
@@ -732,12 +811,66 @@ export function tunnel(c: Ctx, { time, dark }: Scene) {
   c.globalAlpha = 1;
 }
 
+// Baker's Tank on the old narrow-gauge line. The delivery spout hangs beside
+// the staves, above the frost box and two bays of timber cross-bracing.
+function bakersTank(c: Ctx, dark: boolean) {
+  const shadow = dark ? "#452e42" : "#733823", beam = dark ? "#8a5048" : "#ac5532";
+  const wood = dark ? "#ad6050" : "#d97542", sun = dark ? "#d08063" : "#ed9a61";
+  const snow = dark ? "#c1d1ec" : "#ffffff";
+  box(c, shadow, -14, -77, 28, 77);
+  for (const x of [-48, 0]) {
+    line(c, shadow, 6, [[x, -70], [x + 48, -4]]);
+    line(c, beam, 6, [[x, -4], [x + 48, -70]]);
+  }
+  for (const x of [-48, 0, 48]) {
+    box(c, beam, x - 5, -74, 10, 76);
+    box(c, wood, x - 5, -70, 3, 70);
+    box(c, shadow, x - 8, -77, 16, 12);
+    box(c, snow, x - 8, -78, 16, 3, 2);
+    disc(c, shadow, x, -12, 1.8);
+  }
+  box(c, beam, -64, -83, 128, 9);
+  box(c, wood, -57, -174, 114, 92);
+  disc(c, wood, 0, -82, 57, 5);
+  // Narrower staves at the edges give the barrel its round profile.
+  for (let i = -9; i < 9; i++) {
+    const x = 57 * Math.sin(i * Math.PI / 18);
+    const right = 57 * Math.sin((i + 1) * Math.PI / 18);
+    box(c, i < -5 || i > 2 ? beam : i % 3 ? wood : sun, x, -174, right - x + .3, 92);
+    box(c, "#54203638", x, -174, 1, 92);
+  }
+  for (const y of [-166, -150, -136, -123, -111, -100, -91, -85]) {
+    c.beginPath();
+    c.ellipse(0, y, 57, 5, 0, Math.PI, 2 * Math.PI);
+    c.strokeStyle = beam;
+    c.lineWidth = 4;
+    c.stroke();
+    c.strokeStyle = sun;
+    c.lineWidth = 1.8;
+    c.stroke();
+  }
+  disc(c, shadow, 0, -174, 61, 7);
+  disc(c, snow, 0, -177, 62, 7);
+  line(c, shadow, 3, [[45, -81], [45, -188], [51, -188], [51, -81]]);
+  line(c, beam, 5, [[56, -151], [66, -151], [66, -144]]);
+  box(c, beam, 61, -146, 10, 70, 3);
+  box(c, sun, 62, -145, 3, 67, 1);
+  box(c, shadow, 59, -80, 14, 6, 2);
+  disc(c, snow, -40, 1, 35, 5);
+  disc(c, snow, 40, 2, 29, 4);
+}
+
 // Boreas Pass had a railroad of its own once. The section house is still there.
 export function boreas(c: Ctx, { time, dark }: Scene) {
   const snow = dark ? "#8fa6d6" : "#f6fbff", log = dark ? "#5a4452" : "#8c5b38", gap = dark ? "#453347" : "#6b4328", glass = dark ? "#ffcf7d" : "#ffe3a1";
   rise(c, dark ? "#7389bb" : "#e9f4fb", 300, 74);
   c.save();
-  c.translate(0, -72);
+  c.translate(48, -72);
+  bakersTank(c, dark);
+  c.restore();
+  c.save();
+  c.translate(330, -72);
+  c.scale(.78, .78);
   if (dark) glow(c, "#ffbe5c66", -110, -40, 170);
   box(c, dark ? "#7d6a72" : "#9a8f86", -62, -150, 24, 60);
   smoke(c, dark ? "#9db0d6" : "#ffffff", -50, -154, time);
@@ -748,7 +881,11 @@ export function boreas(c: Ctx, { time, dark }: Scene) {
   for (const x of [-196, -58]) { box(c, gap, x - 3, -56, 40, 34, 2); box(c, glass, x, -53, 34, 28, 1); line(c, gap, 2.4, [[x + 17, -53], [x + 17, -25]]); }
   box(c, gap, -126, -52, 32, 52, 2);
   box(c, glass, -119, -46, 18, 15, 1);
-  // Letters come and go through a mailbox the size of the house.
+  c.restore();
+  // Letters come and go from the mailbox beside the path.
+  c.save();
+  c.translate(80, -24);
+  c.scale(.63, .63);
   box(c, gap, 122, -56, 16, 58);
   const flag = Math.sin(time * 1.1) > -.4 ? 0 : 1.2;
   c.fillStyle = dark ? "#2f6fb4" : "#0f7fc4";
