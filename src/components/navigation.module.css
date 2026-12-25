@@ -5,7 +5,7 @@
   top: 0;
   z-index: 40;
 }
-/* The header runs along the same line as the train below it. */
+/* The header runs along the same line as the one below it. */
 .header::before, .footer::after {
   content: "";
   display: block;
@@ -61,23 +61,13 @@
 .links a[aria-current], .mobileLinks a[aria-current] { color: var(--blue); font-weight: 650; }
 .links a { justify-content: center; }
 .links a:focus-visible { outline-offset: -6px; }
-/* The train waits under the section you're in. It's small enough to pass below the words without moving them. */
-.marker {
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  display: grid;
-  place-items: end center;
-  width: calc(100% / 6);
-  transform: translateX(calc(var(--at) * 100%));
-  pointer-events: none;
-}
-.marker svg { width: 40px; height: auto; }
+/* Hagen and I wait under the section you're in, small enough to pass below the words without moving them. */
+.marker { position: absolute; bottom: 2px; left: 0; width: 100%; height: 26px; pointer-events: none; }
 .marker[data-parked] { opacity: 0; }
 @media (forced-colors: active) {
   .links [aria-current], .mobileLinks [aria-current] { text-decoration: underline; text-underline-offset: .26em; }
   .option[aria-checked="true"] { font-weight: 700; }
-  .marker, .reading, .mobileLinks a svg { display: none; }
+  .marker, .reading, .mobileLinks a canvas { display: none; }
 }
 .drawerHead .menuButton { display: grid; }
 .theme, .menuButton {
@@ -167,7 +157,7 @@
   border-radius: 3px;
   background: var(--route);
 }
-.mobileLinks a svg { position: absolute; right: 14px; bottom: 1px; }
+.mobileLinks a canvas { position: absolute; right: 14px; bottom: 1px; width: 56px; height: 34px; }
 .reading { display: none; }
 .footer { border-top: 1px solid var(--line); container-type: inline-size; }
 nav + .footer { border-top: 0; }
@@ -190,19 +180,19 @@ nav + .footer { border-top: 0; }
   .theme, .menuButton { width: 44px; border: 0; }
   /* Line the icons up with the edge of the page, not of their touch targets. */
   .row > .actions { margin-right: -11px; }
-  /* The train passes under the logo without touching it. */
+  /* We pass under the logo without touching it. */
   .row { min-height: 68px; padding-bottom: 14px; }
   .header::before { background: var(--line); }
-  /* The line fills in behind the train. It starts just out of sight, since the full-size train is right below. */
-  .reading { position: absolute; inset: auto 0 0; display: block; height: 24px; overflow: clip; pointer-events: none; }
+  /* The line fills in behind us. It starts just out of sight, since we're right below at full size. */
+  .reading { position: absolute; inset: auto 0 0; display: block; height: 27px; overflow: clip; pointer-events: none; }
   .reading span {
     position: absolute;
     inset: auto 0 0;
     height: 5px;
     background: var(--route);
-    transform: translateX(calc(-100% - 44px + var(--read, 0) * (100% + 44px)));
+    transform: translateX(calc(-100% - 72px + var(--read, 0) * (100% + 72px)));
   }
-  .reading svg { position: absolute; right: 0; bottom: 4px; width: 36px; height: auto; }
+  .reading canvas { position: absolute; right: 0; bottom: 4px; width: 68px; height: 24px; }
   .row .brand { font-size: 1.125rem; gap: .125rem; }
   .row .brand img { width: 32px; }
 }
@@ -232,7 +222,7 @@ nav + .footer { border-top: 0; }
   .menuButton { display: grid; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .marker { transition: transform 1.25s cubic-bezier(.6, 0, .16, 1), opacity 200ms ease; }
+  .marker { transition: opacity 200ms ease; }
   .reading span { transition: transform 260ms var(--ease-out); }
   :global(html[data-pointer]) .drawer,
   :global(html[data-pointer]) .drawer::backdrop,

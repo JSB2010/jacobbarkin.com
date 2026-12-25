@@ -20,8 +20,8 @@ export function pageMetadata(title: string, description: string, path: string): 
   const image = {
     url: socialImage(path), width: 1200, height: 630,
     alt: shared.has(path)
-      ? "“Hi, I’m Jacob Barkin” above an illustrated Denver light rail train at Union Station"
-      : `${title}, above an illustrated Denver light rail train`,
+      ? "“Hi, I’m Jacob Barkin” above an illustration of me and my dog, Hagen, at Union Station"
+      : `${title}, above an illustration of me and my dog, Hagen`,
   };
   return {
     title: { absolute: fullTitle },

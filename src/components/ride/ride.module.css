@@ -27,9 +27,9 @@
   background-size: 23rem 15rem;
   mask-image: linear-gradient(black 40%, transparent 78%);
 }
-/* The sky warms as the train climbs toward the pass. */
+/* The sky warms as we climb toward the pass. */
 .dusk { position: absolute; inset: 0; opacity: 0; background: linear-gradient(transparent 30%, #f6b48f80 62%, #ffd9a6 90%); }
-/* The margin keeps at least this much room under the title for the train. */
+/* The margin keeps at least this much room under the title for us. */
 .clouds {
   height: 300px;
   margin: 0 -900px calc(8rem - 300px) 0;
@@ -135,7 +135,7 @@
 .captions p[data-told] { opacity: 1; visibility: visible; transform: none; }
 .platform :global(.cta) { flex: none; min-width: 10.5rem; justify-content: space-between; }
 
-/* The page's own content, and the train to the next one. */
+/* The page's own content, and the ride to the next one. */
 .page { position: relative; }
 .next a { position: relative; display: block; height: clamp(18rem, 45svh, 27rem); overflow: clip; color: #fff; background: linear-gradient(#0d1a45, #2c3672 36%, #7d5383 64%, #e58f6d 88%); }
 .next canvas { position: absolute; inset: 0; width: calc(100% + 2px); height: 100%; }
@@ -190,7 +190,7 @@
   .name span { font-size: min(27vw, var(--tall) * .23); line-height: .84; max-width: 5em; }
   .platform > div { flex-direction: column; align-items: start; }
 }
-/* A phone on its side still gets to see the train. */
+/* A phone on its side still gets to see us. */
 @media (max-height: 30rem) and (min-width: 30rem) {
   .stage { --tall: clamp(15rem, 84svh, 24rem); }
   .stage, .stage[data-size="roomy"] { --scene: clamp(12rem, 72svh, 20rem); }

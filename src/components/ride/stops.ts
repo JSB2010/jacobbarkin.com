@@ -1,17 +1,17 @@
 // The whole site is one railway. The main line calls at the sections in the menu.
 // Projects and pieces of writing sit on branches that leave their section's
-// station and join the main line again further on, so passing trains skip them.
+// station and join the main line again further on, so we skip them on the way past.
 // Positions are in the scene's own units.
 
 export type Branch = "writing" | "projects";
 export interface Stop {
   x: number;
-  place: string; // What the train stops at. Visitors only see the label.
+  place: string; // What's there. Visitors only see the label.
   label: string;
   path?: string;
   branch?: Branch;
   title?: string; // Shown in the sky as the page's h1.
-  text?: string; // Every stop on the main line has a caption on the homepage. The train waits long enough to read it.
+  text?: string; // Every stop on the main line has a caption on the homepage. We wait long enough to read it.
 }
 
 export const branches: Record<Branch, readonly [from: number, to: number]> = {
@@ -70,6 +70,6 @@ export function stopFor(path: string): Stop | null {
 /** The menu item a stop belongs to. */
 export const sectionOf = (stop: Stop) => stop.branch ? by("/" + stop.branch) : stop;
 
-/** Stops a train can call at without leaving its own line. */
+/** Stops we can reach without leaving our own line. */
 export const calls = (branch?: Branch) => stops.filter(stop => stop.path && (!stop.branch || stop.branch === branch));
 export const nextStop = (stop: Stop) => calls(stop.branch).find(({ x }) => x > stop.x) ?? home;

@@ -40,20 +40,20 @@ Edit the files below on a review branch. These pages are built from the reposito
 ## Add a project to the archive
 
 1. Add the slug, icon, title and description to [archive.ts](../src/app/projects/archive/archive.ts). The array order controls the cards on `/projects/archive`.
-2. Create `src/app/projects/archive/<slug>/page.tsx`. Use the same slug in `archiveMetadata` and the [archive article](../src/app/projects/archive/archive-article.tsx). The sitemap and the train stop need no changes. A longer case study can lay out its own page, as [the history of this site](../src/app/projects/archive/portfolio-website/page.tsx) does. Keep its `ArticleJsonLd` and breadcrumb.
+2. Create `src/app/projects/archive/<slug>/page.tsx`. Use the same slug in `archiveMetadata` and the [archive article](../src/app/projects/archive/archive-article.tsx). The sitemap and the stop need no changes. A longer case study can lay out its own page, as [the history of this site](../src/app/projects/archive/portfolio-website/page.tsx) does. Keep its `ArticleJsonLd` and breadcrumb.
 3. If the page had another address, add a permanent redirect to [the Next.js configuration](../next.config.mjs).
 
 ## Give a page its stop
 
-Every public page is a stop on the train line. The menu sections are on the main line. Projects and pieces of writing are on branches, so a train from Projects to Contact passes them by. The content check fails if a page in the sitemap has no stop.
+Every public page is a stop on one line. Hagen and I travel between them. The menu sections are on the main line. Projects and pieces of writing are on branches, so a trip from Projects to Contact passes them by. The content check fails if a page in the sitemap has no stop.
 
-1. Add the stop to [stops.ts](../src/components/ride/stops.ts) in order of `x`, about 700 units from its neighbors. `label` names the page in links. `place` is what the train stops at, and only the code uses it. Give a project or piece of writing a `branch` and keep it inside that branch’s range. Extend the range and move later stops along if it’s full.
-2. Draw a landmark in [landmarks.ts](../src/components/ride/landmarks.ts) around `x = 0` with the track at `y = 0`. A stopped train covers the lowest 95 units. The scene zooms in until a landmark 276 units tall would touch the page’s title, so keep everything in it under that, including smoke and anything that moves. Hagen and the riders wait between `x = 245` and `x = 380`. Add it to `sights` in [scenery.ts](../src/components/ride/scenery.ts) with the same `branch`. `clear` keeps trees away from it.
-3. Check the stop in light and dark mode, on a phone and on a wide screen. Ride to it from its section and from another branch.
+1. Add the stop to [stops.ts](../src/components/ride/stops.ts) in order of `x`, about 700 units from its neighbors. `label` names the page in links. `place` is what’s there, and only the code uses it. Give a project or piece of writing a `branch` and keep it inside that branch’s range. Extend the range and move later stops along if it’s full.
+2. Draw a landmark in [landmarks.ts](../src/components/ride/landmarks.ts) around `x = 0` with the track at `y = 0`. A stopped train or bus covers the lowest 140 units for a moment. The scene zooms in until a landmark 276 units tall would touch the page’s title, so keep everything in it under that, including smoke and anything that moves. Hagen and I stand between `x = -20` and `x = 80`. At a piece of writing, my bike’s rack is around `x = -104`. Add it to `sights` in [scenery.ts](../src/components/ride/scenery.ts) with the same `branch`. `clear` keeps trees away from it.
+3. Check the stop in light and dark mode, on a phone and on a wide screen. Go to it from its section and from another branch. We bike to a piece of writing from Writing and run to a project from Projects. The rules are in [trip.ts](../src/components/ride/trip.ts), and `bun run test:content` checks a trip between every pair of pages.
 
 New articles stop at the newsstand without any changes. Add a new paper’s path to `papers` in `stops.ts` so it stops at the library.
 
-A new menu section also needs a `title`, which moves the page’s `h1` into the sky, and a `text` caption for the homepage. The homepage shows one caption at a time beside a button to the page, and the train waits at each stop long enough to read it, so keep it under about 25 words. Leave the `h1` out of the page itself. The header has room for six sections.
+A new menu section also needs a `title`, which moves the page’s `h1` into the sky, and a `text` caption for the homepage. The homepage shows one caption at a time beside a button to the page, and we wait at each stop long enough to read it, so keep it under about 25 words. Leave the `h1` out of the page itself. The header has room for six sections. A new section also needs a ride: add how we get there to `legs` in `trip.ts`.
 
 ## Help people find a page
 

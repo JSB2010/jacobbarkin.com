@@ -1,8 +1,88 @@
 import assert from "node:assert/strict";
 import { conduct } from "../src/components/ride/conductor";
-import { mainLine } from "../src/components/ride/stops";
+import { menu } from "../src/components/ride/line";
+import { branches, mainLine, stops, type Branch } from "../src/components/ride/stops";
+import { arriving, begin, busy, centre, foot, go, haul, heavy, racks, route, step, who, type Mode, type Trip } from "../src/components/ride/trip";
 
-// Just enough of a browser to run the train by hand. Anything that draws does nothing.
+// ---- What runs where
+const stopAt = (path: string) => stops.find(stop => stop.path === path)!;
+const [homeStop, advocacy, writing, projects, about, contact] = mainLine;
+const between = (from: string, to: string, branch?: Branch) => route(stopAt(from).x, stopAt(to).x, branch);
+for (const [from, to, there, back] of [
+  ["/", "/advocacy", "train", "train"], ["/advocacy", "/writing", "bike", "bike"], ["/writing", "/projects", "run", "run"],
+  ["/projects", "/about", "bus", "bus"], ["/about", "/contact", "lift", "ski"], ["/", "/contact", "jet", "jet"], ["/advocacy", "/projects", "jet", "jet"],
+] as const) {
+  assert.equal(between(from, to), there, `${from} to ${to}`);
+  assert.equal(between(to, from), back, `${to} to ${from}`);
+}
+assert.equal(between("/writing", "/public-transportation", "writing"), "bike", "pages under Writing keep the bike");
+assert.equal(between("/projects/archive", "/projects", "projects"), "run", "pages under Projects are a run");
+assert.equal(between("/projects/archive", "/about"), "bus", "leaving a project for About is the same bus");
+
+// ---- Nobody ever jumps, gets stuck or vanishes
+const branchOf = (a: number, b: number) => stops.find(stop => stop.x === a)?.branch ?? stops.find(stop => stop.x === b)?.branch;
+let farthest = 0, said = "";
+/** Steps the trip, and checks how far each of us moved on the screen. */
+function watch(trip: Trip, dt: number, note: string, move?: () => void) {
+  const was = who(trip), { x, ride, t, veh } = trip, middle = centre(trip);
+  move?.();
+  step(trip, dt);
+  const now = who(trip);
+  for (const one of ["me", "dog"] as const) {
+    const { x: at, up, size } = now[one];
+    assert.ok([at, up, size].every(Number.isFinite), `${note}: ${one} is nowhere`);
+    const moved = Math.hypot(at - trip.x - (was[one].x - x), up - was[one].up) / Math.max(dt * 120, 1);
+    if (moved > farthest) [farthest, said] = [moved, `${one} on ${trip.ride} at ${t.toFixed(2)}s, ${note}`];
+  }
+  assert.ok(trip.on >= 0 && trip.on <= 1, note);
+  if (trip.ride === "lift" && now.seated > 0) assert.ok(Math.abs(trip.cable + foot - trip.x - trip.m) < 2, `${note}: we sat down before our chair came`);
+  // A ride turning round pivots on its door, so its middle swings. Otherwise it stays put.
+  if (heavy(trip.ride) && trip.ride === ride && trip.pull === 1 && trip.on > .4 && trip.veh === veh) {
+    assert.ok(Math.abs(centre(trip) - trip.x - middle + x) < 40, `${note}: the ${ride} jumped`);
+  }
+}
+function finish(trip: Trip, dt: number, note: string) {
+  let seconds = 0;
+  for (; busy(trip) && seconds < 20; seconds += dt) watch(trip, dt, note);
+  assert.ok(seconds < 20, `${note}: stuck, ${JSON.stringify(trip)}`);
+  assert.equal(trip.x, trip.goal, note);
+  assert.ok(!trip.ride && !trip.next, note);
+}
+const pages = stops.filter(stop => stop.path);
+for (const a of pages) for (const b of pages) if (a !== b) {
+  const trip = begin(a.x), note = `${a.label} to ${b.label}`, far = Math.abs(b.x - a.x);
+  go(trip, b.x, 1 + far / 11000, branchOf(a.x, b.x));
+  let seconds = 0;
+  for (; trip.going && seconds < 9; seconds += 1 / 120) watch(trip, 1 / 120, note);
+  assert.ok(seconds < 1.8 + far / 11000 * 1.15, `${note} takes ${seconds.toFixed(2)}s`);
+  finish(trip, 1 / 120, note);
+}
+let seed = 7;
+const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+for (let i = 0; i < 1500; i++) {
+  // Clicks, tour departures and drags, each at the worst possible moment and at an uneven frame rate.
+  const branch = ([undefined, "writing", "projects"] as const)[i % 3], line = branch ? pages.filter(stop => !stop.branch || stop.branch === branch) : mainLine;
+  const pick = () => line[Math.floor(chance() * line.length)].x, trip = begin(pick()), dt = [1 / 120, 1 / 60, 1 / 30][Math.floor(i / 3) % 3], note = `mix ${i}`;
+  for (let turns = 0; turns < 4; turns++) {
+    const goal = pick(), kind = chance();
+    if (kind > .45) go(trip, goal, 1 + Math.abs(goal - trip.x) / 11000, branch, kind > .85 ? 1.6 : undefined);
+    let left = chance() * 1.6, pace = (chance() - .5) * 4000;
+    for (; left > 0; left -= dt) {
+      if (chance() < .02) pace = (chance() - .5) * 4000;
+      watch(trip, dt, note, kind > .45 ? undefined : () => haul(trip, Math.min(Math.max(trip.x + pace * dt, -200), contact.x + 200), dt, branch));
+    }
+    if (kind <= .45) go(trip, goal, 1 + Math.abs(goal - trip.x) / 6000, branch);
+  }
+  finish(trip, dt, note);
+}
+for (const mode of ["train", "bike", "run", "bus", "lift", "jet"] as Mode[]) finish(arriving(mode === "lift" ? contact.x : mode === "bike" ? writing.x : homeStop.x, 900, mode), 1 / 60, `arriving by ${mode}`);
+finish(arriving(homeStop.x, -900, "jet"), 1 / 60, "flying home");
+assert.ok(farthest < 28, `someone moved ${farthest.toFixed(1)} units in one frame: ${said}`);
+// The bike is always at a rack when we want it, and never between two.
+for (const stop of [advocacy, writing, ...stops.filter(({ branch }) => branch === "writing")]) assert.equal(racks.filter(rack => Math.abs(rack - stop.x) < 160).length, 1, stop.label);
+assert.ok(projects.x > branches.writing[1] && about.x > branches.projects[1]);
+
+// Just enough of a browser to run the trip by hand. Anything that draws does nothing.
 const nothing: unknown = new Proxy(() => {}, {
   get: (_, key) => key === Symbol.toPrimitive ? () => 0 : nothing,
   set: () => true,
@@ -22,7 +102,7 @@ Object.assign(globalThis, {
   requestAnimationFrame: (frame: typeof queued) => { queued = frame; return 1; }, cancelAnimationFrame: () => { queued = undefined; },
 });
 performance.now = () => now;
-/** Runs the train for a while, and says whether it still wants more frames. */
+/** Runs the scene for a while, and says whether it still wants more frames. */
 const run = (seconds: number) => {
   for (const end = now + seconds * 1000; queued && now < end;) { const frame = queued; queued = undefined; frame(now += 16); }
   return !!queued;
@@ -30,32 +110,73 @@ const run = (seconds: number) => {
 
 const [, start, , far] = mainLine;
 const clouds = node({ style: { transform: "" } });
-const train = conduct({
-  canvas: node({ parentElement: node({ querySelector: () => node() }), getContext: () => nothing, toggleAttribute() {} }),
-  clouds, dusk: node(), sign: node(), stop: start, point() {}, board() {},
-} as unknown as Parameters<typeof conduct>[0]);
-// The clouds drift .07 for every unit the train travels, and 5 a second while it's playing.
+let canvas = node();
+const parts = () => ({
+  canvas: canvas = node({ parentElement: node({ querySelector: () => node() }), getContext: () => nothing, toggleAttribute() {}, setPointerCapture() {} }),
+  clouds, dusk: node(), sign: node(), point() {}, board() {},
+});
+/** The menu gets the same trip the stage is showing. */
+const started = () => { run(.05); return menu.last!; };
+const train = conduct({ ...parts(), stop: start } as unknown as Parameters<typeof conduct>[0]);
+// The clouds drift .07 for every unit we travel, and 5 a second while it's playing.
 const drift = () => -parseFloat((clouds as unknown as HTMLElement).style.transform.split("(")[1]);
 
 run(3);
 train.depart(far);
-run(.6);
+run(.9);
 train.play(false);
 run(.1);
 const paused = drift();
-assert.equal(run(5), false, "a paused train has nothing left to draw");
-assert.equal(drift(), paused, "pausing mid-ride stops the train where it is");
+assert.equal(run(5), false, "a paused trip has nothing left to draw");
+assert.equal(drift(), paused, "pausing mid-ride stops us where we are");
 train.play(true);
 run(.5);
 assert.ok(drift() - paused > 10, "starting it again carries on with the trip");
 
-// The clock is stopped while it's paused, so only the train can move the clouds.
+// The clock is stopped while it's paused, so only the trip can move the clouds.
 train.play(false);
 train.depart(start);
 run(.05);
 const there = drift();
 train.depart(far);
 run(.05);
-assert.ok(Math.abs(drift() - there - (far.x - start.x) * .07) < .01, "a page opened while paused shows the train at its stop");
+assert.ok(Math.abs(drift() - there - (far.x - start.x) * .07) < .01, "a page opened while paused shows us at its stop");
+train.depart(homeStop); // The next scene opens wherever this one ends.
+run(.05);
 train.stop();
+
+// ---- The homepage's tour, timed on the real thing
+const tour = conduct({ ...parts(), stop: homeStop } as unknown as Parameters<typeof conduct>[0]);
+const { trip } = started();
+const legs: [string, number, number][] = [];
+const opened = now;
+let left = 0, was = false;
+for (let i = 0; i < 62.5 * 50 && legs.length < 7; i++) {
+  const ride = trip.ride;
+  run(.016);
+  if (trip.moving && !was) left = now;
+  if (!trip.moving && was) legs.push([ride!, (left - opened) / 1000, (now - opened) / 1000]);
+  was = trip.moving;
+}
+assert.deepEqual(legs.map(([ride]) => ride).slice(0, 6), ["train", "bike", "run", "bus", "lift", "jet"], "the tour takes every ride, then flies home");
+assert.ok(legs[0][1] < 5.2, `the tour leaves Union Station after ${legs[0][1]}s`);
+assert.ok(Math.abs(legs[4][2] - 32.2) < .5, `the tour reaches Contact after ${legs[4][2]}s`);
+
+// ---- Dragging
+const pointer = (type: string, x: number) => canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: 420, pointerType: "touch" }));
+tour.depart(homeStop);
+run(4);
+pointer("pointerdown", 900);
+const rides = new Set<string>();
+for (let x = 900; x > -4200; x -= 25) {
+  pointer("pointermove", x);
+  run(.016);
+  if (trip.ride) rides.add(trip.ride);
+}
+assert.ok(["train", "bike", "run"].every(ride => rides.has(ride)), `dragging past three stops changes rides twice, not ${[...rides]}`);
+pointer("pointerup", -4200);
+run(3);
+assert.ok(mainLine.some(stop => stop.x === trip.x), "letting go carries on to a stop");
+tour.stop();
+console.log(`Trips verified between ${pages.length} pages and through 1,500 changes of mind. The tour takes ${legs[4][2].toFixed(1)}s to reach Contact.`);
 console.log("Pausing verified between stops, on resuming and on changing pages.");

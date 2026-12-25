@@ -14,7 +14,7 @@ import styles from "./ride.module.css";
 const shift = { duration: 640, easing: "cubic-bezier(0.5, 0, 0.15, 1)" };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** The railway above every page. It stays mounted, so the train can ride between them. */
+/** The line above every page. It stays mounted, so Hagen and I can travel between them. */
 export function Stage() {
   const stop = stopFor(usePathname() ?? "/");
   return stop && <Scene stop={stop} />;
@@ -40,7 +40,7 @@ function Scene({ stop }: { stop: Stop }) {
   useEffect(() => {
     let gone = false;
     void import("./conductor").then(({ conduct }) => {
-      // Phones refuse new canvases when they're short of memory. The page works without the train.
+      // Phones refuse new canvases when they're short of memory. The page works without the scene.
       if (gone || !canvas.current?.getContext("2d") || !clouds.current || !dusk.current || !sign.current) return;
       conductor.current = conduct({
         canvas: canvas.current, clouds: clouds.current, dusk: dusk.current, sign: sign.current,
@@ -108,10 +108,10 @@ function Scene({ stop }: { stop: Stop }) {
         <div ref={sign} className={styles.sign} data-shown={named.shown ? "" : undefined} aria-hidden="true">
           {named.stop && <Link key={named.stop.x} href={named.stop.path!} prefetch={false} tabIndex={-1}>{named.stop.label} <ArrowRight size={18} /></Link>}
         </div>
-        {/* Nothing to pause until the train is here. */}
+        {/* Nothing to pause until we're here. */}
         <div className={`wrap ${styles.controls}`} data-ready={bound ? "" : undefined}>
           <button type="button" onClick={() => conductor.current?.play(!playing)}
-            aria-label={playing ? "Pause the train" : "Start the train"}>
+            aria-label={playing ? "Pause the animation" : "Play the animation"}>
             {playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
           </button>
         </div>
@@ -123,7 +123,7 @@ function Scene({ stop }: { stop: Stop }) {
 
 const Title = ({ stop }: { stop: Stop }) => stop === home ? <>Hi, I’m <span>Jacob Barkin.</span></> : stop.title;
 
-/** One thing to read at a time, and one button that always goes to the same place as the train. */
+/** One thing to read at a time, and one button that always goes to the same place we do. */
 function Platform({ conductor, open, moved }: { conductor: RefObject<Conductor | null>; open: boolean; moved: boolean }) {
   const platform = useRef<HTMLDivElement>(null);
   const { told: latest } = useRide(), told = latest ?? home, to = told === home ? about : told;
@@ -155,7 +155,7 @@ function Platform({ conductor, open, moved }: { conductor: RefObject<Conductor |
   );
 }
 
-/** Brings each page in from the direction the train is heading. */
+/** Brings each page in from the direction we're heading. */
 export function Page({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/";
   const page = useRef<HTMLDivElement>(null);

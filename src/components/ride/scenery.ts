@@ -1,14 +1,12 @@
-// Draws the railway. The scene is always 572 units tall, with the track at 520.
-import { box, clamp, disc, line, mix, peaks, random, range, rise, shape, smooth, type Ctx, type Point } from "./draw";
+// Draws the land along the line. The scene is always 572 units tall, with the track at 520.
+import { clamp, disc, line, mix, peaks, random, range, rise, shape, smooth, type Ctx, type Point } from "./draw";
 import * as mark from "./landmarks";
-import { branches, mainLine, stops, type Branch } from "./stops";
+import { branches, stops, type Branch } from "./stops";
 
 export const sceneHeight = 572;
 const track = 520;
-/** How far down the line from each station Hagen sits. */
-export const hagenAt = 272;
 /** Pixels per unit, so the tallest landmark just fits in the room under the words
- *  and the whole train and Hagen fit across a phone. */
+ *  and the whole train fits across a phone. */
 export const zoom = (width: number, room: number) => Math.max(Math.min(room / (276 + sceneHeight - track), width / 556), .2);
 const at = (place: string) => stops.find(stop => stop.place === place)!.x;
 const union = 0, capitol = at("State Capitol"), kent = at("Kent Denver"), laptop = at("My laptop"), breck = at("Breckenridge"), pass = at("Boreas Pass"), end = at("End of the line");
@@ -19,35 +17,37 @@ export interface View {
   width: number; // Visible units from left to right.
   anchor: number; // Where the camera's position falls, in units from the left.
   x: number; // Position of the camera on the line.
-  train?: number; // Position of the train, when the camera isn't following it.
   time: number; // Seconds, for everything that moves by itself.
   intro: number; // 0 to 1 as the landscape first rises.
-  doors: number; // 0 closed, 1 open.
-  forward: boolean;
   on: Record<Branch, number>; // 0 on the main line, 1 on the branch.
   lit?: { x: number; t: number }; // The stop under the pointer.
   head: number; // Sky above the top of the scene. Negative when it's zoomed in past that.
   floor: number; // How far down the page's title and button reach. Nothing flies above that.
-  hop?: { x: number; t: number } | null; // The stop where someone said hello to Hagen, and how many seconds ago.
   dark: boolean;
   page: string;
   font: string;
 }
 
-// Flat around every stop, climbing between them. A climb over 40 would take
-// the track out of the bottom of the scene on wide screens.
+// Flat around every stop, climbing between them. The last climb is the ski run.
 const ground = (x: number) =>
-  smooth(x, 1950, 2950) * 24 + smooth(x, 7000, 7350) * 14 + smooth(x, 14550, 15150) * 34 + smooth(x, 16050, 16850) * 34;
+  smooth(x, 1950, 2950) * 24 + smooth(x, 7000, 7350) * 14 + smooth(x, 14550, 15150) * 34 + smooth(x, 15950, 17000) * 96;
+/** The rollers on the ski run, to go over the top of or off the edge of. The camera glides past them. */
+export const roll = (x: number) => x < 16060 || x > 16960 ? 0 : 9.75 * (1 - Math.cos((x - 16060) / 150 * Math.PI));
 // How far a branch runs below the main line. They stay side by side, so there's
 // always a second track in view and neither one just stops.
 const ramp = 340;
 const dip = (x: number, [from, to]: readonly [number, number]) => 30 * (smooth(x, from, from + ramp) - smooth(x, to - ramp, to));
+/** How high the ground is under the track we're on, without the rollers. */
+export const height = (x: number, on: View["on"]) => forks.reduce((y, fork) => y - dip(x, branches[fork]) * on[fork], ground(x));
+
+/** How far below its place a layer still is as the landscape rises. */
+export const sunk = (intro: number, order: number) => (1 - clamp(intro * 1.7 - order * .13)) ** 3 * 260;
 
 interface Sight {
   x: number;
   clear: number; // Half the width to keep free of trees.
   reach: number; // Half the width of everything it draws.
-  branch?: Branch; // Only there for trains on this branch...
+  branch?: Branch; // Only there when we're on this branch...
   bypass?: Branch; // ...or only for the ones passing it on the main line.
   paint: (c: Ctx, scene: mark.Scene) => void;
 }
@@ -89,54 +89,10 @@ const sights: Sight[] = [
   { x: at("Workbench"), clear: 320, reach: 480, branch: "projects", paint: mark.workbench },
   { x: divide, clear: 560, reach: 560, paint: mark.tunnel },
   { x: breck, clear: 500, reach: 620, paint: mark.outdoors },
-  { x: pass, clear: 360, reach: 540, paint: mark.boreas },
+  { x: pass, clear: 360, reach: 540, paint(c, scene) { c.translate(120, 0); mark.boreas(c, scene); } }, // Clear of the chairlift.
   { x: end, clear: 330, reach: 360, paint: mark.endOfLine },
 ];
 const waiting = stops.filter(stop => stop.place !== "End of the line");
-const bandanas = ["#f79a1c", "#2f5fd0", "#d9262f", "#86c5ee"];
-
-// RTD's light rail livery: blue, two warm stripes and a pair of peaks.
-function car(c: Ctx, front: boolean, dark: boolean, wheel: number, doors: number) {
-  const white = dark ? "#cdd6e6" : "#fbf9f3", glass = dark ? "#ffc873" : "#18242f";
-  box(c, "#1a232d", -84, -15, 168, 9);
-  for (const x of [-66, -46, 46, 66]) {
-    disc(c, "#2c3843", x, -6.5, 6.5);
-    line(c, "#93a1ae", 1.4, [[x - Math.cos(wheel) * 4, -6.5 - Math.sin(wheel) * 4], [x + Math.cos(wheel) * 4, -6.5 + Math.sin(wheel) * 4]]);
-  }
-  box(c, dark ? "#9fabc0" : "#dcdcd6", -46, -74, 78, 9, 3);
-  c.fillStyle = white;
-  c.beginPath();
-  c.moveTo(-94, -14); c.lineTo(-94, -67); c.lineTo(82, -67);
-  c.quadraticCurveTo(91, -67, 93, -58); c.lineTo(97, -36); c.lineTo(97, -18); c.lineTo(90, -14);
-  c.fill();
-  box(c, "#1f5da6", -94, -35, 190, 6.5);
-  box(c, "#e4482d", -94, -28.5, 190.5, 3);
-  box(c, "#f2992e", -94, -25.5, 190.5, 3);
-  c.lineJoin = "miter";
-  line(c, "#f7a52d", 3, [[-90, -24], [-82, -34], [-74, -24]]);
-  line(c, "#e4482d", 3, [[-80, -24], [-72, -34], [-64, -24]]);
-  const riders = front ? ["#e9b795", "", "#8a5a3c", "#fbdccb"] : ["", "#c98f68", "#f0c9ab", ""];
-  [-58, -36, 12, 34].forEach((x, i) => {
-    box(c, glass, x, -60, 18, 20, 3);
-    if (!riders[i]) return;
-    if (front && i === 3) return mark.jacob(c, x + 9);
-    box(c, i % 2 ? "#1f7fc0" : "#8a4a5e", x + 3.5, -45, 11, 5, [4, 4, 0, 0]);
-    disc(c, riders[i], x + 9, -49, 3.9);
-    box(c, i ? "#2b2019" : "#a8783a", x + 5, -53.6, 8, 3.2, [3, 3, 0, 0]);
-  });
-  for (const x of [-14, 58]) {
-    box(c, white, x - 1, -61, 23, 46);
-    if (doors > 0) box(c, dark ? "#ffe2a6" : "#f7dfae", x, -59, 21, 44, 1);
-    for (const side of [0, 1]) {
-      const slide = x + side * 11 + (side ? 1 : -1) * doors * 9.5;
-      if (doors > 0) box(c, white, slide, -61, 10, 46);
-      box(c, glass, slide + 1, -58, 8, 28, 2);
-    }
-    if (doors < .05) line(c, "#39434d", 1.4, [[x + 10.5, -61], [x + 10.5, -15]]);
-  }
-  shape(c, glass, [[82, -60], [88, -60], [93.5, -38], [82, -38]]);
-}
-
 function survey() {
   const next = random(77);
   return {
@@ -164,20 +120,20 @@ let land: ReturnType<typeof survey> | undefined;
 const city = [["", -640, 46, 150], ["", -585, 60, 206], ["clock", -506, 26, 196], ["", -470, 70, 176], ["", -392, 52, 236], ["vault", -330, 74, 262],
   ["", 262, 66, 254], ["", 336, 48, 190], ["", 392, 72, 226], ["", 474, 44, 166], ["", 528, 64, 204], ["", 606, 50, 140]] as const;
 
-export function draw(c: Ctx, { width, anchor, x: cam, train = cam, time, intro, doors, forward, on, lit, head, floor, hop, dark, page, font }: View) {
+/** Whoever is travelling goes in front of the land and behind the snow. */
+export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head, floor, dark, page, font }: View, travelers: () => void) {
   const { far, middle, hills, resort, summit, plants, forest, flakes } = land ??= survey();
   const scene = { time, dark, font };
-  // Everything stands on the rail the train is using.
-  const own = (x: number) => forks.reduce((y, fork) => y - dip(x, branches[fork]) * on[fork], ground(x));
+  // Everything stands on the track we're using.
+  const own = (x: number) => height(x, on);
   const climb = own(cam);
   const journey = smooth(cam, 1200, breck);
   const winter = smooth(cam, 13800, 15000);
-  const surface = (x: number) => track + climb - own(x);
+  const surface = (x: number) => Math.min(track + climb - own(x) - roll(x), sceneHeight - 7);
   // Nearer layers arrive later and rise further.
   const layer = (depth: number, order: number, paint: () => void) => {
-    const wait = 1 - clamp(intro * 1.7 - order * .13);
     c.save();
-    c.translate(0, track + climb * depth * .12 + wait ** 3 * 260);
+    c.translate(0, track + climb * depth * .12 + sunk(intro, order));
     paint();
     c.restore();
   };
@@ -204,9 +160,9 @@ export function draw(c: Ctx, { width, anchor, x: cam, train = cam, time, intro, 
     c.restore();
   };
 
-  // Both tracks run the whole way. A bold line marks the one the train is using,
+  // Both tracks run the whole way. A bold line marks the one we're using,
   // and swings across when the switch is thrown.
-  const main = (x: number) => track + climb - ground(x);
+  const main = (x: number) => Math.min(track + climb - ground(x) - roll(x), sceneHeight - 7);
   const lower = (x: number) => Math.min(forks.reduce((y, fork) => y + dip(x, branches[fork]), main(x)), sceneHeight - 7);
   const along = (height: (x: number) => number, from = cam - anchor - 30, to = cam - anchor + width + 30) => {
     const points: Point[] = [];
@@ -244,7 +200,7 @@ export function draw(c: Ctx, { width, anchor, x: cam, train = cam, time, intro, 
   // It has just cleared Union Station when the homepage opens.
   mark.plane(c, (time * 46 + width * .3 + 340) % (width + 900) - 300, floor + 34, time, dark);
 
-  // The Front Range gets taller as the train gets closer.
+  // The Front Range gets taller as we get closer.
   layer(.1, 0, () => {
     c.translate(anchor - cam * .05, -26);
     const near = 1 + journey * .55;
@@ -259,7 +215,7 @@ export function draw(c: Ctx, { width, anchor, x: cam, train = cam, time, intro, 
   });
   layer(.35, 2, () => {
     place(pass, .42, 1300, () => mountains(summit, dark ? "#6a82b8" : "#d3e8f4", dark ? "#22336690" : "#4f93bd66", dark ? "#dfe9fb" : "#ffffff"));
-    // The tunnel hides the ski country behind it until the train is almost there.
+    // The tunnel hides the ski country behind it until we're almost there.
     place(breck, .5, 1300, () => {
       c.globalAlpha = smooth(cam, 12700, 13500);
       c.scale(.88, .88);
@@ -268,7 +224,6 @@ export function draw(c: Ctx, { width, anchor, x: cam, train = cam, time, intro, 
         const band = Math.floor(kind * 3);
         if (Math.abs(x + band * 40) % 210 < 118) mark.grow(c, "pine", x, -14 - band * 24 - size * 12, -.65 + size * .16, .35, 0, false, dark);
       }
-      mark.skiHill(c, time, dark);
     });
     for (const [x, y, size, colors] of [[4420, -330, 1, ["#e4572e", "#f2b632"]], [9150, -352, .8, ["#0f8fc9", "#ffd66b"]], [9960, -340, 1.15, ["#e4572e", "#ffd66b", "#2cb58a"]], [10350, -372, .7, ["#8a5bc0", "#f7a6c0"]]] as const) {
       const sx = anchor + (x - cam) * .42;
@@ -330,11 +285,9 @@ export function draw(c: Ctx, { width, anchor, x: cam, train = cam, time, intro, 
   const mast = 290;
   for (let i = Math.floor((cam - anchor) / mast) - 1; i * mast < cam + width - anchor; i++) {
     const from = i * mast + 145, sx = anchor + from - cam, y = surface(from), next = surface(from + mast);
-    if (from > end + 262 - mast) break;
-    if (Math.abs(from - divide) > 380) {
-      line(c, wire, 4, [[sx, y], [sx, y - 134]]);
-      line(c, wire, 2, [[sx, y - 130], [sx + 26, y - 123]]);
-    }
+    if (from > capitol) break; // Only the light rail needs a wire.
+    line(c, wire, 4, [[sx, y], [sx, y - 134]]);
+    line(c, wire, 2, [[sx, y - 130], [sx + 26, y - 123]]);
     c.strokeStyle = wire;
     c.lineWidth = 1.3;
     c.beginPath();
@@ -342,12 +295,6 @@ export function draw(c: Ctx, { width, anchor, x: cam, train = cam, time, intro, 
     c.quadraticCurveTo(sx + 26 + mast / 2, (y + next) / 2 - 118, sx + 26 + mast, next - 122);
     c.stroke();
   }
-
-  layer(0, 5, () => waiting.forEach((stop, i) => place(stop.x, 1, 480, () => {
-    mark.riders(c, i + 3, time);
-    // About is where he wore the red one.
-    if (stop.text) mark.hagen(c, scene, hagenAt, bandanas[stop.x === breck ? 2 : mainLine.indexOf(stop) % 4], hop?.x === stop.x ? hop.t : 9, width - anchor + cam - stop.x);
-  }, present(stop))));
 
   // Every edge goes down before any color, so the tracks join cleanly where they part.
   const others = forks.flatMap(fork => {
@@ -381,47 +328,7 @@ export function draw(c: Ctx, { width, anchor, x: cam, train = cam, time, intro, 
     disc(c, page, sx, surface(stop.x), 6 * size);
   }
 
-  const run = (from: number, length: number, speed: number, delay: number) => {
-    const gone = (time * speed + delay) % length, x = from + gone, sx = anchor + x - cam;
-    if (sx < -40 || sx > width + 40) return;
-    c.globalAlpha = clamp(Math.min(gone, length - gone) / 70);
-    mark.runner(c, sx, surface(x) - 4, time + delay);
-    c.globalAlpha = 1;
-  };
-  run(kent + 250, 900, 74, 0);
-  // My teammates and I at the Wash Park Invite.
-  if (on.writing < .5) for (const [speed, delay] of [[82, 0], [82, 62], [82, 118]]) run(park - 420, 860, speed, delay);
-
-  const late = (1 - smooth(intro, .25, 1)) * (width * .6 + 260);
-  const size = 1.22;
-  for (const front of [false, true]) {
-    const center = train - late + (front ? 98 : -98) * size, sx = anchor + center - cam;
-    if (sx < -500 || sx > width + 500) continue;
-    const a = surface(center - 66 * size), b = surface(center + 66 * size);
-    c.save();
-    c.translate(sx, (a + b) / 2 - 3);
-    c.rotate(Math.atan2(b - a, 132 * size));
-    c.scale(size, size);
-    const lead = front === forward;
-    if (dark && lead) {
-      const nose = front ? 1 : -1, beam = c.createLinearGradient(nose * 96, 0, nose * 380, 0);
-      beam.addColorStop(0, "#ffe7b0a0"); beam.addColorStop(1, "#ffe7b000");
-      c.fillStyle = beam;
-      c.beginPath();
-      c.moveTo(nose * 96, -30); c.lineTo(nose * 380, -78); c.lineTo(nose * 380, 4); c.lineTo(nose * 96, -22);
-      c.fill();
-    }
-    c.save();
-    if (!front) c.scale(-1, 1);
-    car(c, front, dark, (train / 6.5) * (front ? 1 : -1), doors);
-    c.restore();
-    disc(c, lead ? "#fff2c4" : "#e8412d", (front ? 1 : -1) * 94, -26, 3.4);
-    if (!front) {
-      box(c, "#2a343f", 93, -64, 10, 48, 2);
-      line(c, "#25313c", 2.4, [[40, -72], [58, -86], [42, -99], [28, -99], [56, -99]]);
-    }
-    c.restore();
-  }
+  travelers();
 
   if (winter > .02) {
     c.fillStyle = "#ffffff";

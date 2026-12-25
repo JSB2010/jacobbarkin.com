@@ -1,6 +1,6 @@
 // Everything the train passes. Each landmark is drawn around x = 0 with the
-// track at y = 0. A stopped train covers the lowest 95 units.
-import { aspen, box, clamp, disc, glow, line, mix, person, pine, random, ring, rise, shape, smoke, smooth, tree, turned, words, type Ctx, type Point } from "./draw";
+// track at y = 0. A stopped train or bus covers the lowest 140 units.
+import { aspen, box, clamp, disc, glow, line, mix, pine, random, ring, rise, shape, smoke, smooth, tree, turned, words, type Ctx, type Point } from "./draw";
 
 export const lawn = (dark: boolean) => dark ? "#24564f" : "#4fae6c";
 
@@ -216,65 +216,11 @@ export function frontPage(c: Ctx, { time, dark, font }: Scene) {
   c.lineCap = "butt";
 }
 
-export function runner(c: Ctx, x: number, y: number, time: number, cold = false) {
-  const stride = time * 11, skin = "#f3cdb5", leg = cold ? "#22365c" : skin, arm = cold ? "#e8622a" : skin;
-  c.lineCap = "round";
-  for (const phase of [0, Math.PI]) {
-    const swing = Math.sin(stride + phase), knee: Point = [x + swing * 9, y - 15];
-    line(c, leg, 4.5, [[x, y - 26], knee, [x + swing * 13 - Math.max(-swing, 0) * 5 - 2, y - 2 - Math.max(-swing, 0) * 9]]);
-    line(c, arm, cold ? 4.4 : 3.4, [[x + 1, y - 43], [x - swing * 7, y - 35], [x - swing * 7 + 7, y - 38]]);
-  }
-  box(c, cold ? leg : "#c8242f", x - 5.5, y - 31, 11, 9, 2);
-  box(c, cold ? arm : "#17284a", x - 5, y - 46, 11, 17, 3);
-  if (!cold) box(c, "#ffffff", x - 2.6, y - 41, 6.6, 6, 1);
-  disc(c, skin, x + 2, y - 52, 5.6);
-  box(c, "#17284a", x - 4, y - 58.5, cold ? 11.5 : 12.5, cold ? 6 : 5, [4, cold ? 4 : 1, 0, 0]);
-  box(c, "#e8622a", x + 3, y - 54, 5.4, 3, 1);
-  c.lineCap = "butt";
-}
-
-export function cyclist(c: Ctx, x: number, y: number, time: number, dark: boolean) {
-  const turn = time * 7, frame = dark ? "#4fc3ff" : "#0b84d0", tire = dark ? "#0c1326" : "#1f2a36";
-  c.save();
-  c.translate(x, y);
-  c.lineCap = c.lineJoin = "round";
-  for (const wheel of [-22, 22]) {
-    ring(c, tire, 5.4, wheel, -14.5, 12);
-    for (let i = 0; i < 3; i++) {
-      const a = turn + i * Math.PI / 3;
-      line(c, dark ? "#7f90b8" : "#8b99a6", 1, [[wheel - Math.cos(a) * 9, -14.5 - Math.sin(a) * 9], [wheel + Math.cos(a) * 9, -14.5 + Math.sin(a) * 9]]);
-    }
-  }
-  // Each knee sits where the thigh and the shin meet.
-  const hip: Point = [-9, -43], leg = (phase: number, color: string) => {
-    const foot: Point = [Math.cos(turn * .55 + phase) * 7, -13 + Math.sin(turn * .55 + phase) * 7];
-    const dx = foot[0] - hip[0], dy = foot[1] - hip[1], span = Math.hypot(dx, dy), bend = Math.sqrt(Math.max(19 ** 2 - (span / 2) ** 2, 0)) / span;
-    line(c, color, 5, [hip, [hip[0] + dx / 2 + dy * bend, hip[1] + dy / 2 - dx * bend], foot]);
-  };
-  leg(Math.PI, "#1a2746");
-  line(c, frame, 3.4, [[-22, -14.5], [-9, -36], [14, -37], [0, -13], [-22, -14.5]]);
-  line(c, frame, 3.4, [[-9, -36], [0, -13]]);
-  line(c, frame, 3.4, [[22, -14.5], [13, -42], [18, -45]]);
-  line(c, tire, 4, [[-14, -39], [-4, -39]]);
-  leg(0, "#2a3c66");
-  line(c, "#f2b632", 11, [[-7, -47], [3, -60]]);
-  box(c, "#d8442f", -17, -66, 11, 18, 4);
-  line(c, "#f2b632", 4.4, [[4, -59], [10, -50], [18, -46]]);
-  disc(c, "#f3cdb5", 10, -70, 5.6);
-  c.fillStyle = "#d8442f";
-  c.beginPath(); c.arc(9.4, -71.4, 7, Math.PI * .94, .12); c.fill();
-  box(c, "#ff8a2b", 11, -71.6, 5.4, 3, 1);
-  c.restore();
-}
-
-// Colorado in the winter. Main Street, and a trail for whoever isn't on the mountain.
-export function outdoors(c: Ctx, { time, dark }: Scene) {
+// Colorado in the winter: Main Street, with a trail along the front.
+export function outdoors(c: Ctx, { dark }: Scene) {
   const snow = dark ? "#6f86b8" : "#f4faff";
   rise(c, snow, 440, 104);
   line(c, dark ? "#8ba1cf" : "#cfe2ee", 7, [[-150, -99], [420, -99]]);
-  // They come out from behind the houses, and head off into the trees.
-  runner(c, -110 + (time * 58 + 250) % 580, -100, time, true);
-  cyclist(c, -110 + (time * 104 + 150) % 580, -95, time, dark);
   c.save();
   c.translate(-262, -98);
   c.scale(.88, .88);
@@ -342,45 +288,6 @@ function mainStreet(c: Ctx, dark: boolean) {
     for (const wx of [w * .27, w * .73]) box(c, dark ? "#ffc56b" : "#f3fbff", x + wx - 6, -h + 34, 12, 16, 1);
     x += w + 7;
   }
-}
-
-export function skiHill(c: Ctx, time: number, dark: boolean) {
-  // Wide, easy turns that stay on the face of the mountain.
-  const swing = (u: number) => u * 17 + .6;
-  const at = (u: number): Point => [-22 + u * 44 + Math.sin(swing(u)) * Math.min(5 + u * 74, 48), -266 + u * 142];
-  const run = (time * .085) % 1.25, last = Math.min(run, 1);
-  c.lineCap = c.lineJoin = "round";
-  const tracks: Point[] = [];
-  for (let u = 0; u < last; u += .01) tracks.push(at(u));
-  const [x, y] = at(last), turn = clamp(Math.cos(swing(last)) * 8, -1, 1);
-  if (tracks.length) line(c, dark ? "#62c6fb" : "#0b84d0", 3, [...tracks, [x, y]]);
-  c.save();
-  c.globalAlpha *= clamp((1.25 - run) * 12);
-  c.translate(x, y);
-  c.scale(turn * 1.6, 1.6);
-  c.rotate(.3);
-  line(c, "#d5402e", 2.4, [[-11, 1], [12, 1]]);
-  line(c, "#1b6aa8", 5.5, [[1, -1], [4, -5], [-2, -9]]);
-  line(c, "#16202c", 7, [[-2, -10], [2, -16]]);
-  line(c, "#16202c", 3, [[2, -15], [8, -11]]);
-  line(c, dark ? "#c3cfe6" : "#5b6b78", 1, [[8, -12], [2, 1]]);
-  disc(c, "#16202c", 3, -21.5, 4.4);
-  box(c, "#ff8a2b", 3.4, -23.4, 5, 3.4, 1);
-  c.restore();
-  // The lift climbs away from town.
-  const wire = dark ? "#8ea6cf" : "#31485e", foot: Point = [-420, -96], top: Point = [-52, -250];
-  for (const u of [.12, .5, .86]) {
-    const tx = foot[0] + (top[0] - foot[0]) * u, ty = foot[1] + (top[1] - foot[1]) * u;
-    line(c, wire, 4, [[tx, ty + 4], [tx, ty + 66]]);
-    line(c, wire, 3, [[tx - 9, ty], [tx + 9, ty]]);
-  }
-  line(c, wire, 1.6, [foot, top]);
-  for (let i = 0; i < 7; i++) {
-    const u = (i / 7 + time * .022) % 1, cx = foot[0] + (top[0] - foot[0]) * u, cy = foot[1] + (top[1] - foot[1]) * u;
-    line(c, wire, 1.8, [[cx, cy], [cx, cy + 13]]);
-    line(c, dark ? "#ffb35c" : "#e4572e", 3.4, [[cx - 7, cy + 9], [cx - 7, cy + 16], [cx + 7, cy + 16]]);
-  }
-  c.lineCap = "butt";
 }
 
 // Where I opened my first account, at five.
@@ -904,71 +811,6 @@ export function plane(c: Ctx, x: number, y: number, time: number, dark: boolean)
   shape(c, "#e4572e", [[x - 24, y - 2], [x - 32, y - 16], [x - 24, y - 16], [x - 13, y - 3]]);
   shape(c, dark ? "#7f90b8" : "#c3d5e2", [[x + 5, y + 1], [x - 12, y + 14], [x - 5, y + 14], [x + 15, y + 1]]);
   if (dark && time % 1.2 < .15) disc(c, "#ff6a55", x - 8, y + 14, 3);
-}
-
-/** Me, in the front window. The curls and the fleece are from my photo on Boreas Pass. */
-export function jacob(c: Ctx, x: number) {
-  box(c, "#343b49", x - 5.5, -45, 11, 5, [4, 4, 0, 0]);
-  line(c, "#2f8ae0", 1.3, [[x - 2.6, -45], [x, -42.4], [x + 2.6, -45]]);
-  disc(c, "#fbdccb", x, -49, 3.9);
-  for (const [dx, dy, r] of [[-3.6, -50.6, 1.7], [-2.6, -53, 2], [0, -54, 2.2], [2.6, -53, 2], [3.6, -50.6, 1.7]]) disc(c, dx % 2 ? "#e6bf73" : "#f1d28e", x + dx, dy, r);
-}
-
-/** My dog. He's at every station on the main line, in one of his bandanas. */
-export function hagen(c: Ctx, { time, dark, font }: Scene, x: number, bandana: string, said: number, edge: number) {
-  const coat = dark ? "#96634b" : "#52301f", deep = dark ? "#6f4534" : "#3b2116", light = dark ? "#b07d63" : "#6b4331";
-  const hop = said < .8 ? Math.abs(Math.sin(said / .8 * Math.PI * 2)) * 15 : 0, happy = said < 2.6, wag = Math.sin(time * (happy ? 22 : 9)) * (happy ? 8 : 5);
-  c.save();
-  c.translate(x, -hop);
-  c.scale(1.14, 1.14);
-  c.lineCap = c.lineJoin = "round";
-  c.strokeStyle = coat;
-  c.lineWidth = 5;
-  c.beginPath(); c.moveTo(13, -5); c.quadraticCurveTo(23, -4, 27, -13 + wag); c.stroke();
-  // Sitting up straight, the way he does for a photo.
-  c.fillStyle = coat;
-  c.beginPath();
-  c.moveTo(-10, -1); c.quadraticCurveTo(-15, -20, -12, -36); c.lineTo(1, -37); c.quadraticCurveTo(13, -25, 17, -8); c.quadraticCurveTo(18, 0, 11, 0);
-  c.fill();
-  disc(c, light, 8, -9, 8.6, 8);
-  line(c, deep, 1, [[1, -4], [2, -12]]);
-  line(c, coat, 5, [[4, -2], [11, -2]]);
-  line(c, deep, 5, [[-3, -18], [-3.6, -2.4], [-6, -2.2]]);
-  line(c, coat, 5.4, [[-9, -20], [-9.4, -2.4], [-12, -2.2]]);
-  shape(c, bandana, [[-16, -34], [-13, -38], [3, -38], [5, -33], [-3, -28], [-11, -19]]);
-  shape(c, bandana, [[3, -37], [10, -38], [8, -32]]);
-  for (const [dx, dy] of [[-10.5, -32], [-5, -33], [0, -34.4], [-9.4, -26.6], [-5.6, -28.6]]) disc(c, "#ffffff", dx, dy, .9);
-  disc(c, "#d5dbe3", -10.6, -16.8, 1.9);
-  // Head, muzzle and one soft ear.
-  disc(c, coat, -7, -46, 9.6, 9);
-  box(c, coat, -23, -48, 17, 9.6, [4.4, 3, 4, 4.4]);
-  box(c, light, -22.4, -47.6, 12, 4, 2);
-  disc(c, "#a06f62", -22.6, -45.8, 2.6, 2.1);
-  if (happy) box(c, "#f0879a", -17.4, -39.4, 4.6, 6.4, [0, 0, 2.4, 2.4]);
-  line(c, deep, 1.1, [[-20.6, -40.6], [-15, -39.4], [-11, -41.6]]);
-  disc(c, "#d59a45", -11.6, -49, 1.7);
-  disc(c, "#1c100b", -11.9, -49, 1);
-  turned(c, -1.6, -51, happy ? .35 : .1, () => { c.fillStyle = deep; c.beginPath(); c.moveTo(-4, -1.6); c.quadraticCurveTo(5, -3, 6, 6); c.quadraticCurveTo(5.4, 14, 1.4, 14); c.quadraticCurveTo(-4, 9, -4, -1.6); c.fill(); });
-  c.restore();
-  c.lineCap = "butt";
-  c.lineJoin = "round";
-  if (!happy) return;
-  // His own introduction, kept inside the edge of the screen.
-  const show = clamp(said * 7) * clamp((2.6 - said) * 5), at = Math.min(x - 8, edge - 68);
-  c.globalAlpha = show;
-  box(c, "#0c1a2a26", at - 61.5, -115, 123, 33, 11);
-  box(c, "#ffffff", at - 60, -115, 120, 30, 10);
-  shape(c, "#ffffff", [[x - 15, -87], [x - 1, -87], [x - 10, -70]]);
-  words(c, "#0c1a2a", font, 14.5, "Hi, I’m Hagen.", at, -99.5);
-  c.globalAlpha = 1;
-}
-
-/** A few people waiting for the next train. */
-export function riders(c: Ctx, seed: number, time: number) {
-  const next = random(seed), shirts = ["#e4572e", "#1f7fc0", "#f2b632", "#2f9f7c", "#8a5bc0"], hair = ["#2b2019", "#7a4a2a", "#d9a441", "#1d1d22"];
-  for (let i = 0; i < 3; i++) {
-    person(c, 298 + i * 27 + next() * 9, 0, shirts[(seed + i * 2) % 5], hair[Math.floor(next() * 4)], time + i, i === seed % 3);
-  }
 }
 
 export function grow(c: Ctx, kind: "pine" | "tree" | "aspen", x: number, y: number, size: number, cold: number, tint: number, fall: boolean, dark: boolean) {

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { Cab } from "./ride/cab";
+import { Marker, Pair, Reading } from "./ride/little";
 import { useRide } from "./ride/line";
 import { mainLine, sectionOf, stopFor } from "./ride/stops";
 import Wordmark from "./wordmark";
@@ -20,7 +20,7 @@ function currentSection(path: string) {
 function Navigation({ mobile, close }: { mobile?: boolean; close?: () => void }) {
   const path = usePathname() ?? "/";
   const current = currentSection(path);
-  // The train sets off as soon as a link is clicked.
+  // We set off as soon as a link is clicked.
   const { bound } = useRide();
   const at = bound ? mainLine.indexOf(sectionOf(bound)) : current ?? -1;
   return (
@@ -29,35 +29,12 @@ function Navigation({ mobile, close }: { mobile?: boolean; close?: () => void })
         <Link key={href} href={href!} prefetch={href === "/" ? false : null} onNavigate={close}
           aria-current={path === href ? "page" : current === index ? "location" : undefined}>
           {label}
-          {mobile && current === index && <Cab />}
+          {mobile && current === index && <Pair />}
         </Link>
       ))}
-      {!mobile && (
-        <span className={styles.marker} data-parked={at < 0 ? "" : undefined} style={{ "--at": Math.max(at, 0) } as CSSProperties}><Cab /></span>
-      )}
+      {!mobile && <Marker className={styles.marker} at={at} />}
     </nav>
   );
-}
-
-/** On small screens the train rides along the header as the page is read. */
-function Reading() {
-  const line = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const read = () => {
-      const room = document.documentElement.scrollHeight - innerHeight;
-      line.current?.style.setProperty("--read", String(room > 0 ? Math.min(Math.max(scrollY / room, 0), 1) : 0));
-    };
-    read();
-    // The page also gets longer or shorter without scrolling.
-    const observer = new ResizeObserver(read);
-    observer.observe(document.body);
-    addEventListener("scroll", read, { passive: true });
-    return () => {
-      observer.disconnect();
-      removeEventListener("scroll", read);
-    };
-  }, []);
-  return <div ref={line} className={styles.reading} aria-hidden="true"><span><Cab /></span></div>;
 }
 
 export default function Header() {
@@ -170,7 +147,7 @@ export default function Header() {
           )}
         </div>
       </div>
-      <Reading />
+      <Reading className={styles.reading} />
     </header>
   );
 }
