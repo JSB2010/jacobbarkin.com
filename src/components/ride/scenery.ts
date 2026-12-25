@@ -1,4 +1,5 @@
 // Draws the land along the line. The scene is always 572 units tall, with the track at 520.
+import { breckenridge, skiRuns } from "./breckenridge";
 import { clamp, disc, mix, peaks, random, range, rise, shape, smooth, type Ctx, type Point } from "./draw";
 import * as mark from "./landmarks";
 import { overhead, platform, platformHalfWidth } from "./platforms";
@@ -83,13 +84,13 @@ const sights: Sight[] = [
   { x: park, clear: 445, reach: 510, bypass: "writing", paint: mark.washPark },
   { x: laptop, clear: 450, reach: 560, paint(c, { dark, time, font }) { mark.computer(c, time, dark, font); } },
   { x: at("Toy Shop"), clear: 210, reach: 240, branch: "projects", paint: mark.toyShop },
-  { x: at("Late start"), clear: 240, reach: 260, branch: "projects", paint: mark.lateStart },
+  { x: at("Late start"), clear: 280, reach: 360, branch: "projects", paint: mark.lateStart },
   { x: at("Mahjong table"), clear: 270, reach: 280, branch: "projects", paint: mark.mahjong },
   { x: at("Crestmoor Park"), clear: 380, reach: 540, branch: "projects", paint: mark.crestmoor },
   { x: at("Exam room"), clear: 240, reach: 240, branch: "projects", paint: mark.examRoom },
   { x: at("Workbench"), clear: 320, reach: 480, branch: "projects", paint: mark.workbench },
   { x: divide, clear: 560, reach: 560, paint: mark.tunnel },
-  { x: breck, clear: 500, reach: 620, paint: mark.outdoors },
+  { x: breck, clear: 500, reach: 620, paint: breckenridge },
   { x: pass, clear: 390, reach: 470, paint: mark.boreas },
   { x: end, clear: 330, reach: 360, paint: mark.endOfLine },
 ];
@@ -124,7 +125,7 @@ const city = [["", -640, 46, 150], ["", -585, 60, 206], ["clock", -506, 26, 196]
 /** Whoever is travelling goes in front of the land and behind the snow. */
 export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head, floor, dark, page, font }: View, travelers: () => void) {
   const { far, middle, hills, resort, summit, plants, forest, flakes } = land ??= survey();
-  const scene = { time, dark, font };
+  const scene = { time, dark, font, anchor };
   // Everything stands on the track we're using.
   const own = (x: number) => height(x, on);
   const climb = own(cam);
@@ -219,8 +220,8 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
     // The tunnel hides the ski country behind it until we're almost there.
     place(breck, .5, 1300, () => {
       c.globalAlpha = smooth(cam, 12700, 13500);
-      c.scale(.88, .88);
       mountains(resort, dark ? "#7f97c9" : "#e9f4fb", dark ? "#27396e90" : "#5c9cc466", dark ? "#dfe9fb" : "#ffffff");
+      skiRuns(c, dark);
       for (const { x, size, kind } of forest) {
         const band = Math.floor(kind * 3);
         if (Math.abs(x + band * 40) % 210 < 118) mark.grow(c, "pine", x, -14 - band * 24 - size * 12, -.65 + size * .16, .35, 0, false, dark);

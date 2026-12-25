@@ -8,6 +8,7 @@ export interface Scene {
   time: number;
   dark: boolean;
   font: string;
+  anchor: number; // Room to the left of a stop when the camera is there.
 }
 
 export function tower(c: Ctx, x: number, w: number, h: number, kind: string, wall: string, side: string, dark: boolean, seed: number) {
@@ -130,11 +131,15 @@ export function stateCapitol(c: Ctx, { time, dark }: Scene) {
 
 // Kent Denver's folded roofs, tall glass and brick, between a cottonwood and a spruce.
 const roof: Point[] = [[-352, -72], [-204, -150], [-62, -112], [66, -136]];
-export function school(c: Ctx, { time, dark }: Scene) {
+export function school(c: Ctx, { time, dark }: Scene, winter = false) {
   const brick = dark ? "#7a4459" : "#a9563f", band = dark ? "#63374f" : "#8d4432", frame = dark ? "#1a2240" : "#27343f";
   const glass = dark ? "#ffc56b" : "#4d8299", sheen = dark ? "#ffd995" : "#6fa6ba", trunk = dark ? "#2c2c4c" : "#6d5242", edge = dark ? "#c3cfe6" : "#ffffff";
-  aspen(c, -352, 0, 176, dark ? "#8f6a2c" : "#f0b429", trunk);
-  aspen(c, -318, 0, 140, dark ? "#7c5a28" : "#e09a22", trunk);
+  if (winter) {
+    pine(c, -338, 0, 167, dark ? "#1b4158" : "#17716f", .85);
+  } else {
+    aspen(c, -352, 0, 176, dark ? "#8f6a2c" : "#f0b429", trunk);
+    aspen(c, -318, 0, 140, dark ? "#7c5a28" : "#e09a22", trunk);
+  }
   const wall = (x: number, w: number, color: string, top = 0) => {
     c.save();
     c.beginPath();
@@ -163,9 +168,15 @@ export function school(c: Ctx, { time, dark }: Scene) {
   for (const x of [-338, -296]) line(c, frame, 4, [[x, 0], [x, x < -300 ? -76 : -98]]);
   shape(c, dark ? "#8493b3" : "#cfd8dd", [...roof.map(([x, y]): Point => [x, y + 9]), [50, -118], [-62, -96], [-204, -134], [-318, -76]]);
   line(c, edge, 11, roof);
+  if (winter) {
+    box(c, edge, 46, -164, 54, 11, 5);
+    for (const [x, y] of roof) disc(c, edge, x, y - 3, 14, 6);
+  }
   // The front door.
   box(c, dark ? "#ffe0a0" : "#8fc0cf", -14, -44, 36, 44);
   line(c, frame, 3, [[4, -44], [4, 0]]);
+  box(c, frame, -24, -48, 56, 5);
+  for (const x of [-3, 9]) box(c, frame, x, -27, 2, 9);
   for (const step of [0, 1]) box(c, dark ? "#7d88a5" : "#d8d2c6", -26 - step * 8, -8 + step * 4, 60 + step * 16, 4);
   line(c, dark ? "#8fa3cc" : "#8595a3", 3, [[-238, 0], [-238, -208]]);
   colorado(c, -237, -206, .8, time);
@@ -216,20 +227,6 @@ export function frontPage(c: Ctx, { time, dark, font }: Scene) {
   c.lineCap = "butt";
 }
 
-// Colorado in the winter: Main Street, with a trail along the front.
-export function outdoors(c: Ctx, { dark }: Scene) {
-  const snow = dark ? "#6f86b8" : "#f4faff";
-  rise(c, snow, 440, 104);
-  line(c, dark ? "#8ba1cf" : "#cfe2ee", 7, [[-150, -99], [420, -99]]);
-  c.save();
-  c.translate(-262, -98);
-  c.scale(.88, .88);
-  mainStreet(c, dark);
-  c.restore();
-  for (const [x, y, h] of [[402, -90, 104], [478, -90, 122], [440, -90, 150], [-424, -6, 76], [-372, -2, 98], [-314, -6, 66], [372, -4, 80], [424, 0, 104]])
-    pine(c, x, y, h, dark ? "#1b4158" : "#17716f", .8);
-}
-
 const code = [[0, 58, 40], [1, 34, 82], [2, 70, 26], [2, 46, 60, 22], [1, 92], [1, 28, 50, 34], [2, 64, 44], [0, 24]];
 export function computer(c: Ctx, time: number, dark: boolean, font: string) {
   rise(c, lawn(dark), 300, 58);
@@ -275,19 +272,6 @@ export function turbine(c: Ctx, x: number, h: number, time: number, color: strin
     line(c, color, 4, [[x, -h], [x + Math.cos(a) * h * .4, -h + Math.sin(a) * h * .4]]);
   }
   disc(c, color, x, -h, 5);
-}
-
-const homes = [["#c9553c", 58, 100], ["#3f82ad", 50, 118], ["#e3ad3d", 64, 94], ["#4f9271", 54, 112], ["#8d5b8a", 60, 98], ["#d9784b", 52, 116], ["#4b6fb0", 62, 102]] as const;
-function mainStreet(c: Ctx, dark: boolean) {
-  let x = -236;
-  for (const [color, w, h] of homes) {
-    const wall = dark ? mix(color, "#152347", .5) : color;
-    box(c, wall, x, -h + 22, w, h - 22);
-    shape(c, wall, [[x, -h + 24], [x + w / 2, -h - 8], [x + w, -h + 24]]);
-    line(c, dark ? "#c9d8f0" : "#ffffff", 8, [[x - 4, -h + 26], [x + w / 2, -h - 9], [x + w + 4, -h + 26]]);
-    for (const wx of [w * .27, w * .73]) box(c, dark ? "#ffc56b" : "#f3fbff", x + wx - 6, -h + 34, 12, 16, 1);
-    x += w + 7;
-  }
 }
 
 // Where I opened my first account, at five.
@@ -362,6 +346,11 @@ export function newsstand(c: Ctx, { time, dark, font }: Scene) {
       for (const y of [25, 29, 33]) box(c, "#a9b6c4", -10, y, 20, 1.6);
     });
   }
+  // Recessed panels underneath the counter.
+  for (const x of [-93, -29, 35]) {
+    box(c, deep, x, -55, 58, 42, 3);
+    box(c, wood, x + 4, -51, 50, 34, 2);
+  }
   box(c, deep, -112, -72, 224, 9, 2);
   for (let i = 0; i < 9; i++) box(c, i % 2 ? "#ffffff" : "#e4572e", -117 + i * 26, -166, 26, 30, [0, 0, 11, 11]);
   box(c, deep, -96, -206, 192, 38, 5);
@@ -423,10 +412,27 @@ export function workshop(c: Ctx, { time, dark, font }: Scene) {
   for (let x = -290; x < 300; x += 20) box(c, rib, x, -130, 2, 130);
   box(c, "#1f5da6", -300, -128, 600, 25);
   words(c, "#ffffff", font, 18, "LIGHT RAIL WORKSHOP", 0, -115);
+  shape(c, steel, [[-300, 0], [300, 0], [318, 24], [-318, 24]]);
+  box(c, rib, -318, 23, 636, 4);
   for (let i = 0; i < 4; i++) {
     const x = -282 + i * 145;
     box(c, inside, x, -96, 128, 96, [4, 4, 0, 0]);
+    // The overhead truss, guard rails and inspection tracks in each bay.
+    for (let j = 0; j < 4; j++) {
+      const left = x + 32 * j;
+      line(c, rib, 2, [[left, -94], [left + 16, -84], [left + 32, -94]]);
+    }
+    for (const side of [-1, 1]) {
+      const rail = x + 64 + side * 51;
+      const safety = dark ? "#af5126" : "#ebac32";
+      box(c, safety, rail - 2, -68, 4, 68);
+      box(c, safety, rail - 11, -68, 22, 3);
+      line(c, dark ? "#8295b6" : "#607586", 3, [[x + 64 + side * 16, -8], [x + 64 + side * 32, 22]]);
+    }
     if (i === 2) {
+      box(c, "#445667", x + 28, -34, 72, 34);
+      box(c, "#9eaeb8", x + 22, -37, 84, 6);
+      for (const dx of [40, 88]) disc(c, "#152739", x + dx, -15, 11);
       // Sparks from the welder in the third bay.
       if (dark) glow(c, "#bfe7ff80", x + 64, -30, 60);
       if (Math.sin(time * 2.1) > -.2) for (let s = 0; s < 9; s++) {
@@ -440,6 +446,9 @@ export function workshop(c: Ctx, { time, dark, font }: Scene) {
     // A light rail car, nose first.
     box(c, dark ? "#cdd6e6" : "#fbf9f3", x + 26, -84, 76, 84, [16, 16, 0, 0]);
     box(c, "#13202c", x + 33, -76, 62, 36, [9, 9, 3, 3]);
+    box(c, "#667b8d", x + 63, -75, 2, 34);
+    for (const dx of [43, 70]) line(c, "#adbdc9", 1.6, [[x + dx, -44], [x + dx + 12, -57]]);
+    box(c, "#243344", x + 48, -14, 32, 9, 2);
     ["#f6ae2d", "#ee6b26", "#c93431"].forEach((stripe, n) => box(c, stripe, x + 26, -31 + n * 4, 76, 4.2));
     for (const lamp of [38, 90]) disc(c, "#fff2c4", x + lamp, -34.5, 3.6);
   }
@@ -608,6 +617,24 @@ export function toyShop(c: Ctx, { time, dark, font }: Scene) {
     if (i === 3) { shape(c, "#8a5bc0", [[x + 29, -152], [x + 42, -136], [x + 29, -120], [x + 16, -136]]); line(c, "#8a5bc0", 1.6, [[x + 29, -120], [x + 34, -116]]); }
   }
   for (let i = 0; i < 12; i++) box(c, i % 2 ? "#ffffff" : (dark ? "#3a7f86" : "#12a0a0"), -168 + i * 28, -112, 28, 22, [0, 0, 11, 11]);
+  // Double doors between two holiday window displays.
+  const trim = dark ? "#216067" : "#136568", ribbon = "#ffca42";
+  box(c, deep, -165, -90, 330, 7);
+  for (const side of [-1, 1]) {
+    const x = side * 102;
+    box(c, trim, side * 21 - 20, -74, 40, 74, 2);
+    box(c, glass, side * 21 - 14, -68, 28, 43, 1);
+    box(c, ribbon, side * 9 - 2, -42, 4, 14, 2);
+    box(c, trim, x - 49, -75, 98, 64, 5);
+    box(c, glass, x - 44, -70, 88, 54, 2);
+    for (const dx of [-26, 0, 26]) {
+      const h = dx === 0 ? 30 : 18;
+      box(c, dx === 0 ? wall : trim, x + dx - 11, -16 - h, 22, h, 1);
+      box(c, ribbon, x + dx - 2, -16 - h, 4, h);
+      for (const bow of [-4, 4]) ring(c, wall, 2, x + dx + bow, -19 - h, 3);
+    }
+    box(c, trim, x - 44, -60, 88, 3);
+  }
   // A teddy bear big enough to run the place.
   const fur = dark ? "#8c6248" : "#b97a45", light = dark ? "#c29a78" : "#e9c294", wave = Math.sin(time * 4) * .3;
   for (const s of [-1, 1]) disc(c, fur, s * 26 - 84, -262, 11);
@@ -635,18 +662,15 @@ export function toyShop(c: Ctx, { time, dark, font }: Scene) {
 }
 
 // A phone as tall as the school, on a snowy morning.
-export function lateStart(c: Ctx, { time, dark, font }: Scene) {
-  const brick = dark ? "#73405a" : "#b9583c", deep = dark ? "#57314d" : "#96412c", cap = dark ? "#c9d6ee" : "#ffffff";
-  box(c, brick, -190, -118, 150, 118);
-  box(c, cap, -197, -128, 164, 13, 6);
-  for (let i = 0; i < 4; i++) box(c, dark ? "#ffc56b" : "#35607c", -178 + i * 34, -108, 20, 22, 1);
-  // The bell rings with each message.
-  box(c, brick, -148, -172, 58, 90);
-  box(c, dark ? "#1a2746" : "#5e2a1d", -138, -160, 38, 44, [19, 19, 0, 0]);
-  shape(c, deep, [[-156, -170], [-119, -210], [-82, -170]]);
-  line(c, cap, 7, [[-156, -171], [-119, -211], [-82, -171]]);
-  const beat = time % 5, ringing = beat < 1.6 ? Math.sin(beat * 16) * (1.6 - beat) * .3 : 0;
-  turned(c, -119, -156, ringing, () => { shape(c, "#f2b632", [[-5, 2], [5, 2], [13, 28], [-13, 28]]); disc(c, "#a86f12", 0, 30, 4); });
+export function lateStart(c: Ctx, scene: Scene) {
+  const { time, dark, font } = scene, beat = time % 5;
+  // The same campus as the writing stop, under fresh snow.
+  rise(c, dark ? "#8299c4" : "#eaf5fc", 186, 56);
+  c.save();
+  c.translate(-38, -54);
+  c.scale(.58, .7);
+  school(c, scene, true);
+  c.restore();
   if (dark) glow(c, "#7fd0ff52", 92, -160, 190);
   turned(c, 92, 0, .04, () => {
     box(c, dark ? "#0b1220" : "#17212c", -66, -262, 132, 270, 20);
@@ -730,9 +754,22 @@ export function crestmoor(c: Ctx, { time, dark }: Scene) {
     box(c, front, x, -50, w, 50);
     shape(c, top, [[x - 12, -48], [x + 20, -80], [x + w - 20, -80], [x + w + 12, -48]]);
     if (i % 2 === 0) { box(c, front, x + 12, -70, 40, 24); shape(c, top, [[x + 6, -68], [x + 32, -94], [x + 58, -68]]); box(c, glass, x + 23, -66, 18, 17, 2); }
+    // Shutters, porch, front walk and clipped hedges.
+    for (const dx of [5, 48]) box(c, top, x + dx, -39, 5, 23);
     box(c, glass, x + 12, -38, 34, 20, 2);
-    box(c, top, x + w - 42, -36, 17, 36, 2);
+    box(c, top, x + 28, -38, 2, 20);
+    box(c, top, x + 12, -31, 34, 2);
+    const door = x + w - 34;
+    box(c, top, door - 9, -36, 18, 36, 2);
+    box(c, glass, door - 5, -32, 10, 12, 1);
+    box(c, top, door - 18, -41, 36, 5, 1);
+    for (const dx of [-16, 14]) box(c, top, door + dx, -36, 2, 36);
+    const path = dark ? "#909cb7" : "#efe4c9";
+    shape(c, path, [[door - 8, 0], [door + 8, 0], [door + 30, 48], [door + 6, 48]]);
+    box(c, path, door - 18, -3, 36, 6, 2);
+    for (const dx of [9, 25, 41]) disc(c, dark ? "#164743" : "#23754d", x + dx, -3, 11, 8);
   });
+  box(c, dark ? "#7988a5" : "#d8ceb9", -295, 47, 590, 8, 4);
   tree(c, -286, 0, 118, dark ? "#2c6a58" : "#2f9f6c", trunk);
   tree(c, 4, 0, 92, dark ? "#7c5638" : "#eaa934", trunk);
   tree(c, 292, 0, 130, dark ? "#2c6a58" : "#4bae62", trunk);
@@ -805,6 +842,15 @@ export function tunnel(c: Ctx, { time, dark }: Scene) {
     box(c, dark ? "#7f90b8" : "#d9cfbd", x - 15, -140, 30, 142, 4);
     for (let y = -120; y < 0; y += 24) box(c, dark ? "#66779f" : "#bfb29b", x - 15, y, 30, 2);
   }
+  // Ventilation louvers and the green lane arrows at the two portals.
+  for (const side of [-1, 1]) {
+    const x = side * 326;
+    box(c, dark ? "#7f90b8" : "#d9cfbd", x - 50, -159, 100, 34, 3);
+    for (let y = -154; y < -132; y += 6) box(c, deep, x - 43, y, 86, 3);
+    box(c, "#152437", x - 14, -135, 28, 26, 3);
+    line(c, "#64fca3", 3, [[x, -131], [x, -115]]);
+    line(c, "#64fca3", 3, [[x - 8, -123], [x, -115], [x + 8, -123]]);
+  }
   // Water finds its way down.
   c.globalAlpha = .7;
   for (let i = 0; i < 3; i++) disc(c, "#a9d8ef", -210 + i * 190, -126 + ((time * .7 + i / 3) % 1) ** 2 * 122, 2.2, 3.4);
@@ -865,12 +911,13 @@ export function boreas(c: Ctx, { time, dark }: Scene) {
   const snow = dark ? "#8fa6d6" : "#f6fbff", log = dark ? "#5a4452" : "#8c5b38", gap = dark ? "#453347" : "#6b4328", glass = dark ? "#ffcf7d" : "#ffe3a1";
   rise(c, dark ? "#7389bb" : "#e9f4fb", 300, 74);
   c.save();
-  c.translate(48, -72);
+  c.translate(183, -72);
+  c.scale(.84, .84);
   bakersTank(c, dark);
   c.restore();
   c.save();
-  c.translate(330, -72);
-  c.scale(.78, .78);
+  c.translate(116, -72);
+  c.scale(.63, .63);
   if (dark) glow(c, "#ffbe5c66", -110, -40, 170);
   box(c, dark ? "#7d6a72" : "#9a8f86", -62, -150, 24, 60);
   smoke(c, dark ? "#9db0d6" : "#ffffff", -50, -154, time);
@@ -878,14 +925,25 @@ export function boreas(c: Ctx, { time, dark }: Scene) {
   for (let y = -60; y < 0; y += 12) box(c, gap, -214, y, 208, 2.4);
   shape(c, log, [[-214, -72], [-110, -134], [-6, -72]]);
   line(c, snow, 15, [[-230, -68], [-110, -140], [10, -68]]);
-  for (const x of [-196, -58]) { box(c, gap, x - 3, -56, 40, 34, 2); box(c, glass, x, -53, 34, 28, 1); line(c, gap, 2.4, [[x + 17, -53], [x + 17, -25]]); }
+  for (const x of [-196, -58]) {
+    box(c, gap, x - 3, -56, 40, 34, 2);
+    box(c, glass, x, -53, 34, 28, 1);
+    box(c, gap, x + 16, -53, 2, 28);
+    box(c, gap, x, -41, 34, 2);
+    box(c, snow, x - 4, -25, 42, 5, 2);
+  }
+  box(c, gap, -124, -103, 28, 24, 2);
+  box(c, glass, -120, -99, 20, 16, 1);
+  box(c, gap, -111, -99, 2, 16);
   box(c, gap, -126, -52, 32, 52, 2);
   box(c, glass, -119, -46, 18, 15, 1);
+  box(c, log, -135, -3, 50, 8);
+  box(c, snow, -140, 4, 60, 5, 2);
   c.restore();
   // Letters come and go from the mailbox beside the path.
   c.save();
-  c.translate(80, -24);
-  c.scale(.63, .63);
+  c.translate(34, -10);
+  c.scale(.52, .52);
   box(c, gap, 122, -56, 16, 58);
   const flag = Math.sin(time * 1.1) > -.4 ? 0 : 1.2;
   c.fillStyle = dark ? "#2f6fb4" : "#0f7fc4";
