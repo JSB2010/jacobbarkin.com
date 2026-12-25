@@ -153,6 +153,71 @@ export function train(c: Ctx, { doors = 0, wheel = 0, dark = false, left = false
   disc(c, "#fff2c4", 201, -126, 4, 4.8);
 }
 
+// The A Line's Silverliner V. One long stainless steel body, quarter-point
+// doors and a blue belt with thin red and gold stripes below it.
+export function commuter(c: Ctx, { doors = 0, wheel = 0, dark = false, left = false, font }: Look, inside: () => void) {
+  const silver = dark ? "#9dabc3" : "#d2d7db", bright = dark ? "#cbd8ec" : "#f4f6f6";
+  const shadow = dark ? "#606d87" : "#878f98", ink = "#182331", blue = dark ? "#164999" : "#1655af";
+  const glass = dark ? "#ffcd78" : "#243a50";
+  box(c, ink, -130, -23, 260, 16, 4);
+  for (let x = -117; x < 120; x += 49) box(c, "#384353", x, -15, 42, 8, 1);
+  for (const s of [-1, 1]) {
+    const axle = s * 185;
+    for (const x of [axle - 22, axle + 22]) {
+      disc(c, ink, x, -10, 10);
+      disc(c, shadow, x, -10, 6);
+      spokes(c, ink, 2, x, -10, 5, wheel);
+    }
+    box(c, "#394653", axle - 34, -18, 68, 8, 2);
+    box(c, ink, s * 243 - 10, -26, 20, 10, 1);
+    // Roof equipment and intake louvers.
+    const vent = s * 141;
+    shape(c, silver, [[vent - 56, -118], [vent - 42, -135], [vent + 40, -135], [vent + 56, -118]]);
+    for (let j = -6; j <= 6; j++) box(c, shadow, vent + 5 * j, -132, 2, 10);
+  }
+  line(c, ink, 3, [[-52, -119], [-13, -134], [-46, -147]]);
+  line(c, ink, 2, [[-72, -143], [-67, -147], [-27, -147], [-22, -143]]);
+
+  const body = new Path2D();
+  body.roundRect(-246, -120, 492, 102, [13, 13, 3, 3]);
+  const panes: Hole[] = [-200, -159, -63, -20, 23, 121, 162].map(x => [x, -101, 37, 43, 5]);
+  shell(c, body, [...panes, [-114, -107, 44, 89, 2], [70, -107, 44, 89, 2]], () => {
+    box(c, silver, -246, -120, 492, 102);
+    box(c, bright, -246, -115, 492, 5);
+    for (const y of [-34, -29, -24]) box(c, shadow, -246, y, 492, 1.3);
+    box(c, blue, -236, -54, 472, 12);
+    box(c, "#d43738", -236, -42, 472, 3);
+    box(c, "#f8ba38", -236, -39, 472, 2);
+    for (const [x, y, w, h] of panes) box(c, ink, x - 2, y - 2, w + 4, h + 4, 6);
+    for (const s of [-1, 1]) {
+      box(c, ink, s * 218 - 9, -101, 18, 43, 5);
+      box(c, shadow, s * 241 - 6, -113, 12, 93, 3);
+      box(c, ink, s * 242 - 5, -103, 10, 49, 2);
+      disc(c, s > 0 ? "#fff8dc" : "#c82d3e", s * 243, -34, 3, 5);
+      disc(c, s > 0 ? "#fff8dc" : "#c82d3e", s * 238, -113, 3);
+    }
+    if (font) {
+      written(c, 0, -48, left, .15, () => words(c, "#ffffff", font, 11, "RTD", 0, 0));
+      written(c, 218, -108, left, 0, () => words(c, ink, font, 8, "4028", 0, 0));
+    }
+  }, inside, glass);
+  shine(c, panes);
+  for (const x of [-92, 92]) {
+    c.save();
+    c.beginPath(); c.rect(x - 22, -107, 44, 89); c.clip();
+    for (const side of [-1, 1]) {
+      const leaf = x + side * (11 + doors * 21);
+      box(c, shadow, leaf - 11, -107, 22, 89);
+      box(c, silver, leaf - 10, -106, 20, 87);
+      box(c, ink, leaf - 8, -101, 16, 43, 4);
+      box(c, bright, leaf - 9, -53, 18, 2);
+    }
+    c.restore();
+    box(c, ink, x - 15, -118, 30, 9, 3);
+    box(c, "#ffbe46", x - 9, -115, 18, 2);
+  }
+}
+
 // The boxy letters on the side of the coach, each in a space 20 wide and 25 tall.
 const lettering: Point[][][] = [
   [[[2, 12], [18, 12], [18, 1], [2, 1], [2, 24], [20, 24], [20, 13]]], // B

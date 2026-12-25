@@ -3,21 +3,21 @@
 import type { Kit } from "./cast";
 import { clamp, mixed as lerp, smooth } from "./draw";
 import { roll } from "./scenery";
-import { branches, calls, mainLine, stops, type Branch } from "./stops";
+import { branches, calls, mainLine, stations, stops, type Branch } from "./stops";
 
-export type Mode = "train" | "bike" | "run" | "bus" | "lift" | "ski" | "jet";
+export type Mode = "commuter" | "train" | "bike" | "run" | "bus" | "lift" | "ski" | "jet";
 export type Dir = 1 | -1;
 /** What runs between each stop on the main line and the next. */
-const legs: Mode[] = ["train", "bike", "run", "bus", "lift"];
-export const kitOf: Record<Mode, Kit> = { train: "fleece", bike: "bike", run: "run", bus: "fleece", lift: "ski", ski: "ski", jet: "fleece" };
+const legs: Mode[] = ["commuter", "train", "bike", "run", "bus", "lift"];
+export const kitOf: Record<Mode, Kit> = { commuter: "fleece", train: "fleece", bike: "bike", run: "run", bus: "fleece", lift: "ski", ski: "ski", jet: "fleece" };
 const [, capitol, kent, , breck, pass] = mainLine;
 /** How far past the stop each ride picks us up. It drops us off the same distance short, so we only ever walk forwards. */
-export const reach: Record<Mode, number> = { train: 34, bus: 34, bike: 0, run: 0, lift: 125, ski: 0, jet: 34 };
+export const reach: Record<Mode, number> = { commuter: 34, train: 34, bus: 34, bike: 0, run: 0, lift: 125, ski: 0, jet: 34 };
 /** Where we get in, measured from the middle of the ride. The jet's is the foot of its stairs. */
-export const doorOf: Record<Mode, number> = { train: 44, bus: 164, jet: 110, bike: 0, run: 0, lift: 0, ski: 0 };
+export const doorOf: Record<Mode, number> = { commuter: 92, train: 44, bus: 164, jet: 110, bike: 0, run: 0, lift: 0, ski: 0 };
 /** Everywhere my bike has a rack: after the Capitol, and before Kent Denver and each piece of writing. */
 export const racks = [capitol.x + 130, ...[kent, ...stops.filter(stop => stop.branch === "writing")].map(stop => stop.x - 104)];
-export const heavy = (mode: Mode | null): mode is "train" | "bus" | "jet" => mode === "train" || mode === "bus" || mode === "jet";
+export const heavy = (mode: Mode | null): mode is "commuter" | "train" | "bus" | "jet" => mode === "commuter" || mode === "train" || mode === "bus" || mode === "jet";
 const ease = (n: number) => smooth(n, 0, 1), hop = (n: number) => Math.sin(clamp(n) * Math.PI);
 const toward = (from: number, to: number, by: number) => from + clamp(to - from, -by, by);
 const sign = (n: number): Dir => n < 0 ? -1 : 1;
@@ -82,7 +82,7 @@ export function arriving(x: number, far: number, mode: Mode): Trip {
 }
 
 const within = (x: number, branch: Branch) => x > branches[branch][0] - 215 && x < branches[branch][1];
-const legAt = (x: number) => clamp(mainLine.findLastIndex(stop => stop.x < x), 0, legs.length);
+const legAt = (x: number) => clamp(stations.findLastIndex(stop => stop.x < x), 0, legs.length);
 const legMode = (leg: number, dir: Dir): Mode => leg === legs.length || legs[leg] === "lift" && dir < 0 ? "ski" : legs[leg];
 // A section and the pages under it keep the same ride: my bike for Writing, my own two feet for Projects.
 const branchMode = (branch: Branch): Mode => branch === "writing" ? "bike" : "run";
@@ -90,10 +90,12 @@ const branchMode = (branch: Branch): Mode => branch === "writing" ? "bike" : "ru
 export function route(x: number, goal: number, branch?: Branch): Mode {
   if (branch && within(x, branch) && within(goal, branch)) return branchMode(branch);
   const low = Math.min(x, goal) + 5, high = Math.max(x, goal) - 5;
-  return mainLine.some(stop => stop.x > low && stop.x < high) ? "jet" : legMode(legAt((x + goal) / 2), sign(goal - x));
+  return stations.some(stop => stop.x > low && stop.x < high) ? "jet" : legMode(legAt((x + goal) / 2), sign(goal - x));
 }
 /** Seconds to get on or off. After a click we hurry on, but nothing waits for us to get off. */
 export const boarding = (s: Trip, mode: Mode) => s.quick && s.going ? .3 : (s.quick ? .65 : .85) + (mode === "jet" ? .2 : 0);
+// A jet still unloading at a stop shouldn't take off again when we drag.
+const inFlight = (s: Trip) => s.ride === "jet" && s.moving && s.plan === "jet";
 
 /** Set off for another stop. Without a cue, we leave as soon as we're aboard, and boarding comes out of the ride. */
 export function go(s: Trip, goal: number, seconds: number, branch?: Branch, cue?: number) {
@@ -110,7 +112,7 @@ export function go(s: Trip, goal: number, seconds: number, branch?: Branch, cue?
   s.going = true;
   s.from = s.x;
   if (distance > .5) s.dir = sign(goal - s.x);
-  s.plan = s.ride === "jet" && s.moving ? "jet" : route(s.x, goal, branch);
+  s.plan = inFlight(s) ? "jet" : route(s.x, goal, branch);
   if (s.plan === "lift" && s.x > peak) s.plan = "ski"; // Past the last chair.
   if (s.next && (s.next.mode !== s.plan || s.next.dir !== s.dir)) s.next = null;
   if (s.quick) {
@@ -124,7 +126,7 @@ export function go(s: Trip, goal: number, seconds: number, branch?: Branch, cue?
 
 /** Someone has hold of the land, so they decide where we are. We keep up on whatever runs there. */
 export function haul(s: Trip, x: number, dt: number, branch?: Branch) {
-  const by = x - s.x;
+  const by = x - s.x, flying = inFlight(s);
   if (!s.hauled) {
     s.dir = by ? sign(by) : s.dir;
     s.edge = s.x;
@@ -140,10 +142,11 @@ export function haul(s: Trip, x: number, dt: number, branch?: Branch) {
     s.dir = sign(x - s.edge);
     s.edge = x;
   }
-  const [low, high] = [mainLine[s.leg]?.x ?? 0, mainLine[s.leg + 1]?.x ?? Infinity];
+  const [low, high] = [stations[s.leg]?.x ?? 0, stations[s.leg + 1]?.x ?? Infinity];
   if (x < low - 30 && s.leg || x > high + 30) s.leg = legAt(x);
-  s.plan = s.ride === "jet" ? "jet" : branch && within(x, branch) ? branchMode(branch) : legMode(s.leg, s.dir);
+  s.plan = flying ? "jet" : branch && within(x, branch) ? branchMode(branch) : legMode(s.leg, s.dir);
   if (s.plan === "lift" && (x < foot || x > peak)) s.plan = "ski"; // The chairs don't come this far.
+  if (s.next && (s.next.mode !== s.plan || s.next.dir !== s.dir)) s.next = null;
   const list = calls(branch), ahead = s.dir > 0 ? list.find(stop => stop.x > x) : list.findLast(stop => stop.x < x);
   const behind = s.dir > 0 ? list.findLast(stop => stop.x <= x) : list.find(stop => stop.x >= x);
   s.goal = ahead?.x ?? x;
@@ -185,7 +188,9 @@ export function step(s: Trip, dt: number) {
     if (s.ride !== plan) {
       s.next ??= { mode: plan, dir: s.dir, pull: 0, T: s.moving || s.quick ? .2 : clamp(s.cue - sec, .3, 1.5) };
       if (s.ride && landed) {
-        s.on -= dt / (s.moving ? .22 : boarding(s, s.ride));
+        // Even during a swipe, leave time to come down the jet stairs.
+        const transfer = s.ride === "jet" ? .28 : .22;
+        s.on -= dt / (s.moving ? transfer : boarding(s, s.ride));
         if (s.on <= 0) release(s);
       }
       if (!s.ride) {
@@ -235,9 +240,11 @@ export function step(s: Trip, dt: number) {
     const target = mode === "jet" ? reach.jet * s.rideDir : s.moving ? near ? out : 0 : s.going ? meet(s, mode) : mode === "bike" ? meet(s, mode) : out;
     const most = (Math.abs(s.v) * .6 + 40) * dt;
     s.m += clamp((target - s.m) * (1 - Math.exp(-dt / .14)), -most, most);
-    if (mode === "lift") s.m = clamp(s.m, foot - s.x, peak - s.x); // The chairs only go as far as the stations.
+    // Keep the chair on its cable. Once our feet touch down during a drag,
+    // let us follow the camera even if it has gone past the last tower.
+    if (mode === "lift" && (s.on >= sitting || s.plan === "lift")) s.m = clamp(s.m, foot - s.x, peak - s.x);
   }
-  if (s.ride !== "train" && s.ride !== "lift" && (s.ride !== "bike" || s.on > .4)) s.veh = toward(s.veh, s.rideDir, dt * (s.quick ? 9 : 6));
+  if (s.ride !== "commuter" && s.ride !== "train" && s.ride !== "lift" && (s.ride !== "bike" || s.on > .4)) s.veh = toward(s.veh, s.rideDir, dt * (s.quick ? 9 : 6));
   s.doors = toward(s.doors, s.ride && s.pull >= .92 && s.on < 1 ? 1 : 0, dt * (s.quick ? 12 : 5));
 
   // The jet lifts off as it gains speed and is down again before the stop. If we've just flown past it, we turn round first.
@@ -296,6 +303,7 @@ export function step(s: Trip, dt: number) {
 
 export interface Spot { x: number; up: number; size: number; inside: boolean }
 const seats = {
+  commuter: { me: [140, 26], dog: [181, 46], floor: 18, door: doorOf.commuter, size: .82 },
   train: { me: [93, 26], dog: [131, 46], floor: 18, door: 44, size: .82 },
   bus: { me: [101, 38], dog: [36, 58], floor: 18, door: 164, size: .82 },
   jet: { me: [140, 62], dog: [101, 80], floor: 54, door: 214, size: .68 },

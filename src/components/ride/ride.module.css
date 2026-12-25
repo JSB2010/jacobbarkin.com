@@ -201,3 +201,17 @@
   .stage .scene { min-height: 0; padding-bottom: .5rem; }
   .stage .scene h1 { color: CanvasText; }
 }
+
+.mapShortcut {
+  position: absolute;
+  top: clamp(.7rem, 2.2svh, 1.3rem);
+  left: 50%;
+  z-index: 3;
+  transform: translate(-50%, -200%);
+  padding: .6rem 1.25rem;
+  background: #fff;
+  color: #0c1a2a;
+  font-weight: 600;
+  border-radius: .5rem;
+}
+.mapShortcut:focus { transform: translateX(-50%); }

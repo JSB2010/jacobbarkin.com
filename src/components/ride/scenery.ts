@@ -1,9 +1,10 @@
 // Draws the land along the line. The scene is always 572 units tall, with the track at 520.
+import { terminal } from "./airport";
 import { breckenridge, skiRuns } from "./breckenridge";
 import { clamp, disc, mix, peaks, random, range, rise, shape, smooth, type Ctx, type Point } from "./draw";
 import * as mark from "./landmarks";
 import { overhead, platform, platformHalfWidth } from "./platforms";
-import { branches, stops, type Branch } from "./stops";
+import { airport, branches, stops, type Branch } from "./stops";
 
 export const sceneHeight = 572;
 const track = 520;
@@ -54,6 +55,7 @@ interface Sight {
   paint: (c: Ctx, scene: mark.Scene) => void;
 }
 const sights: Sight[] = [
+  { x: airport.x, clear: 530, reach: 620, paint: terminal },
   { x: union, clear: 330, reach: 420, paint(c, { dark, font }) { c.scale(.96, .96); mark.unionStation(c, dark, font); } },
   { x: capitol, clear: 372, reach: 540, paint(c, scene) {
     rise(c, mark.lawn(scene.dark), 350, 36);
@@ -139,6 +141,8 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
     paint();
     c.restore();
   };
+  // No airport marker or extra wires on the ordinary homepage tour.
+  const west = smooth(cam, union, union - 200);
   const present = ({ branch, bypass }: { branch?: Branch; bypass?: Branch }) => branch ? on[branch] : bypass ? 1 - on[bypass] : 1;
   const place = (stop: number, depth: number, reach: number, paint: () => void, shown = 1) => {
     const sx = anchor + (stop - cam) * depth;
@@ -238,12 +242,15 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
     c.fill(hills.body);
   });
   layer(.6, 4, () => {
+    // Downtown recedes into the foothills on the way out to the airport.
+    c.globalAlpha = smooth(cam, airport.x, airport.x + 800);
     for (const [stop, shift] of [[union, 0], [capitol, 1]] as const) {
       place(stop, .55, 900, () => city.forEach(([kind, x, w, h], i) => {
         const tall = shift ? h * .74 : h, wall = i % 2 ? (dark ? "#2a4275" : "#2a86bd") : (dark ? "#22376a" : "#1f74ab");
         mark.tower(c, shift ? x * 1.12 : x, w, tall, shift && kind ? "" : kind, wall, dark ? "#1b2c58" : "#176396", dark, i * 13 + shift);
       }));
     }
+    c.globalAlpha = 1;
     place(laptop - 300, .7, 500, () => [[-190, 150], [-60, 184], [90, 164], [220, 132]].forEach(([x, h]) => mark.turbine(c, x, h, time, dark ? "#a9b9d6" : "#ffffff")));
     // On a good morning the pass is above the clouds.
     place(pass, .7, 1200, () => {
@@ -267,7 +274,7 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
       lay(5, brand, above);
     }
     c.translate(0, track);
-    for (const sight of sights) place(sight.x, 1, sight.reach, () => sight.paint(c, scene), present(sight));
+    for (const sight of sights) place(sight.x, 1, sight.reach, () => sight.paint(c, scene), sight.x === airport.x ? west : present(sight));
     // In front of the hills, so none of them end in a bare slope.
     for (const plant of plants) {
       const { x, size, kind } = plant, sx = anchor + x - cam, shown = present(plant);
@@ -277,16 +284,26 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
       mark.grow(c, golden && kind > .3 ? "aspen" : kind < alpine * (cold > .1 ? 1.2 : .7) + .1 ? "pine" : cold > .4 ? "pine" : "tree",
         sx, surface(x) - track + (1 - shown) ** 2 * 200, size, cold, size, x > 2700 && x < 7000 && kind > .55, dark);
     }
-    // Both platforms and the entire contact wire are on the same flat grade.
+    // The A Line and light rail meet at Union Station on the same flat grade.
     const origin = anchor - cam;
-    if (origin + capitol + platformHalfWidth >= 0 && origin - platformHalfWidth <= width) {
+    if (origin + capitol + platformHalfWidth >= 0 && origin + airport.x - platformHalfWidth <= width) {
       c.translate(origin, surface(union) - track);
-      overhead(c, dark, union, capitol);
+      if (west) {
+        c.save();
+        c.globalAlpha = west;
+        overhead(c, dark, airport.x, union, true);
+        if (origin + airport.x >= -platformHalfWidth) {
+          c.translate(airport.x, 0);
+          platform(c, dark, "airport");
+        }
+        c.restore();
+      }
+      if (origin - platformHalfWidth <= width) overhead(c, dark, union, capitol);
       for (const stop of [union, capitol]) {
         if (origin + stop < -platformHalfWidth || origin + stop > width + platformHalfWidth) continue;
         c.save();
         c.translate(stop, 0);
-        platform(c, dark, stop === union);
+        platform(c, dark, stop === union ? "union" : "capitol");
         c.restore();
       }
     }
@@ -321,7 +338,7 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
     c.restore();
   }
   for (const stop of waiting) {
-    const sx = anchor + stop.x - cam, size = present(stop) * (1 + (lit?.x === stop.x ? lit.t * .4 : 0));
+    const sx = anchor + stop.x - cam, size = (stop === airport ? west : present(stop)) * (1 + (lit?.x === stop.x ? lit.t * .4 : 0));
     if (sx < -20 || sx > width + 20 || sx > drawn || size < .01) continue;
     disc(c, page, sx, surface(stop.x), 14 * size);
     disc(c, "#0a94b4", sx, surface(stop.x), 11 * size);

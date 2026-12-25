@@ -1,8 +1,6 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/page-metadata";
-import { articles, papers } from "./writing/collection";
-import { archive } from "./projects/archive/archive";
-import { projects } from "./projects/projects";
+import { groups } from "./site-pages";
 
 export const dynamic = "force-static";
 
@@ -11,13 +9,7 @@ export const dynamic = "force-static";
 const lastModified = "2026-12-25";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = [
-    "/", "/about", "/writing", "/advocacy", "/projects", "/contact",
-    "/public-transportation", "/embed",
-    ...[...articles, ...papers].map(({ slug }) => `/writing/${slug}`),
-    ...projects.map(({ slug }) => `/projects/${slug}`),
-    "/projects/archive", ...archive.map(({ slug }) => `/projects/archive/${slug}`),
-    "/privacy", "/credits",
-  ];
-  return paths.map((path) => ({ url: siteUrl + path, lastModified }));
+  return groups.flatMap(({ links }) => links
+    .filter(({ noindex }) => !noindex)
+    .map(({ href }) => ({ url: siteUrl + href, lastModified })));
 }

@@ -1,5 +1,5 @@
-// The light rail shares the route line with the other rides, but only these
-// two stops have overhead power. Heights here are relative to the rails.
+// Heights are relative to the rails.
+import { airportPlatform } from "./airport";
 import { box, disc, glow, line, shape, type Ctx } from "./draw";
 
 export const platformHalfWidth = 325;
@@ -54,7 +54,13 @@ function shelter(c: Ctx, dark: boolean) {
   if (dark) glow(c, "#ffcc7560", -186, -77, 75);
 }
 
-export function platform(c: Ctx, dark: boolean, union: boolean) {
+export function platform(c: Ctx, dark: boolean, station: "airport" | "union" | "capitol") {
+  if (station === "airport") airportPlatform(c, dark);
+  else cityPlatform(c, dark, station === "union");
+  platformEdge(c, dark);
+}
+
+function cityPlatform(c: Ctx, dark: boolean, union: boolean) {
   const steel = dark ? "#93a8c4" : "#394e60", trim = union ? steel : dark ? "#b14b60" : "#a52b42";
   if (union) {
     canopy(c, dark);
@@ -81,6 +87,9 @@ export function platform(c: Ctx, dark: boolean, union: boolean) {
       if (dark) glow(c, "#ffce7180", post + dx, -113, 30);
     }
   }
+}
+
+function platformEdge(c: Ctx, dark: boolean) {
   // Concrete slabs and a continuous yellow tactile strip along the edge.
   const half = platformHalfWidth;
   box(c, dark ? "#5e7091" : "#95a5ae", -half, -21, half * 2, 18, 2);
@@ -92,15 +101,18 @@ export function platform(c: Ctx, dark: boolean, union: boolean) {
   c.setLineDash([]);
 }
 
-export function overhead(c: Ctx, dark: boolean, start: number, end: number) {
+export function overhead(c: Ctx, dark: boolean, start: number, end: number, commuter = false) {
   const wire = dark ? "#9fb3d8" : "#284257";
   const edge = platformHalfWidth - 22;
   // Keep poles outside the train shed and clear of the Capitol flag.
-  const first = start + edge, last = end - 344, span = (last - first) / 3;
-  const posts = [start - edge, first, first + span, last - span, last, end + edge];
+  const first = start + edge, last = end - (commuter ? edge : 344), span = (last - first) / (commuter ? 4 : 3);
+  const posts = commuter
+    ? [start - edge, first, first + span, first + 2 * span, last - span, last]
+    : [start - edge, first, first + span, last - span, last, end + edge];
   // The pantograph reaches 147 units above the wheels, four above the route line.
   line(c, wire, 1.6, [[posts[0], -151], [posts[posts.length - 1], -151]]);
   posts.forEach((x, i) => {
+    if (commuter && x === last) return; // The existing Union Station mast.
     const terminal = i === 0 || i === posts.length - 1, dir = i === 0 ? 1 : -1;
     box(c, wire, x - 2.5, -169, 5, 168);
     line(c, wire, 2, [[x, -166], [x + dir * 31, -151]]);

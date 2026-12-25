@@ -1,7 +1,7 @@
 import { clamp, mixed, smooth } from "./draw";
 import { menu, setRide } from "./line";
 import { draw, sceneHeight, zoom, type View } from "./scenery";
-import { branches, calls, home, mainLine, sectionOf, type Branch, type Stop } from "./stops";
+import { airport, branches, calls, home, mainLine, sectionOf, type Branch, type Stop } from "./stops";
 import { travelers } from "./travelers";
 import { begin, busy, enter, go, haul, settle, step, who } from "./trip";
 
@@ -60,7 +60,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
 
   const atHome = () => here.path === "/";
   // The title sits to the left on inner pages, so we stop on the right, with room for the chairlift.
-  const seat = () => Math.min(width * (canvas.clientWidth < 700 || look && !atHome() ? .5 : atHome() ? .46 : here.title ? .66 : .56), width - 240);
+  const seat = () => Math.min(width * (here === airport || canvas.clientWidth < 700 || look && !atHome() ? .5 : atHome() ? .46 : here.title ? .66 : .56), width - 240);
   // Long trips are quicker per mile, and none of them keep anyone waiting.
   const direct = (to: Stop) => 1 + Math.abs(to.x - trip.x) / 11000;
   const fork = (to: Stop) => to.branch ?? forks.find(name => taken[name]);
@@ -282,7 +282,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   const under = (event: PointerEvent) => {
     const [at, up] = spot(event);
     if (hover && covers(hover, at, up, 50)) return hover;
-    return calls(bound.branch).find(stop => stop.x !== here.x && covers(stop, at, up, 0)) ?? null;
+    return calls(bound.branch).find(stop => stop.x !== here.x && (stop !== airport || trip.x < home.x) && covers(stop, at, up, 0)) ?? null;
   };
   const down = (event: PointerEvent) => {
     if (event.button || !event.isPrimary) return;
@@ -313,7 +313,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     // The land stays under the finger, and pulls back past either end of the line.
     drag.x += (drag.last - event.clientX) * width / canvas.clientWidth;
     drag.last = event.clientX;
-    const over = drag.x < 0 ? drag.x : Math.max(drag.x - last.x, 0);
+    const over = drag.x < airport.x ? drag.x - airport.x : Math.max(drag.x - last.x, 0);
     const to = drag.x - over + over * 220 / (400 + .55 * Math.abs(over));
     drag.pace = drag.pace * .6 + (to - drag.to) / Math.max(event.timeStamp - drag.at, 8) * 1000 * .4;
     drag.at = event.timeStamp;

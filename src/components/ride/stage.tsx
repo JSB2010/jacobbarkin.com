@@ -7,7 +7,7 @@ import { useTheme } from "next-themes";
 import { ArrowRight, Pause, Play } from "lucide-react";
 import type { Conductor } from "./conductor";
 import { useRide } from "./line";
-import { about, home, mainLine, stopFor, type Stop } from "./stops";
+import { about, home, stations, stopFor, type Stop } from "./stops";
 import styles from "./ride.module.css";
 
 // Everything that moves between two pages moves together.
@@ -104,7 +104,9 @@ function Scene({ stop }: { stop: Stop }) {
         {/* After the title, so the clouds drift by underneath it. */}
         <div ref={clouds} className={styles.clouds} aria-hidden="true" />
         <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
-        {/* A shortcut for pointers. The menu has the same pages. */}
+        {/* A keyboard equivalent for the one destination outside the menu. */}
+        {atHome && <Link className={styles.mapShortcut} href="/sitemap" prefetch={false}>Sitemap</Link>}
+        {/* A shortcut for pointers. */}
         <div ref={sign} className={styles.sign} data-shown={named.shown ? "" : undefined} aria-hidden="true">
           {named.stop && <Link key={named.stop.x} href={named.stop.path!} prefetch={false} tabIndex={-1}>{named.stop.label} <ArrowRight size={18} /></Link>}
         </div>
@@ -143,7 +145,7 @@ function Platform({ conductor, open, moved }: { conductor: RefObject<Conductor |
     <div ref={platform} className={styles.platform} inert={!open}>
       <div className="wrap">
         <div className={styles.captions}>
-          {mainLine.map(stop => (
+          {stations.map(stop => (
             <p key={stop.x} {...still} data-told={stop === told ? "" : undefined} data-gone={stop.x < told.x ? "" : undefined}>{stop.text}</p>
           ))}
         </div>

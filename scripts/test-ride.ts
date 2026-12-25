@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { conduct } from "../src/components/ride/conductor";
 import { menu } from "../src/components/ride/line";
-import { branches, mainLine, stops, type Branch } from "../src/components/ride/stops";
+import { airport, branches, mainLine, stations, stops, type Branch } from "../src/components/ride/stops";
 import { arriving, begin, busy, centre, foot, go, haul, heavy, racks, route, step, who, type Mode, type Trip } from "../src/components/ride/trip";
 
 // ---- What runs where
@@ -9,6 +9,7 @@ const stopAt = (path: string) => stops.find(stop => stop.path === path)!;
 const [homeStop, advocacy, writing, projects, about, contact] = mainLine;
 const between = (from: string, to: string, branch?: Branch) => route(stopAt(from).x, stopAt(to).x, branch);
 for (const [from, to, there, back] of [
+  ["/", "/sitemap", "commuter", "commuter"],
   ["/", "/advocacy", "train", "train"], ["/advocacy", "/writing", "bike", "bike"], ["/writing", "/projects", "run", "run"],
   ["/projects", "/about", "bus", "bus"], ["/about", "/contact", "lift", "ski"], ["/", "/contact", "jet", "jet"], ["/advocacy", "/projects", "jet", "jet"],
 ] as const) {
@@ -49,6 +50,10 @@ function finish(trip: Trip, dt: number, note: string) {
   assert.ok(!trip.ride && !trip.next, note);
 }
 const pages = stops.filter(stop => stop.path);
+for (const stop of pages.filter(stop => stop.x > homeStop.x)) {
+  assert.equal(route(stop.x, airport.x, stop.branch), "jet", `fly from ${stop.label} to the airport`);
+  assert.equal(route(airport.x, stop.x, stop.branch), "jet", `fly to ${stop.label} from the airport`);
+}
 for (const a of pages) for (const b of pages) if (a !== b) {
   const trip = begin(a.x), note = `${a.label} to ${b.label}`, far = Math.abs(b.x - a.x);
   go(trip, b.x, 1 + far / 11000, branchOf(a.x, b.x));
@@ -61,7 +66,7 @@ let seed = 7;
 const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 for (let i = 0; i < 1500; i++) {
   // Clicks, tour departures and drags, each at the worst possible moment and at an uneven frame rate.
-  const branch = ([undefined, "writing", "projects"] as const)[i % 3], line = branch ? pages.filter(stop => !stop.branch || stop.branch === branch) : mainLine;
+  const branch = ([undefined, "writing", "projects"] as const)[i % 3], line = branch ? pages.filter(stop => !stop.branch || stop.branch === branch) : stations;
   const pick = () => line[Math.floor(chance() * line.length)].x, trip = begin(pick()), dt = [1 / 120, 1 / 60, 1 / 30][Math.floor(i / 3) % 3], note = `mix ${i}`;
   for (let turns = 0; turns < 4; turns++) {
     const goal = pick(), kind = chance();
@@ -69,7 +74,7 @@ for (let i = 0; i < 1500; i++) {
     let left = chance() * 1.6, pace = (chance() - .5) * 4000;
     for (; left > 0; left -= dt) {
       if (chance() < .02) pace = (chance() - .5) * 4000;
-      watch(trip, dt, note, kind > .45 ? undefined : () => haul(trip, Math.min(Math.max(trip.x + pace * dt, -200), contact.x + 200), dt, branch));
+      watch(trip, dt, note, kind > .45 ? undefined : () => haul(trip, Math.min(Math.max(trip.x + pace * dt, airport.x - 200), contact.x + 200), dt, branch));
     }
     if (kind <= .45) go(trip, goal, 1 + Math.abs(goal - trip.x) / 6000, branch);
   }
@@ -77,6 +82,8 @@ for (let i = 0; i < 1500; i++) {
 }
 for (const mode of ["train", "bike", "run", "bus", "lift", "jet"] as Mode[]) finish(arriving(mode === "lift" ? contact.x : mode === "bike" ? writing.x : homeStop.x, 900, mode), 1 / 60, `arriving by ${mode}`);
 finish(arriving(homeStop.x, -900, "jet"), 1 / 60, "flying home");
+finish(arriving(airport.x, -900, "commuter"), 1 / 60, "A Line to the airport");
+finish(arriving(homeStop.x, 900, "commuter"), 1 / 60, "A Line to Union Station");
 assert.ok(farthest < 28, `someone moved ${farthest.toFixed(1)} units in one frame: ${said}`);
 // The bike is always at a rack when we want it, and never between two.
 for (const stop of [advocacy, writing, ...stops.filter(({ branch }) => branch === "writing")]) assert.equal(racks.filter(rack => Math.abs(rack - stop.x) < 160).length, 1, stop.label);
@@ -185,10 +192,30 @@ pointer("pointerdown", 900);
 run(24);
 pointer("pointerup", 900);
 assert.ok(trip.x > advocacy.x, "the tour carries on under a resting finger");
+
+// Pull the scenery right from Union Station to find the stop outside the tour.
+tour.depart(homeStop);
+run(4);
+assert.equal(trip.x, homeStop.x);
+pointer("pointerdown", 100);
+for (let x = 125; x <= 600; x += 25) {
+  pointer("pointermove", x);
+  run(.016);
+}
+pointer("pointerup", 600);
+run(.35);
+assert.equal(trip.ride, "commuter");
+assert.equal(trip.veh, -1, "the A Line faces the airport");
+run(4);
+assert.equal(trip.x, airport.x, "dragging left of Home lands at the sitemap");
+tour.depart(airport);
+tour.arrive(airport);
+run(10);
+assert.equal(trip.x, airport.x, "the sitemap stays at the airport");
 tour.stop();
 
 // ---- Going home. The page can open before we've even left, and the tour mustn't take over.
-for (const from of mainLine.slice(1)) for (const wait of [.02, .3, .6]) {
+for (const from of stations.filter(stop => stop !== homeStop)) for (const wait of [.02, .3, .6]) {
   const page = conduct({ ...parts(), stop: from } as unknown as Parameters<typeof conduct>[0]);
   run(12);
   const { trip: back } = started();
@@ -211,6 +238,14 @@ assert.ok(boarding(), "the tour gets ready to leave Union Station");
 reduce(true);
 assert.equal(run(2), false, "reduced motion has nothing left to draw");
 assert.ok(!next.going && next.x === homeStop.x, "reduced motion keeps us at the stop");
+calm.depart(airport);
+calm.arrive(airport);
+assert.equal(run(2), false);
+assert.equal(next.x, airport.x, "reduced motion opens the sitemap without boarding");
+assert.equal(next.ride, null);
+calm.depart(homeStop);
+calm.arrive(homeStop);
+run(.1);
 reduce(false);
 run(12);
 assert.ok(next.x > homeStop.x, "the tour leaves again once reduced motion is off");

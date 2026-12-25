@@ -68,16 +68,18 @@ export function travelers(c: Ctx, { width, anchor, x, time, intro, on: tracks, d
   // Rides, whoever is in them, and rides on their way out.
   const vehicle = (mode: Mode, at: number, alt: number, veh: number, doors: number, pitch: number, inside: () => void) => {
     if (!seen(at, 360)) return;
-    const way = Math.sign(veh), look = { doors, wheel: at / (mode === "train" ? 9 : mode === "bike" ? 14 : 17) * way, dark, left: veh < 0, font };
+    const way = Math.sign(veh), look = { doors, wheel: at / (mode === "commuter" ? 10 : mode === "train" ? 9 : mode === "bike" ? 14 : 17) * way, dark, left: veh < 0, font };
     const slope = mode === "jet" ? 0 : Math.atan2(level(at + 90) - level(at - 90), 180);
     put(at, level(at) - alt, thin(veh), mode === "jet" ? shrink(alt) : mode === "bike" ? .82 : 1, () => {
-      if (dark && (mode === "train" || mode === "bus")) {
-        const beam = c.createLinearGradient(200, 0, 480, 0);
+      if (dark && (mode === "commuter" || mode === "train" || mode === "bus")) {
+        const start = mode === "commuter" ? 245 : 204;
+        const beam = c.createLinearGradient(start, 0, 480, 0);
         beam.addColorStop(0, "#ffe7b090");
         beam.addColorStop(1, "#ffe7b000");
-        shape(c, beam, [[204, -36], [480, -84], [480, 2], [204, -26]]);
+        shape(c, beam, [[start, -36], [480, -84], [480, 2], [start, -26]]);
       }
-      if (mode === "train") rides.train(c, look, inside);
+      if (mode === "commuter") rides.commuter(c, look, inside);
+      else if (mode === "train") rides.train(c, look, inside);
       else if (mode === "bus") rides.bus(c, look, inside);
       else if (mode === "jet") rides.jet(c, { ...look, gear: clamp(1 - (alt - 24) / 60), time }, inside);
       else rides.bike(c, look);

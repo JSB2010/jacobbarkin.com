@@ -1,0 +1,31 @@
+.directory {
+  max-width: 68rem;
+  margin-block: clamp(2rem, 5vw, 4rem) 5rem;
+}
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 2rem clamp(2rem, 5vw, 4rem);
+  margin-top: 2rem;
+}
+.groups section {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.groups h2 {
+  font-size: clamp(1.4rem, 2.25vw, 1.75rem);
+  margin-bottom: .6rem;
+}
+.groups a {
+  display: inline-block;
+  color: var(--blue);
+  padding-block: .55rem;
+  font-size: 1.125rem;
+  font-weight: 550;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+}
+.groups a:hover { text-decoration-thickness: 2px; }
+.groups a[aria-current] { color: var(--ink); font-weight: 700; }

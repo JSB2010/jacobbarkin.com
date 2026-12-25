@@ -19,7 +19,14 @@ export const branches: Record<Branch, readonly [from: number, to: number]> = {
   projects: [8110, 13380],
 };
 
+// Reach the airport by exploring past Home. Only the six regular sections
+// get menu entries and a turn on the automatic tour.
+export const airport: Stop = {
+  x: -1800, path: "/sitemap", label: "Sitemap", place: "Denver International Airport",
+  text: "Looking for something? The sitemap lists my writing, projects and the other pages on this site.",
+};
 export const stops: Stop[] = [
+  airport,
   { x: 0, path: "/", label: "Home", place: "Union Station",
     text: "I’m a student in Denver who loves building things, helping others and being outdoors. I’m also a writer and youth advocate." },
   { x: 1500, path: "/advocacy", label: "Advocacy", place: "State Capitol", title: "Youth advocacy",
@@ -48,13 +55,14 @@ const by = (path: string) => stops.find(stop => stop.path === path)!;
 const at = (place: string) => stops.find(stop => stop.place === place)!;
 export const home = by("/");
 export const about = by("/about");
-export const mainLine = stops.filter(stop => stop.text);
-const yard: Stop = { ...home, path: undefined, text: undefined };
+export const mainLine = stops.filter(stop => stop.text && stop !== airport);
+export const stations = [airport, ...mainLine];
 
 const papers = new Set(["/writing/postwar-gaza", "/writing/airline-deregulation"]);
-const tools = new Set(["admin", "sign-in", "embed", "signatures", "api"]);
+const utilities = new Set(["/credits", "/privacy", "/embed", "/embed/debug", "/signatures"]);
+const tools = new Set(["admin", "sign-in", "api"]);
 
-/** Where a page is on the line. Tools and files are not on it. */
+/** Where a page is on the line. Private pages and raw files have no scene. */
 export function stopFor(path: string): Stop | null {
   const section = path.split("/")[1];
   if (tools.has(section) || section.includes(".") || path.endsWith(".pdf")) return null;
@@ -63,7 +71,8 @@ export function stopFor(path: string): Stop | null {
   if (papers.has(path)) return at("Library");
   if (section === "writing") return at("Newsstand");
   if (path.startsWith("/projects/archive/")) return at("Workbench");
-  if (path === "/credits" || path === "/privacy") return yard;
+  if (utilities.has(path)) return airport;
+  if (section === "signatures" || section === "embed") return null;
   return at("End of the line");
 }
 
