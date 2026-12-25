@@ -91,6 +91,7 @@ async function checkWorker(port) {
     const { body: markdown, headers: markdownHeaders } = await check(path, 200, asMarkdown);
     assert.equal(markdownHeaders.get("content-type"), "text/markdown; charset=utf-8", `No Markdown for ${path}`);
     assert.match(markdownHeaders.get("vary") ?? "", /(?:^|, *)accept(?:,|$)/i, `Missing Vary: Accept on ${path} as Markdown`);
+    assert.doesNotMatch(markdownHeaders.get("x-robots-tag") ?? "", /noindex/, `${path} as Markdown is hidden from search`);
     assert.equal(markdownHeaders.get("etag"), null, `${path} as Markdown has the ETag of its HTML`);
     // Everything outside a code block should have turned into Markdown.
     const prose = markdown.replace(/^ *````\n.*?^ *````$/gms, "").replace(/`[^`]*`/g, "");
@@ -137,6 +138,10 @@ async function checkWorker(port) {
     ["*/*", "text/html"],
     ["text/html, text/markdown;q=0.5", "text/html"],
     ["text/markdown;q=0", "text/html"],
+    ["text/*, text/markdown;q=0.5", "text/html"],
+    ["*/*, text/markdown;q=0.5", "text/html"],
+    ["text/html;q=0.1, */*, text/markdown;q=0.5", "text/markdown"],
+    ["text/markdown, */*", "text/markdown"],
     ["TEXT/Markdown; charset=utf-8", "text/markdown"],
     ["text/markdown", "text/markdown", { method: "HEAD" }],
     // A cached copy of the HTML must not turn into a 304 for the Markdown.
@@ -145,6 +150,12 @@ async function checkWorker(port) {
   ]) {
     const { headers } = await check("/about", 200, { ...options, headers: { ...options?.headers, Accept: accept } });
     assert(headers.get("content-type")?.startsWith(type), `Accept: ${accept} should return ${type}`);
+  }
+  for (const path of ["/signatures", "/embed/debug", "/sign-in"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const { headers } = await check(path, 200, { ...asMarkdown, method });
+      assert.match(headers.get("x-robots-tag") ?? "", /noindex/, `${method} ${path} as Markdown lost its noindex`);
+    }
   }
   assert.match((await check("/smoke-missing-page", 404, asMarkdown)).headers.get("content-type") ?? "", /^text\/markdown/);
   assert.match((await check("/api/healthz", 200, asMarkdown)).headers.get("content-type") ?? "", /json/);

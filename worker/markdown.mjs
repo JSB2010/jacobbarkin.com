@@ -7,18 +7,15 @@ const inline = new Set(["a", "abbr", "b", "cite", "code", "em", "i", "img", "pic
 const oneLine = text => text.trim().replace(/\s*\n\s*/g, " ");
 const plainText = node => node.value ?? (node.childNodes ?? []).map(plainText).join("");
 
-function find(node, tag) {
-  for (const child of node.childNodes ?? []) {
-    const match = child.tagName === tag ? child : find(child, tag);
-    if (match) return match;
-  }
-}
+const attributes = node => Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]));
+const findAll = (node, tag) =>
+  (node.childNodes ?? []).flatMap(child => child.tagName === tag ? child : findAll(child, tag));
 
 // shortcut: covers the elements this site uses, add blockquote, hr or tables without a thead when a page needs one.
 function render(node, base) {
   if (node.nodeName === "#text") return node.value.replace(/\s+/g, " ").replace(/[\\`*[\]<]/g, "\\$&");
   const { tagName: tag, childNodes: children = [], parentNode: parent } = node;
-  const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]));
+  const attrs = attributes(node);
   if (node.nodeName === "#comment" || skipped.has(tag) || "hidden" in attrs || attrs["aria-hidden"] === "true") return "";
   if (tag === "br") return "\\\n";
   if (tag === "img") return attrs.alt ? `![${attrs.alt.replace(/[\\[\]]/g, "\\$&")}](${new URL(attrs.src, base)})` : "";
@@ -56,14 +53,15 @@ function render(node, base) {
   }
 }
 
-export function toMarkdown(html, base) {
-  // Without scripts, the parser reads <noscript> as part of the page.
-  const page = parse(html, { scriptingEnabled: false });
-  return render(find(page, "main") ?? find(page, "body"), base).replace(/ +$/gm, "").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+function toMarkdown(page, base) {
+  const [content] = [...findAll(page, "main"), ...findAll(page, "body")];
+  return render(content, base).replace(/ +$/gm, "").replace(/\n{3,}/g, "\n\n").trim() + "\n";
 }
 
-function quality(accept, type) {
-  const range = accept.toLowerCase().split(",").find(part => part.split(";")[0].trim() === type);
+/** Quality of the first type that the Accept header names, so list the most specific one first. */
+function quality(accept, ...types) {
+  const ranges = accept.toLowerCase().split(",");
+  const range = types.map(type => ranges.find(part => part.split(";")[0].trim() === type)).find(Boolean);
   return range ? Number(range.match(/;\s*q=([\d.]+)/)?.[1] ?? 1) : 0;
 }
 
@@ -71,22 +69,28 @@ function quality(accept, type) {
 export async function negotiateMarkdown(request, fetchPage) {
   const accept = request.headers.get("Accept") ?? "";
   const wanted = quality(accept, "text/markdown");
-  const markdown = ["GET", "HEAD"].includes(request.method) && wanted > 0 && wanted >= quality(accept, "text/html");
+  const markdown = ["GET", "HEAD"].includes(request.method) && wanted > 0 &&
+    wanted >= quality(accept, "text/html", "text/*", "*/*");
   if (markdown) {
+    // HEAD needs the page too, for its robots tags. The runtime leaves the body out of the reply.
+    request = new Request(request, { method: "GET" });
     // An ETag from the HTML would return 304 for a Markdown copy the agent doesn't have.
-    request = new Request(request);
     request.headers.delete("If-None-Match");
   }
   const page = await fetchPage(request);
   if (!page.headers.get("Content-Type")?.startsWith("text/html")) return page;
+  const headers = new Headers(page.headers);
+  headers.append("Vary", "Accept");
+  if (!markdown) return new Response(page.body, { status: page.status, headers });
 
-  const body = !markdown ? page.body : request.method === "HEAD" ? null : toMarkdown(await page.text(), request.url);
-  const response = new Response(body, page);
-  response.headers.append("Vary", "Accept");
-  if (markdown) {
-    response.headers.set("Content-Type", "text/markdown; charset=utf-8");
-    response.headers.delete("ETag");
-    response.headers.delete("Content-Length");
+  // Without scripts, the parser reads <noscript> as part of the page.
+  const html = parse(await page.text(), { scriptingEnabled: false });
+  headers.set("Content-Type", "text/markdown; charset=utf-8");
+  headers.delete("ETag");
+  headers.delete("Content-Length");
+  // Markdown has no <meta>, so noindex moves to a header.
+  for (const { name, content } of findAll(html, "meta").map(attributes)) {
+    if (name === "robots") headers.append("X-Robots-Tag", content);
   }
-  return response;
+  return new Response(toMarkdown(html, request.url), { status: page.status, headers });
 }
