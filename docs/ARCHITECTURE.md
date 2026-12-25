@@ -21,6 +21,7 @@ flowchart LR
 
 - [The build wrapper](../scripts/build-worker.mjs) invokes OpenNext. The Next.js build generates the embed assets and their instructions. The adapter produces `.open-next/worker.js` and `.open-next/assets/`.
 - [Wrangler configuration](../wrangler.jsonc) connects the assets, D1, images and Worker self-reference bindings. [The Worker entry](../worker/index.mjs) delegates HTTP requests to the packaged application and handles the scheduled job.
+- A request that sends `Accept: text/markdown` gets the page’s `<main>` as Markdown from [the Worker](../worker/markdown.mjs). Browsers still get HTML. `next dev` skips the Worker, so use `bun run preview` to try it. [robots.txt](../src/app/robots.ts) states what AI services may do with the content.
 - GitHub Actions validates changes. Cloudflare Workers Builds connects the repository to hosting. See [Deployment](./DEPLOYMENT.md) for branch behavior and release checks.
 
 ## Public pages

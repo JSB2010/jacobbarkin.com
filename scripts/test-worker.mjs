@@ -83,8 +83,19 @@ async function checkWorker(port) {
     assert(pages.has(path), `Missing sitemap entry for ${path}`);
   }
   const titles = new Set();
+  const asMarkdown = { headers: { Accept: "text/markdown, text/html;q=0.9, */*;q=0.8" } };
   for (const path of pages) {
     const { body: html, headers } = await check(path);
+    assert.match(headers.get("content-type") ?? "", /^text\/html/, `Browsers should get HTML for ${path}`);
+    assert.match(headers.get("vary") ?? "", /(?:^|, *)accept(?:,|$)/i, `Missing Vary: Accept on ${path}`);
+    const { body: markdown, headers: markdownHeaders } = await check(path, 200, asMarkdown);
+    assert.equal(markdownHeaders.get("content-type"), "text/markdown; charset=utf-8", `No Markdown for ${path}`);
+    assert.match(markdownHeaders.get("vary") ?? "", /(?:^|, *)accept(?:,|$)/i, `Missing Vary: Accept on ${path} as Markdown`);
+    assert.equal(markdownHeaders.get("etag"), null, `${path} as Markdown has the ETag of its HTML`);
+    // Everything outside a code block should have turned into Markdown.
+    const prose = markdown.replace(/^ *````\n.*?^ *````$/gms, "").replace(/`[^`]*`/g, "");
+    assert(/^# \S/m.test(prose) && markdown.length > 300, `Missing Markdown content for ${path}`);
+    assert.doesNotMatch(prose, /(?<!\\)<\/?[a-z]|\[\]\(|\bundefined\b/, `Leftover markup in the Markdown for ${path}`);
     assert(/<h1\b/.test(html) && html.includes("<main"), `Missing page content for ${path}`);
     // What search results, shared links and assistants read.
     const meta = name => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1] ?? "";
@@ -119,6 +130,25 @@ async function checkWorker(port) {
       }
     }
   }
+  const etag = (await check("/about")).headers.get("etag");
+  assert(etag, "Missing ETag on /about");
+  for (const [accept, type, options] of [
+    ["text/html,application/xhtml+xml,*/*;q=0.8", "text/html"],
+    ["*/*", "text/html"],
+    ["text/html, text/markdown;q=0.5", "text/html"],
+    ["text/markdown;q=0", "text/html"],
+    ["TEXT/Markdown; charset=utf-8", "text/markdown"],
+    ["text/markdown", "text/markdown", { method: "HEAD" }],
+    // A cached copy of the HTML must not turn into a 304 for the Markdown.
+    // Without its own Cache-Control, Node adds no-cache and Next never sends a 304.
+    ["text/markdown", "text/markdown", { headers: { "If-None-Match": etag, "Cache-Control": "max-age=0" } }],
+  ]) {
+    const { headers } = await check("/about", 200, { ...options, headers: { ...options?.headers, Accept: accept } });
+    assert(headers.get("content-type")?.startsWith(type), `Accept: ${accept} should return ${type}`);
+  }
+  assert.match((await check("/smoke-missing-page", 404, asMarkdown)).headers.get("content-type") ?? "", /^text\/markdown/);
+  assert.match((await check("/api/healthz", 200, asMarkdown)).headers.get("content-type") ?? "", /json/);
+  assert.match((await check("/robots.txt")).body, /^User-Agent: \*\n(?:.+\n)*Content-Signal: ai-train=no, search=yes, ai-input=yes$/m);
   for (const path of ["/embed/credit.js", "/embed/credit.v3.js"]) {
     const script = await check(path);
     assert.match(script.headers.get("cache-control") ?? "", /max-age=300,/);
