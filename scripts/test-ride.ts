@@ -94,7 +94,10 @@ for (const a of pages) for (const b of pages) if (a !== b) {
     step(trip, 1 / 60);
     if (heavy(trip.ride) && trip.pull > 0 && trip.pull < 1) {
       assert.ok(trip.far > trip.sight + half[trip.ride], `${a.label} to ${b.label}: the ${trip.ride} appears in the picture`);
-      assert.equal(centre({ ...trip, sight: 300 }), centre(trip), "a ride stays put when the window changes size");
+      const resized = { ...structuredClone(trip), sight: 300 };
+      assert.equal(centre(resized), centre(trip), "a ride stays put when the window changes size");
+      step(resized, 1 / 60);
+      assert.equal(resized.far, trip.far, "and comes in from where it set off");
     }
     for (const { mode, x } of before.filter(car => !trip.away.includes(car))) assert.ok(!heavy(mode) || Math.abs(x - trip.x) > trip.sight + half[mode], `${a.label} to ${b.label}: the ${mode} vanishes in the picture`);
   }
