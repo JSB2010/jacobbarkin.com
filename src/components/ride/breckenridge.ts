@@ -1,6 +1,6 @@
 // Main Street seen against the ski runs of the Tenmile Range. The chairlift
 // turns just to the right of the last shop, with the bus stop in front.
-import { box, clamp, disc, glow, line, mix, pine, rise, shape, type Ctx } from "./draw";
+import { box, clamp, disc, evening, glow, line, pane as panes, pine, rise, shape, type Ctx } from "./draw";
 import type { Scene } from "./landmarks";
 
 // Broad snowfields narrow into separate trails through the spruce.
@@ -20,7 +20,7 @@ export function breckenridge(c: Ctx, { dark, anchor }: Scene) {
   const snow = dark ? "#cadbf2" : "#ffffff", fir = dark ? "#1b4158" : "#17716f";
   const ink = dark ? "#192e47" : "#284655", cream = dark ? "#a6bdd9" : "#fff1cf";
   const lit = dark ? "#ffbd5c" : "#ffd996", sky = dark ? "#ffce79" : "#79bbce";
-  const paint = (color: string) => dark ? mix(color, "#152347", .42) : color;
+  const paint = evening(dark);
   rise(c, dark ? "#6f86b8" : "#edf6fc", 440, 78);
   for (const [x, h] of [[-466, 140], [-388, 146], [-290, 114], [-105, 94], [-14, 121], [402, 104], [478, 122], [440, 150]])
     pine(c, x, -70, h, fir, .77);
@@ -30,12 +30,7 @@ export function breckenridge(c: Ctx, { dark, anchor }: Scene) {
   // Let the street recede on narrow screens so the steeple still fits beside the lift.
   const size = clamp(anchor / 485, .58, 1);
   c.scale(size, size);
-  const pane = (x: number, y: number, w: number, h: number, frame: string, glass = sky) => {
-    box(c, frame, x - 2, y - 2, w + 4, h + 4, 1);
-    box(c, glass, x, y, w, h);
-    box(c, frame, x, y + h * .4, w, 2);
-    if (w > 14) box(c, frame, x + w / 2 - 1, y, 2, h);
-  };
+  const pane = (x: number, y: number, w: number, h: number, frame: string, glass = sky) => panes(c, x, y, w, h, frame, glass);
 
   // Father Dyer's white clapboard, pointed windows and narrow steeple.
   const white = paint("#f6eddc");

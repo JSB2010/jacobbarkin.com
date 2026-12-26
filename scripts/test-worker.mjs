@@ -9,6 +9,7 @@ import { once } from "node:events";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { parse } from "parse5";
 
 const root = resolve(import.meta.dirname, "..");
 const wrangler = join(root, "node_modules/wrangler/bin/wrangler.js");
@@ -29,6 +30,100 @@ for (const vars of Object.values(bundledEnv)) {
     assert(!value || !/(SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY|STAGING_ADMIN_ID|ADMIN_USER_ID)/i.test(name),
       `Unexpected credential in packaged environment: ${name}. Rebuild without local secrets.`);
   }
+}
+
+const elements = (node, tag) => (node.childNodes ?? []).flatMap(child =>
+  child.tagName && (!tag || child.tagName === tag) ? [child, ...elements(child, tag)] : elements(child, tag));
+const attr = (node, name) => node.attrs.find(a => a.name === name)?.value;
+const text = node => node.value ?? (node.childNodes ?? []).map(text).join("");
+const links = node => elements(node, "a").map(link => attr(link, "href"));
+function navigation(page, label, path) {
+  const navs = elements(page, "nav").filter(nav => attr(nav, "aria-label") === label);
+  assert.equal(navs.length, 1, `Expected one ${label} navigation on ${path}`);
+  return links(navs[0]);
+}
+
+function checkPageLinks(page, path, pages) {
+  const origin = "https://jacobbarkin.com";
+  const fragments = [];
+  for (const link of elements(page, "a")) {
+    const href = attr(link, "href");
+    if (!href) continue;
+    const url = new URL(href, origin + path);
+    if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+    if (url.origin === origin) {
+      assert.notEqual(attr(link, "target"), "_blank", `Internal link opens a tab on ${path}: ${href}`);
+      // Page numbers in PDF fragments are not HTML IDs.
+      if (url.hash && pages.has(url.pathname)) fragments.push({ path, href, url });
+      continue;
+    }
+    assert.equal(attr(link, "target"), "_blank", `External link replaces ${path}: ${href}`);
+    const rel = (attr(link, "rel") ?? "").split(/\s+/);
+    assert(rel.includes("noopener") && rel.includes("noreferrer"), `Missing link protections on ${path}: ${href}`);
+  }
+  return fragments;
+}
+
+function checkWorkSites(page, path) {
+  for (const [article, site] of [
+    ["/my-work/young-americans", "https://ya-game.jacobbarkin.com/"],
+    ["/my-work/archive/eli-barkin", "https://elibarkin.com/"],
+  ]) {
+    if (path === "/my-work" || path === article) assert(links(page).includes(site), `Missing ${site} on ${path}`);
+  }
+}
+
+// Use the rendered index as the source for each article's category, independent
+// of the route resolver and structured data in the packaged app.
+function checkWorkIndex(page, pages) {
+  const sections = elements(page, "section");
+  checkWorkSites(page, "/my-work");
+  const titles = { featured: "Featured", "kent-denver": "Kent Denver", community: "Community", personal: "Personal", archive: "Archive" };
+  const ids = Object.keys(titles);
+  assert.deepEqual(navigation(page, "My Work categories", "/my-work"), [...ids, "github"].map(id => `#${id}`));
+  assert.deepEqual(navigation(page, "Next stop", "/my-work"), ["/about"]);
+  assert(!links(page).includes("/my-work/archive"), "Link directly to archived articles");
+  assert(sections.some(section => attr(section, "id") === "github"), "Missing GitHub section");
+  const articles = new Map();
+  for (const [i, id] of ids.entries()) {
+    const matches = sections.filter(section => attr(section, "id") === id);
+    assert.equal(matches.length, 1, `Missing or duplicate section #${id}`);
+    const [section] = matches;
+    const entries = links(section).filter(link => link?.startsWith("/my-work/"));
+    assert(entries.length, `No articles in #${id}`);
+    if (id === "featured") {
+      assert.equal(entries.length, 5);
+      assert.equal(attr(section, "aria-label"), "Featured");
+      assert.deepEqual(elements(section, "button").map(button => attr(button, "aria-label")),
+        ["Previous featured item", "Next featured item"]);
+    }
+    const next = ids[i + 1] ? `/my-work#${ids[i + 1]}` : "/about";
+    for (const path of entries) {
+      assert(!articles.has(path), `Duplicate article in My Work: ${path}`);
+      articles.set(path, { title: titles[id], href: `/my-work#${id}`, entries, next });
+    }
+  }
+  assert.deepEqual([...articles.keys()].sort(), [...pages].filter(path => path.startsWith("/my-work/")).sort(),
+    "My Work should link each article in the sitemap exactly once");
+  return articles;
+}
+
+function checkWorkArticle(page, path, trail, headline, group) {
+  checkWorkSites(page, path);
+  assert(headline, `Missing article headline on ${path}`);
+  assert.deepEqual(trail.map(({ name, item }) => [name, item]), [
+    ["My Work", "https://jacobbarkin.com/my-work"],
+    [group.title, "https://jacobbarkin.com" + group.href],
+    [headline, "https://jacobbarkin.com" + path],
+  ], `Wrong breadcrumb trail on ${path}`);
+  assert.deepEqual(navigation(page, "Breadcrumb", path), ["/my-work", group.href]);
+  const related = navigation(page, "Related work", path);
+  assert(related.includes(group.href), `Missing category link on ${path}`);
+  const siblings = related.filter(link => link !== group.href);
+  assert.equal(new Set(related).size, related.length, `Duplicate related link on ${path}`);
+  assert(siblings.length > 0 && siblings.length <= 2, `Expected one or two related articles on ${path}`);
+  for (const link of siblings) assert(link !== path && group.entries.includes(link), `Unexpected related link on ${path}: ${link}`);
+  assert.deepEqual(navigation(page, "Next stop", path), [group.next], `Wrong next stop on ${path}`);
 }
 
 async function checkWorker(port) {
@@ -78,13 +173,23 @@ async function checkWorker(port) {
   await check("/__scheduled");
 
   const { body: sitemap } = await check("/sitemap.xml");
-  const pages = new Set(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), m => new URL(m[1]).pathname));
-  for (const path of ["/", "/about", "/writing", "/advocacy", "/projects", "/contact"]) {
+  const locations = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), m => new URL(m[1]));
+  const pages = new Set(locations.map(url => url.pathname));
+  assert.equal(pages.size, locations.length, "Duplicate sitemap entry");
+  for (const url of locations) assert.equal(url.href, "https://jacobbarkin.com" + url.pathname);
+  assert(!pages.has("/my-work/archive"), "Redirected archive index is still in the sitemap");
+  assert(![...pages].some(path => /^\/projects(?:\/|$)/.test(path)), "Legacy project URL in sitemap");
+  assert.doesNotMatch(sitemap, /<loc>[^<]*#/);
+  for (const path of ["/", "/about", "/writing", "/advocacy", "/my-work", "/contact"]) {
     assert(pages.has(path), `Missing sitemap entry for ${path}`);
   }
   const titles = new Set();
+  const descriptions = new Set();
+  const ids = new Map();
+  const fragments = [];
   const asMarkdown = { headers: { Accept: "text/markdown, text/html;q=0.9, */*;q=0.8" } };
-  for (const path of pages) {
+  let workArticles;
+  for (const path of new Set(["/my-work", ...pages])) {
     const { body: html, headers } = await check(path);
     assert.match(headers.get("content-type") ?? "", /^text\/html/, `Browsers should get HTML for ${path}`);
     assert.match(headers.get("vary") ?? "", /(?:^|, *)accept(?:,|$)/i, `Missing Vary: Accept on ${path}`);
@@ -97,24 +202,67 @@ async function checkWorker(port) {
     const prose = markdown.replace(/^ *````\n.*?^ *````$/gms, "").replace(/`[^`]*`/g, "");
     assert(/^# \S/m.test(prose) && markdown.length > 300, `Missing Markdown content for ${path}`);
     assert.doesNotMatch(prose, /(?<!\\)<\/?[a-z]|\[\]\(|\bundefined\b/, `Leftover markup in the Markdown for ${path}`);
-    assert(/<h1\b/.test(html) && html.includes("<main"), `Missing page content for ${path}`);
+    assert.doesNotMatch(prose, /\(opens in a new tab\)/, `Browser instructions in Markdown on ${path}`);
+    const page = parse(html);
+    const headings = elements(page, "h1");
+    assert.equal(headings.length, 1, `Expected a single page heading on ${path}`);
+    assert.equal(elements(page, "main").length, 1, `Expected a single main landmark on ${path}`);
     // What search results, shared links and assistants read.
-    const meta = name => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1] ?? "";
-    const title = html.match(/<title>([^<]+)/)?.[1];
+    const tags = new Map(elements(page, "meta").map(tag =>
+      [attr(tag, "name") ?? attr(tag, "property"), attr(tag, "content")]));
+    const meta = name => tags.get(name) ?? "";
+    const title = elements(page, "title").map(text)[0];
     assert(title && !titles.has(title), `Missing or repeated title on ${path}: ${title}`);
     titles.add(title);
     assert(title.length <= 70, `Search results will cut off the title of ${path}: ${title}`);
-    const { length } = meta("description");
+    const description = meta("description");
+    assert(!descriptions.has(description), `Duplicate description on ${path}`);
+    descriptions.add(description);
+    const { length } = description;
     assert(length >= 50 && length <= 165, `The description of ${path} has ${length} characters, expected 50 to 165`);
-    assert(html.includes(`<link rel="canonical" href="https://jacobbarkin.com${path === "/" ? "" : path}"`), `Wrong canonical address on ${path}`);
+    const canonical = "https://jacobbarkin.com" + (path === "/" ? "" : path);
+    const canonicals = elements(page, "link").filter(link => attr(link, "rel") === "canonical");
+    assert.deepEqual(canonicals.map(link => attr(link, "href")), [canonical], `Wrong canonical address on ${path}`);
+    assert.equal(meta("og:url"), canonical);
+    assert.equal(meta("og:title"), title);
+    assert.equal(meta("og:description"), description);
+    assert.equal(meta("twitter:card"), "summary_large_image");
+    assert(meta("og:image:alt"), `Missing social image alt on ${path}`);
+    for (const key of ["title", "description", "image", "image:alt"]) {
+      assert.equal(meta(`twitter:${key}`), meta(`og:${key}`), `Inconsistent social ${key} on ${path}`);
+    }
+    assert.equal(new URL(meta("og:image")).origin, "https://jacobbarkin.com");
     assert.doesNotMatch(meta("robots"), /noindex/, `${path} is in the sitemap but hidden from search`);
+    assert.doesNotMatch(headers.get("x-robots-tag") ?? "", /noindex/i, `${path} is hidden from search by its headers`);
     const card = await check(new URL(meta("og:image")).pathname);
     assert.match(card.headers.get("content-type") ?? "", /image\/jpeg/, `Missing sharing image for ${path}`);
     const data = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap(match => JSON.parse(match[1])["@graph"]);
     assert(data.some(item => item["@type"] === "Person"), `Missing structured data on ${path}`);
-    if (/^\/(writing|projects|projects\/archive)\/(?!archive$)|^\/public-transportation$/.test(path)) {
+    const pageIds = elements(page).map(node => attr(node, "id")).filter(Boolean);
+    ids.set(path, new Set(pageIds));
+    assert.equal(ids.get(path).size, pageIds.length, `Duplicate id on ${path}`);
+    fragments.push(...checkPageLinks(page, path, pages));
+    if (path === "/my-work") workArticles = checkWorkIndex(page, pages);
+    if (/^\/(writing|my-work)\/|^\/public-transportation$/.test(path)) {
+      assert.equal(meta("og:type"), "article", `Wrong sharing type on ${path}`);
+      const article = data.find(item => ["Article", "NewsArticle", "ScholarlyArticle"].includes(item["@type"]));
+      assert.equal(article?.url, canonical, `Wrong article URL on ${path}`);
+      assert.equal(article.image, meta("og:image"), `Wrong article image on ${path}`);
       const trail = data.find(item => item["@type"] === "BreadcrumbList")?.itemListElement ?? [];
       assert.equal(trail.at(-1)?.item, "https://jacobbarkin.com" + path, `Wrong breadcrumb on ${path}`);
+      if (path.startsWith("/my-work/")) {
+        assert.equal(article["@type"], "Article");
+        assert.equal(article.description, description);
+        assert(meta("og:image:alt").includes(text(headings[0])), `Sharing card differs from heading on ${path}`);
+        checkWorkArticle(page, path, trail, article.headline, workArticles.get(path));
+        for (const button of elements(page, "button")) {
+          if (attr(button, "aria-haspopup") !== "dialog") continue;
+          for (const img of elements(button, "img")) {
+            const src = attr(img, "src");
+            assert(markdown.includes(`${src})`), `Missing screenshot in Markdown on ${path}: ${src}`);
+          }
+        }
+      }
       for (const { item } of trail) assert(pages.has(new URL(item).pathname), `Broken breadcrumb ${item}`);
     }
     if (path === "/") {
@@ -130,6 +278,9 @@ async function checkWorker(port) {
         assert.match(file.headers.get("content-type") ?? "", ext === "css" ? /text\/css/ : /javascript/);
       }
     }
+  }
+  for (const { path, href, url } of fragments) {
+    assert(ids.get(url.pathname).has(decodeURIComponent(url.hash.slice(1))), `Broken section link on ${path}: ${href}`);
   }
   const etag = (await check("/about")).headers.get("etag");
   assert(etag, "Missing ETag on /about");
@@ -160,7 +311,9 @@ async function checkWorker(port) {
   assert.equal(probe.headers.get("content-type"), (await check("/api/healthz", 200, { method: "HEAD" })).headers.get("content-type"));
   assert.match((await check("/smoke-missing-page", 404, asMarkdown)).headers.get("content-type") ?? "", /^text\/markdown/);
   assert.match((await check("/api/healthz", 200, asMarkdown)).headers.get("content-type") ?? "", /json/);
-  assert.match((await check("/robots.txt")).body, /^User-Agent: \*\n(?:.+\n)*Content-Signal: ai-train=no, search=yes, ai-input=yes$/m);
+  const robots = (await check("/robots.txt")).body;
+  assert.match(robots, /^User-Agent: \*\n(?:.+\n)*Content-Signal: ai-train=no, search=yes, ai-input=yes$/m);
+  assert.match(robots, /^Sitemap: https:\/\/jacobbarkin\.com\/sitemap\.xml$/m);
   for (const path of ["/embed/credit.js", "/embed/credit.v3.js"]) {
     const script = await check(path);
     assert.match(script.headers.get("cache-control") ?? "", /max-age=300,/);
@@ -171,28 +324,58 @@ async function checkWorker(port) {
   await check("/photos/display/biking.webp");
   await check("/photos/display/mobile/jacob.webp");
   const manifest = JSON.parse((await check("/manifest.webmanifest")).body);
+  assert(manifest.shortcuts.some(({ name, url }) => name === "My Work" && url === "/my-work"));
   for (const shortcut of manifest.shortcuts) {
     assert(pages.has(shortcut.url), `Invalid installed shortcut ${shortcut.url}`);
   }
   const { body: summary } = await check("/llms.txt");
-  for (const [, path] of summary.matchAll(/\]\(https:\/\/jacobbarkin\.com([^)]*)\)/g)) {
-    assert(pages.has(path), `llms.txt links to ${path}, which is not in the sitemap`);
+  assert.match(summary, /^## My Work$/m);
+  assert.doesNotMatch(summary, /jacobbarkin\.com\/projects\b/);
+  for (const [path, { title }] of workArticles) {
+    const category = summary.split(`### ${title}\n`)[1]?.split("\n##")[0];
+    assert(category?.includes(`(https://jacobbarkin.com${path})`), `Missing ${path} under ${title} in llms.txt`);
   }
-  for (const slug of ["postwar-gaza", "airline-deregulation"]) {
-    const { headers } = await check(`/writing/${slug}.pdf`);
-    assert.equal(headers.get("link"), `<https://jacobbarkin.com/writing/${slug}>; rel="canonical"`);
+  for (const [, path] of summary.matchAll(/\]\(https:\/\/jacobbarkin\.com([^)]*)\)/g)) {
+    assert(pages.has(path.split("#")[0]), `llms.txt links to ${path}, which is not in the sitemap`);
+  }
+  for (const [file, entry] of [
+    ["/writing/postwar-gaza.pdf", "/writing/postwar-gaza"],
+    ["/writing/airline-deregulation.pdf", "/writing/airline-deregulation"],
+    ["/my-work/emergency/poster.pdf", "/my-work/emergency"],
+  ]) {
+    const { headers } = await check(file);
+    assert.equal(headers.get("link"), `<https://jacobbarkin.com${entry}>; rel="canonical"`);
   }
   for (const [from, to] of [
-    ["/index.html", "/"], ["/about.html", "/about"], ["/macos-apple-tv.html", "/projects/archive/macos-apple-tv"],
-    ["/project-details.html", "/projects"], ["/writing/public-transportation", "/public-transportation"],
+    ["/index.html", "/"], ["/about.html", "/about"], ["/macos-apple-tv.html", "/my-work/archive/macos-apple-tv"],
+    ["/project-details.html", "/my-work"], ["/writing/public-transportation", "/public-transportation"],
+    ["/projects", "/my-work"], ["/projects.html", "/my-work"],
+    ["/projects/archive", "/my-work#archive"], ["/my-work/archive", "/my-work#archive"],
+    ["/projects/kenzis", "/my-work/kenzis"], ["/projects/archive/eli-barkin", "/my-work/archive/eli-barkin"],
+    ["/projects/i2-checkout", "/my-work/cafe-checkout"], ["/projects/kent-denver-emergency", "/my-work/emergency"],
   ]) {
     const { headers } = await check(from, 308);
-    assert.equal(new URL(headers.get("location"), origin).pathname, to);
+    const target = new URL(headers.get("location"), origin);
+    assert.equal(target.pathname + target.hash, to, `Wrong redirect for ${from}`);
+    assert(pages.has(target.pathname), `Redirect for ${from} should land on a canonical page`);
+  }
+  for (const [from, to, type] of [
+    ["/projects/kent-denver-emergency/poster.pdf", "/my-work/emergency/poster.pdf", "application/pdf"],
+    ["/projects/portfolio-website/train-projects.webp", "/my-work/portfolio-website/train-work.webp", "image/webp"],
+    ["/images/social/projects/archive.jpg", "/images/social/my-work.jpg", "image/jpeg"],
+    ["/projects/cards/i2-checkout.webp", "/my-work/cards/cafe-checkout.webp", "image/webp"],
+    ["/projects/cards/mobile/kent-denver-emergency.webp", "/my-work/cards/mobile/emergency.webp", "image/webp"],
+    ["/images/social/projects/i2-checkout.jpg", "/images/social/my-work/cafe-checkout.jpg", "image/jpeg"],
+  ]) {
+    const { headers } = await check(from, 308);
+    assert.equal(new URL(headers.get("location"), origin).pathname, to, `Wrong asset redirect for ${from}`);
+    const asset = await check(to, 200, { method: "HEAD" });
+    assert(asset.headers.get("content-type")?.startsWith(type), `Missing ${type} for ${from}`);
   }
   await check("/smoke-missing-page", 404);
   for (const slug of ["macos-apple-tv", "raspberry-pi-homelab", "macbook-pro-opencore", "portfolio-website"]) {
     const { headers } = await check(`/${slug}`, 308);
-    assert.equal(new URL(headers.get("location"), origin).pathname, `/projects/archive/${slug}`);
+    assert.equal(new URL(headers.get("location"), origin).pathname, `/my-work/archive/${slug}`);
   }
   // Clerk returns to redirect_url after signing in.
   for (const path of ["/admin", "/embed", "/signatures", "/signatures/kent-denver/html"]) {

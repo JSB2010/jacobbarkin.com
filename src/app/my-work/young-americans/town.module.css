@@ -1,0 +1,175 @@
+.town {
+  container: town / inline-size;
+  --story-paper: #f3faff;
+  --story-ink: #0c264d;
+  --story-accent: #a9175c;
+  --chapter: clamp(2.6rem, 5vw, 5rem);
+  --gap: clamp(2rem, 5.2vw, 5rem);
+}
+
+@media not print {
+  :global(.dark) .town {
+    --story-paper: #101f36;
+    --story-ink: #f2f7ff;
+    --story-accent: #ff9acf;
+  }
+}
+
+.opening, .compare, .townMap {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: var(--gap);
+}
+
+.opening { padding-bottom: var(--chapter); }
+.opening h1 {
+  font-size: clamp(2.6rem, 6.2vw, 5.4rem);
+  font-weight: 650;
+  letter-spacing: -.035em;
+  line-height: 1.02;
+}
+
+.town :is(h1, h2, h3), .prompt, .choices button {
+  font-family: var(--font-fredoka), system-ui, sans-serif;
+}
+.opening h1 span { color: var(--story-accent); }
+
+.town h2 {
+  font-size: clamp(1.95rem, 3.3vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -.025em;
+  font-weight: 600;
+}
+
+.copy { max-width: 59ch; text-wrap: pretty; }
+.copy h3 { margin-top: 1.35em; font-size: 1.35em; }
+.copy > * + p { margin-top: .95em; }
+.copy a, .closing a { color: var(--story-accent); text-decoration: underline; }
+.town figcaption { color: var(--subtle); letter-spacing: -.005em; }
+
+.practice { background: var(--background); }
+.practice, .townMap { padding-block: var(--chapter); }
+.invitation { font-weight: 600; }
+
+.example {
+  border-left: 1px solid var(--line);
+  padding-left: calc(var(--gap) * .75);
+  font-size: 1rem;
+}
+
+.ages, .choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+.example legend { font-weight: 600; margin-bottom: .45rem; }
+
+.ages label {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding-right: .9rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.ages input {
+  cursor: pointer;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--story-accent);
+}
+
+.ages label:has(:checked) { color: var(--story-accent); font-weight: 700; }
+
+.prompt {
+  margin-block: 1.2rem;
+  font-size: clamp(1.65rem, 2.4vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  font-weight: 550;
+  text-wrap: balance;
+}
+
+.choices button {
+  flex: 1 1 max-content;
+  min-height: 48px;
+  padding: .6rem .5rem;
+  border: 2px solid var(--window);
+  border-radius: .8rem;
+  font-size: 1.1rem;
+  color: var(--window);
+  font-weight: 550;
+}
+
+/* Teller Rush uses green, orange and blue for the three windows. */
+.choices button:nth-of-type(1) { --window: #407310; }
+.choices button:nth-of-type(2) { --window: #ac4800; }
+.choices button:nth-of-type(3) { --window: #0469a1; }
+@media not print {
+  :global(.dark) .choices button:nth-of-type(1) { --window: #b7df71; }
+  :global(.dark) .choices button:nth-of-type(2) { --window: #ffb774; }
+  :global(.dark) .choices button:nth-of-type(3) { --window: #7dd5ff; }
+}
+.choices button[aria-pressed="true"] {
+  background: var(--window);
+  color: var(--background);
+}
+
+@media (hover: hover) {
+  .choices button[aria-pressed="false"]:hover { background: color-mix(in srgb, var(--window) 10%, transparent); }
+}
+
+.example output {
+  display: block;
+  margin-top: 1rem;
+  min-height: 3.1em;
+  text-wrap: pretty;
+}
+
+.example output strong { color: var(--story-accent); }
+.townMap { align-items: start; }
+
+.gallery {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 1.8rem 1.25rem;
+}
+
+.gallery > :first-child { grid-column: 1 / -1; }
+
+.closing {
+  border-top: 1px solid var(--line);
+  padding-block: calc(var(--chapter) * .7);
+  text-wrap: pretty;
+}
+
+@container town (max-width: 60rem) {
+  .opening, .compare, .townMap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.8rem;
+    max-width: 42rem;
+  }
+  .opening h1 { font-size: clamp(2.25rem, 8.25vw, 4.65rem); }
+  .example { padding: 1.5rem 0 0; border-top: 1px solid var(--line); border-left: 0; }
+  .closing { max-width: 42rem; }
+}
+
+@container town (max-width: 34rem) {
+  .gallery { grid-template-columns: minmax(0, 1fr); }
+  .ages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
+  .choices button { flex-basis: 100%; }
+}
+
+@container town (max-width: 18rem) {
+  .ages { grid-template-columns: 1fr; }
+  .choices button { padding-inline: .15em; }
+  .town h2 { font-size: 1.5rem; }
+}
+
+@media (forced-colors: active) {
+  .choices button[aria-pressed="true"] { border-color: Highlight; text-decoration: underline; }
+}
+
+@media (scripting: none), print {
+  .example, .invitation { display: none; }
+  .compare { grid-template-columns: 1fr; }
+  .compare .copy { max-width: 70ch; }
+}

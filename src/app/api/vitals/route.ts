@@ -3,7 +3,7 @@ import { counterKey, type RateLimiter } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const sample = z.strictObject({
-  page: z.enum(["home", "about", "advocacy", "contact", "projects", "writing", "public-transportation"]),
+  page: z.enum(["home", "about", "advocacy", "contact", "my-work", "writing", "public-transportation"]),
   viewport: z.enum(["small", "large"]),
   metric: z.enum(["LCP", "INP", "CLS"]),
   value: z.number().min(0).max(120_000),

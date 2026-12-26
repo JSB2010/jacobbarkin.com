@@ -1,6 +1,6 @@
 // Draw each page's sharing card from its own stop on the train line. Run this
 // after adding a page or changing a title or landmark, with bun run dev open.
-// Pass paths to redraw only those: node scripts/social-images.mjs /projects/kenzis
+// Pass paths to redraw only those: node scripts/social-images.mjs /my-work/kenzis
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -28,6 +28,9 @@ function layOut() {
     [data-size] { position: fixed !important; inset: 0; z-index: 99; --scene: 350px !important; --tall: 630px !important; }
     [data-size] > div:first-child { height: 630px; }
     #card { position: fixed; inset: 40px 60px auto; z-index: 100; color: #fff; font-family: var(--font-inter); }
+    /* A still image can't wait for the balloons or plane to pass the title. */
+    #card::before { content: ""; position: fixed; inset: 0 0 auto; height: 300px; z-index: -1;
+      background: linear-gradient(#0a3f82, #0d66ab 87%, transparent); }
     #card b { display: block; font-size: 34px; font-weight: 700; letter-spacing: -.035em; margin-bottom: 10px; }
     #card span { display: block; font-weight: 800; line-height: 1; letter-spacing: -.055em; text-wrap: balance; }
   </style>`);

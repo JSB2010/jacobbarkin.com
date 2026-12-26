@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 
 import { ContactFormCloudflare } from "@/components/contact/contact-form-cloudflare";
+import { ExternalLink } from "@/components/external-link";
 import { pageMetadata } from "@/lib/page-metadata";
 import styles from "./contact.module.css";
 
@@ -31,10 +32,9 @@ export default function ContactPage() {
             <p>Other ways to reach me</p>
             <div className={styles.links}>
               {profiles.map(({ title, href }) => (
-                <a key={title} className="text-link" href={href} target="_blank" rel="noopener noreferrer">
+                <ExternalLink key={title} className="text-link" href={href}>
                   {title} <ArrowUpRight size={20} aria-hidden />
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>
+                </ExternalLink>
               ))}
               <a className="text-link" href="mailto:jacobsamuelbarkin@gmail.com">
                 Email <ArrowUpRight size={20} aria-hidden />

@@ -2,7 +2,7 @@
 .credits h1 { margin-bottom: 1.5rem; }
 .credits section { border-top: 1px solid var(--line); padding-block: 2rem; }
 .credits section:first-of-type { margin-top: 2.5rem; }
-.credits h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.credits h2 { font-size: clamp(min(1.5rem, 12vw), 3vw, 2rem); }
 .credits section p { color: var(--muted-ink); line-height: 1.65; font-size: 1.125rem; margin-top: 1rem; }
 .credits p a { color: var(--blue); text-decoration: underline; }
 .credits p a:hover { text-decoration-thickness: 2px; }

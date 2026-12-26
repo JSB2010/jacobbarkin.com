@@ -44,7 +44,7 @@ function Arrival({ from, next }: { from: Stop; next: Stop }) {
       const trip = ride.current ??= still ? trips.settle(arriving(), next.x) : arriving();
       const view = {
         width, anchor: width * (node.clientWidth < 700 ? .5 : .68), x: trip.x, time: trip.t, intro: 1, dark: true,
-        on: { writing: next.branch === "writing" ? 1 : 0, projects: next.branch === "projects" ? 1 : 0 },
+        on: { writing: next.branch === "writing" ? 1 : 0, "my-work": next.branch === "my-work" ? 1 : 0 },
         head, floor: words / zoom - head, page: dark ? "#0c1520" : "#ffffff", font: fontFamily,
       };
       trip.sight = view.anchor;
@@ -57,38 +57,42 @@ function Arrival({ from, next }: { from: Stop; next: Stop }) {
       if (ride.current) trips!.step(ride.current, clamp((now - then) / 1000, 0, .05));
       then = now;
       paint();
-      raf = requestAnimationFrame(frame);
+      // This is a single arrival. Leave the final view in place once the vehicle has gone.
+      raf = ride.current && trips!.busy(ride.current) ? requestAnimationFrame(frame) : 0;
     };
     const run = () => {
       if (disposed || raf || !shown || !scene || still) return;
       then = performance.now();
       raf = requestAnimationFrame(frame);
     };
-    const resize = new ResizeObserver(() => {
-      if (disposed) return;
+    const fit = () => {
+      if (disposed || !scene || !node.clientWidth || !node.clientHeight) return;
       const density = Math.min(devicePixelRatio || 1, 2);
-      node.width = Math.round(node.clientWidth * density);
-      node.height = Math.round(node.clientHeight * density);
+      const width = Math.round(node.clientWidth * density), height = Math.round(node.clientHeight * density);
+      if (node.width !== width || node.height !== height) Object.assign(node, { width, height });
       paint();
-    });
-    resize.observe(node);
-    // Get the scene ready just before it's needed, then wait to pull in until we can be seen.
+    };
+    const resize = new ResizeObserver(fit);
+    // Allocate the full canvas only when it first enters the viewport. A preload margin here
+    // would keep drawing it even while the last paragraph was still on screen by itself.
     const visible = new IntersectionObserver(entries => {
       if (disposed) return;
       const { isIntersecting, intersectionRatio } = entries[entries.length - 1];
-      shown = isIntersecting && intersectionRatio > .3;
+      shown = isIntersecting && intersectionRatio >= .3;
       if (isIntersecting && !asked) {
         asked = true;
         void Promise.all([import("./scenery"), import("./travelers"), import("./trip")]).then(loaded => {
           if (disposed) return;
           [scene, crew, trips] = loaded;
-          paint();
+          resize.observe(node);
+          resize.observe(label);
+          fit();
           run();
         });
       }
       if (shown) run();
       else { cancelAnimationFrame(raf); raf = 0; }
-    }, { rootMargin: "120px 0px", threshold: [0, .35] });
+    }, { threshold: [0, .3] });
     visible.observe(node);
     return () => {
       disposed = true;
@@ -103,7 +107,7 @@ function Arrival({ from, next }: { from: Stop; next: Stop }) {
       <Link href={next.path!}>
         <canvas ref={canvas} aria-hidden="true" />
         <span ref={name} className={`wrap ${styles.departure}`}>
-          <span>Next stop</span>
+          <span>{next.branch === "my-work" ? "Next stop in My Work" : "Next stop"}</span>
           <strong>{next.label} <ArrowRight aria-hidden /></strong>
         </span>
       </Link>

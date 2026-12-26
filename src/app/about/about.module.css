@@ -346,6 +346,19 @@
   }
 }
 
+/* Make room for captions and course names when text is enlarged. */
+@container (width < 18rem) {
+  .trains,
+  .gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .timeline { --station: 0.8rem; }
+  .timeline > li { padding-left: 1.2rem; }
+  .timeline h3 { font-size: 1.25rem; }
+  .timeline ul { padding-left: 0.875rem; }
+}
+
 /* The phone's photo is already cropped to this shape. */
 @media (max-width: 34rem) {
   .intro .portrait {

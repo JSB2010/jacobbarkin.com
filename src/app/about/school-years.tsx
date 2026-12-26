@@ -60,7 +60,7 @@ export const schoolYears: SchoolYear[] = [
         <p>
           In 2025 I also started working in Kent’s IT department. I helped
           students and teachers set up devices and troubleshoot problems.
-          I also worked on <Link href="/projects/safe-online-exam">Safe Online Exam</Link>,
+          I also worked on <Link href="/my-work/safe-online-exam">Safe Online Exam</Link>,
           which helps teachers give quizzes in Canvas.
         </p>
       </>

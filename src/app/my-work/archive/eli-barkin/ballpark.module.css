@@ -1,0 +1,76 @@
+.ballpark {
+  container: ballpark / inline-size;
+  --story-paper: #fffaf0;
+  --story-ink: #1c3048;
+  --story-accent: #a1352d;
+  --gap: clamp(2rem, 5vw, 5.25rem);
+  --space: clamp(3rem, 6vw, 6rem);
+}
+@media not print {
+  :global(.dark) .ballpark { --story-paper: #1c2430; --story-ink: #fff6e5; --story-accent: #ffac99; }
+}
+.ballpark p { text-wrap: pretty; }
+.ballpark :is(h1,h2) { font-family: Georgia, "Times New Roman", serif; letter-spacing: -.045em; }
+.ballpark h2 { font-size: clamp(2rem, 3.6vw, 3.35rem); line-height: 1.06; }
+.ballpark p a { text-decoration: underline; }
+.opening, .innings, .invite, .closing, .desk { display: grid; align-items: center; gap: var(--gap); }
+.opening, .desk { grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr); padding-bottom: var(--space); }
+.intro h1 { margin-block: .4em; font-size: min(16cqi, clamp(3rem, 5.5vw, 5.5rem)); line-height: .96; }
+.intro h1 span { display: block; color: var(--story-accent); font-style: italic; }
+.intro p + p, .copy > * + * { margin-top: 1em; }
+.stub {
+  display: flex;
+  gap: .55rem;
+  flex-wrap: wrap;
+  align-items: center;
+  font: 650 1.05rem/1.3 var(--font-mono);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--story-accent);
+  border-block: 4px double currentColor;
+  padding-block: .7rem;
+}
+.stub span { margin-left: auto; }
+.paper { background: var(--background); color: var(--ink); }
+.invite { max-width: 64rem; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); padding-block: var(--space); }
+.innings { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); padding-block: var(--space); }
+.forms { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 2rem); }
+.scoreboard {
+  container: headcount / inline-size;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  background: #103c32;
+  color: #fffae7;
+  border-radius: .6rem;
+  border: 5px double #edf2d1;
+  box-shadow: 0 0 0 2px #103c32;
+  font-family: var(--font-mono);
+}
+.scoreboard figcaption { font-size: clamp(1.05rem, 1.65vw, 1.45rem); font-weight: 600; text-align: center; }
+.scoreboard table { width: 100%; text-align: center; margin-top: 1rem; font-size: clamp(.85rem, 1.3vw, 1rem); }
+.scoreboard th { font-weight: 500; }
+.scoreboard th:first-child { text-align: left; }
+.scoreboard th, .scoreboard td { padding-block: .65rem; border-top: 1px solid #fffae767; }
+.scoreboard td { font-size: clamp(1.45rem, 2.5vw, 2.25rem); color: #ffda7c; }
+.scoreboard td span { display: none; }
+.scoreboard tbody tr:last-child td { font-weight: 800; }
+.thanks { background: var(--wash); color: var(--ink); padding-block: var(--space); }
+.closing { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
+@container ballpark (max-width: 56rem) {
+  .opening, .innings, .invite, .closing, .desk { grid-template-columns: minmax(0, 1fr); max-width: 39rem; }
+  .invite > figure { max-width: 26rem; margin-inline: auto; }
+}
+@container ballpark (max-width: 35rem) {
+  .forms { grid-template-columns: minmax(0, 1fr); gap: 2rem; max-width: 20rem; margin-inline: auto; }
+}
+@container ballpark (max-width: 25rem) {
+  .stub { font-size: .88rem; }
+  .scoreboard table { font-size: .8rem; }
+  .scoreboard { padding: .8rem .55rem; }
+}
+@container headcount (width < 15rem) {
+  .scoreboard thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scoreboard :is(tbody, tr, th, td) { display: block; }
+  .scoreboard tbody th { font-weight: 700; }
+  .scoreboard tbody td { display: flex; align-items: baseline; justify-content: space-between; border: 0; padding-block: 0; }
+  .scoreboard td span { display: inline; font-size: .8rem; color: #fffae7; font-weight: 400; }
+}

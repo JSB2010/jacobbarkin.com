@@ -29,6 +29,15 @@
         ],
         "createdAt": "2026-12-22T18:54:58.422Z",
         "reason": "Agent verified that only the active Works Cited link target receives this marker, helping readers find the selected source after navigation."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/app/sitemap/sitemap.module.css"
+        ],
+        "createdAt": "2026-12-26T12:41:29.007Z",
+        "reason": "Agent verified the six-pixel line connects the sitemap stations to the curved turnouts for each category. Removing it breaks the railway diagram."
       }
     ]
   }

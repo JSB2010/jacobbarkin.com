@@ -45,8 +45,8 @@ const serviceProviders = [
   "Cloudflare, for hosting, Workers, D1 database storage, image optimization, security, logs, and analytics/observability.",
   "Resend, for delivering contact form notification emails.",
   "Clerk, for administrator authentication and related security telemetry.",
-  "GitHub, for displaying public repository and project information.",
-  "Google Docs and Microsoft OneDrive, when public project materials are embedded on project pages.",
+  "GitHub, for the public repository directory in My Work.",
+  "Google Docs and Microsoft OneDrive, when a page embeds public documents.",
 ];
 
 export default function PrivacyPage() {

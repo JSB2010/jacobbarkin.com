@@ -15,7 +15,7 @@ async function verify() {
   // This script runs in its own Bun process. Never send or inspect a real key.
   delete process.env.GITHUB_TOKEN;
   const { GET } = await import("../src/app/api/github-repos/route.ts");
-  const { selectedRepositories, filterRepositories } = await import("../src/app/projects/github-data.ts");
+  const { selectedRepositories, filterRepositories } = await import("../src/app/my-work/github-data.ts");
   const [first, second] = selectedRepositories;
   const example = {
     ...first,
@@ -116,15 +116,15 @@ async function verify() {
   assert.ok(filterRepositories(selectedRepositories, "", "Python", "name").every((repo) => repo.language === "Python"));
   console.log("Verified scoped GitHub auth, public filtering, cache, failure recovery, search, language and sorting.");
 
-  const dir = join(process.cwd(), "src/app/projects");
+  const dir = join(process.cwd(), "src/app/my-work");
   const page = readFileSync(join(dir, "page.tsx"), "utf8");
-  const manifest = readFileSync(join(dir, "projects.ts"), "utf8");
+  const { featured } = await import("../src/app/my-work/projects.ts");
   const github = readFileSync(join(dir, "github-repos.tsx"), "utf8");
   assert.match(page, /<GitHubRepos\b/);
   assert.match(github, /href="https:\/\/github\.com\/JSB2010"/);
   assert.match(github, /fetch\("\/api\/github-repos"/);
-  assert.match(page, /projects\.map\(/);
-  const slugs = [...manifest.matchAll(/slug: "([a-z-]+)"/g)].map(([, slug]) => slug);
+  assert.match(page, /featured\.map\(/);
+  const slugs = featured.map(({ slug }) => slug);
   assert.deepEqual(slugs, ["kenzis", "kent-denver-alerts", "lucky-sparrow", "crestmoor", "safe-online-exam"]);
   for (const slug of slugs) {
     assert.ok(existsSync(join(dir, slug, "page.tsx")), `Missing project page for ${slug}`);

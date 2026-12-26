@@ -1,6 +1,5 @@
 import { siteUrl } from "@/lib/page-metadata";
-import { archive } from "../projects/archive/archive";
-import { projects } from "../projects/projects";
+import { workGroups } from "../my-work/catalog";
 import { articles, masthead, research } from "../writing/collection";
 
 export const dynamic = "force-static";
@@ -12,7 +11,7 @@ const text = `# Jacob Barkin
 
 > Jacob Barkin is a student at Kent Denver School in Colorado who builds software for schools, nonprofits and businesses, is Managing Editor-in-Chief of ${masthead}, and represents Senate District 31 on the Colorado Youth Advisory Council.
 
-This is Jacob’s personal site. Jacob wrote the articles and papers and built the projects listed here.
+On this site, Jacob shares his reporting, research and the things he’s built.
 
 ## Main pages
 
@@ -20,13 +19,15 @@ ${[
   link("About", "/about", "Years at Kent Denver, how an iPad led to programming, and getting around Denver by transit."),
   link("Advocacy", "/advocacy", "AI policy in education on the Colorado Youth Advisory Council (COYAC), and the Youth Advisory Board at Young Americans Center for Financial Education."),
   link("Writing", "/writing", `Reporting for ${masthead} and research papers.`),
-  link("Projects", "/projects", "Case studies of current software, with links to live sites and public code."),
+  link("My Work", "/my-work", "Software, websites and hardware experiments, with screenshots, live sites and public code."),
   link("Contact", "/contact", "Send a message."),
 ].join("\n")}
 
-## Projects
+## My Work
 
-${projects.map(({ slug, title, description, website }) => link(title, `/projects/${slug}`, `${description} Live at ${website}`)).join("\n")}
+${workGroups.map(group => `### ${group.title}\n\n${group.entries.map(({ title, href, summary, website, repository }) =>
+  link(title, href, [summary, website && `Website: ${website}`, repository && `Code: ${repository}`].filter(Boolean).join(" "))
+).join("\n")}`).join("\n\n")}
 
 ## Research papers
 
@@ -38,7 +39,6 @@ ${articles.map(({ slug, title, issue, summary }) => link(title, `/writing/${slug
 
 ## Optional
 
-${archive.map(({ slug, title, description }) => link(title, `/projects/archive/${slug}`, description)).join("\n")}
 - [GitHub](https://github.com/JSB2010): Public repositories.
 - [LinkedIn](https://www.linkedin.com/in/jacobbarkin): Professional profile.
 `;

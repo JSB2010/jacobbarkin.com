@@ -250,7 +250,7 @@ test("public embed requests bypass Clerk, while ordinary pages and APIs stay out
     expect((await middleware(request(path, method))).status).toBe(200);
   }
   expect(auth).not.toHaveBeenCalled();
-  for (const url of ["/", "/sign-in", "/projects", "/embed/credit.js", "/embed/credit.v3.js", "/embed/jb-logo.png", "/api/healthz", "/api/github-repos", "/api/contact"]) {
+  for (const url of ["/", "/sign-in", "/my-work", "/embed/credit.js", "/embed/credit.v3.js", "/embed/jb-logo.png", "/api/healthz", "/api/github-repos", "/api/contact"]) {
     expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
   }
 });

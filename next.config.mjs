@@ -18,19 +18,36 @@ const nextConfig = {
   reactStrictMode: true,
   crossOrigin: "anonymous",
   async redirects() {
-    // The archive moved under /projects in December 2026.
-    return [{
-      source: "/:slug(macos-apple-tv|raspberry-pi-homelab|macbook-pro-opencore|portfolio-website)",
-      destination: "/projects/archive/:slug",
-      permanent: true,
-    },
-    // The first version of the site was plain HTML files.
-    { source: "/index.html", destination: "/", permanent: true },
-    { source: "/project-details.html", destination: "/projects", permanent: true },
-    { source: "/:page(about|contact|projects|public-transportation).html", destination: "/:page", permanent: true },
-    { source: "/:slug(macos-apple-tv|macbook-pro-opencore).html", destination: "/projects/archive/:slug", permanent: true },
-    // Every other paper lives here.
-    { source: "/writing/public-transportation", destination: "/public-transportation", permanent: true }];
+    // Retired bookmarks, article links, posters and cached social previews.
+    const renamed = { "i2-checkout": "cafe-checkout", "kent-denver-emergency": "emergency" };
+    return [
+      { source: "/projects/archive", destination: "/my-work#archive", permanent: true },
+      { source: "/my-work/archive", destination: "/my-work#archive", permanent: true },
+      { source: "/projects/portfolio-website/train-projects.webp", destination: "/my-work/portfolio-website/train-work.webp", permanent: true },
+      { source: "/images/social/projects/archive.jpg", destination: "/images/social/my-work.jpg", permanent: true },
+      ...Object.entries(renamed).flatMap(([old, current]) => [
+        { source: `/projects/${old}/:path*`, destination: `/my-work/${current}/:path*`, permanent: true },
+        { source: `/images/social/projects/${old}.jpg`, destination: `/images/social/my-work/${current}.jpg`, permanent: true },
+        ...["cards", "cards/mobile"].map(folder => ({
+          source: `/projects/${folder}/${old}.webp`, destination: `/my-work/${folder}/${current}.webp`, permanent: true,
+        })),
+      ]),
+      { source: "/projects/:path*", destination: "/my-work/:path*", permanent: true },
+      { source: "/images/social/projects.jpg", destination: "/images/social/my-work.jpg", permanent: true },
+      { source: "/images/social/projects/:path*", destination: "/images/social/my-work/:path*", permanent: true },
+      {
+        source: "/:slug(macos-apple-tv|raspberry-pi-homelab|macbook-pro-opencore|portfolio-website)",
+        destination: "/my-work/archive/:slug",
+        permanent: true,
+      },
+      // The first version of the site was plain HTML files.
+      { source: "/index.html", destination: "/", permanent: true },
+      { source: "/projects.html", destination: "/my-work", permanent: true },
+      { source: "/project-details.html", destination: "/my-work", permanent: true },
+      { source: "/:page(about|contact|public-transportation).html", destination: "/:page", permanent: true },
+      { source: "/:slug(macos-apple-tv|macbook-pro-opencore).html", destination: "/my-work/archive/:slug", permanent: true },
+      { source: "/writing/public-transportation", destination: "/public-transportation", permanent: true },
+    ];
   },
   async headers() {
     return [
@@ -108,7 +125,7 @@ const nextConfig = {
     localPatterns: [
       { pathname: "/photos/**" },
       { pathname: "/writing/**" },
-      { pathname: "/projects/**" },
+      { pathname: "/my-work/**" },
       {
         pathname: "/images/**",
       },

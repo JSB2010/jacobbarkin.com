@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { ExternalLink } from "@/components/external-link";
 import { pageMetadata } from "@/lib/page-metadata";
 import styles from "./credits.module.css";
 
@@ -18,14 +19,14 @@ export default function Credits() {
       <section>
         <h2>Denver Union Station</h2>
         <p>
-          The <a href="https://www.loc.gov/item/2017885562/">train hall canopy</a> on
+          The <ExternalLink href="https://www.loc.gov/item/2017885562/">train hall canopy</ExternalLink> on
           my <Link href="/public-transportation">transit paper</Link> was photographed
           by Carol M. Highsmith. It appears here in cropped form.
         </p>
         <p>
           Gates Frontiers Fund Colorado Collection within the Carol M. Highsmith Archive,
           Library of Congress, Prints and Photographs Division. LC-DIG-highsm-48932.{" "}
-          <a href="https://www.loc.gov/rr/print/res/482_high.html">Rights information</a>.
+          <ExternalLink href="https://www.loc.gov/rr/print/res/482_high.html">Rights information</ExternalLink>.
         </p>
       </section>
       <section>
@@ -41,10 +42,10 @@ export default function Credits() {
       <section>
         <h2>Research photographs</h2>
         <p>
-          The photograph of <a href="https://commons.wikimedia.org/wiki/File:Gaza_City.JPG">Gaza City</a> is
+          The photograph of <ExternalLink href="https://commons.wikimedia.org/wiki/File:Gaza_City.JPG">Gaza City</ExternalLink> is
           a view from December 2007 by OneArmedMan. Arthur Tress photographed
-          the <a href="https://commons.wikimedia.org/wiki/File:AT_THE_JOHN_F._KENNEDY_AIRPORT_-_NARA_-_547951.jpg">Pan Am
-          airliner at JFK</a> in May 1973 for the EPA’s DOCUMERICA project
+          the <ExternalLink href="https://commons.wikimedia.org/wiki/File:AT_THE_JOHN_F._KENNEDY_AIRPORT_-_NARA_-_547951.jpg">Pan Am
+          airliner at JFK</ExternalLink> in May 1973 for the EPA’s DOCUMERICA project
           (U.S. National Archives, 547951). Both images are in the public domain.
         </p>
       </section>

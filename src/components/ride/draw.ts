@@ -112,6 +112,14 @@ export function words(c: Ctx, color: string, font: string, size: number, text: s
   c.textBaseline = "middle";
   c.fillText(text, x, y);
 }
+/** Dims a daytime color for the evening. */
+export const evening = (dark: boolean) => (color: string) => dark ? mix(color, "#152347", .42) : color;
+export function pane(c: Ctx, x: number, y: number, w: number, h: number, frame: string, glass: string) {
+  box(c, frame, x - 2, y - 2, w + 4, h + 4, 1);
+  box(c, glass, x, y, w, h);
+  box(c, frame, x, y + h * .4, w, 2);
+  if (w > 14) box(c, frame, x + w / 2 - 1, y, 2, h);
+}
 export function turned(c: Ctx, x: number, y: number, angle: number, paint: () => void) {
   c.save();
   c.translate(x, y);

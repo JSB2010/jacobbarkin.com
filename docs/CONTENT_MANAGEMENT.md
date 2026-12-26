@@ -4,6 +4,8 @@ Keep the homepage about Jacob. Include project detail on the individual case stu
 
 Edit the files below on a review branch. These pages are built from the repository. They need no database export or live credentials. Keep published slugs stable because other pages link to them.
 
+Use [ExternalLink](../src/components/external-link.tsx) for links to other websites, including off-site PDFs and slides. It opens a new tab and announces that behavior to screen readers. Use Next.js `Link` for site pages and regular anchors for section jumps, local files, email and phone links.
+
 ## Update the school timeline
 
 1. Edit [school-years.tsx](../src/app/about/school-years.tsx). Add entries in school order. Each entry has a numeric `startYear`, a `grade` such as `"Junior"`, a `story` containing paragraphs, and a `courses` list. The page calculates the end of the academic year and supplies the class disclosure. The graduation label uses `classOf`.
@@ -33,23 +35,38 @@ Edit the files below on a review branch. These pages are built from the reposito
 
 ## Add a project
 
-1. Add the slug, title, HTTPS website URL, description and card image alt text to [projects.ts](../src/app/projects/projects.ts). The array order controls the carousel.
-2. Create `src/app/projects/<slug>/page.tsx`. Use the same slug in `projectMetadata` and the [project frame](../src/app/projects/project-frame.tsx). Design the body around the user’s task, implementation and outcome. Use the shared [screenshot viewer](../src/app/projects/project-image.tsx).
-3. Save a sanitized screenshot in `public/projects/<slug>/preview.webp`. Map the slug to `"preview"` in the image script’s `cards` object and regenerate the cards. Check that the live link works on the carousel and case study. Update the expected slugs in [the project test](../scripts/test-projects-github.js).
+1. Put the slug in one group in [collections.ts](../src/app/my-work/collections.ts). Its position controls the index, related links and sitemap order. If adding a group, give it a stable ID and a title, then add its icon and introduction to `sections` on [the index](../src/app/my-work/page.tsx).
+2. Add the title and description to `library` in [projects.ts](../src/app/my-work/projects.ts). Include an HTTPS website only when visitors can use it publicly. If only the source is public, supply a verified `repository` link instead. Leave both out for internal Kent Denver tools.
+3. Create `src/app/my-work/<slug>/page.tsx`. Use the same slug in `projectMetadata` and [ProjectFrame](../src/app/my-work/project-frame.tsx). The frame supplies the breadcrumb and related work. Design the body around what someone needed, how the system works and what happened. Link to relevant stories elsewhere on the site.
+4. For projects on GitHub, normally check the exact SHA with `git ls-remote --exit-code origin refs/heads/main` in its repository. Export that commit into a fresh temporary directory with `git archive`. A local checkout can have the same commit and still contain an experimental interface. Capture the original UI there with fictional records and simulated providers. Check every screen for private information, including images inside posters and videos. Use working demo states. Keep fixture details out of the public copy and use captions to explain what each image shows. The current Emergency case study and portfolio poster intentionally show the local web and iPhone redesign. Capture those together from an isolated copy of that revision.
+
+   Use [ProjectImage](../src/app/my-work/project-image.tsx) for zoomable images. The index and related links use 16:10 thumbnails at 896 × 560, 640 × 400 and 320 × 200. The [image script](../scripts/optimize-images.js) defaults to `cover.webp`. Choose a dedicated `preview.webp` or a custom crop there when that composition cuts off useful content. Check the actual header and controls at thumbnail size. For article screenshots at least 960 pixels wide, the same command generates uncropped 768-pixel previews (512 for tall phone screens) in `public/my-work/mobile`. Keep the original dimensions in the component so the viewer can open the full image. Replace `my-project` and the input path in these commands.
+
+   ```sh
+   bun scripts/optimize-images.js --capture /private/tmp/screen.png my-work/my-project/cover.webp
+   bun scripts/optimize-images.js --collection
+   bun run test:images
+   ```
+
+5. Check the index, breadcrumb, related links and screenshots at desktop and phone widths. Keep an interactive example when a choice helps someone understand the project. If two outcomes make more sense together, show them side by side. Generate the sharing card and set the sitemap date as described [below](#help-people-find-a-page).
+
+The five featured entries share a stop and appear in the carousel in the order of `featuredSlugs` in [collections.ts](../src/app/my-work/collections.ts). Changing that selection also requires updating the image script’s `cards` sources and the [project test](../scripts/test-projects-github.js). Each featured entry needs a public website and alt text. Run `bun run optimize-images` to refresh those cards.
 
 ## Add a project to the archive
 
-1. Add the slug, icon, title and description to [archive.ts](../src/app/projects/archive/archive.ts). The array order controls the cards on `/projects/archive`.
-2. Create `src/app/projects/archive/<slug>/page.tsx`. Use the same slug in `archiveMetadata` and the [archive article](../src/app/projects/archive/archive-article.tsx). The sitemap and the stop need no changes. A longer case study can lay out its own page, as [the history of this site](../src/app/projects/archive/portfolio-website/page.tsx) does. Keep its `ArticleJsonLd` and breadcrumb.
+1. Add the slug to `archiveSlugs` in [collections.ts](../src/app/my-work/collections.ts), the details to [archive.ts](../src/app/my-work/archive/archive.ts) and an icon to [icons.ts](../src/app/my-work/archive/icons.ts). Use `preview` for the basename of a representative screenshot when one exists. On `/my-work#archive` the illustrated stories come first, followed by compact icon links. Each set follows the array order. Run `bun scripts/optimize-images.js --collection` to refresh previews.
+2. Create `src/app/my-work/archive/<slug>/page.tsx`. Use the same slug in `archiveMetadata` and the [archive article](../src/app/my-work/archive/archive-article.tsx). The sitemap and the stop need no changes. A longer case study can lay out its own page, as [the history of this site](../src/app/my-work/archive/portfolio-website/page.tsx) does. Wrap its content in [WorkArticle](../src/app/my-work/work-article.tsx) and link its breadcrumb to `/my-work#archive`.
 3. If the page had another address, add a permanent redirect to [the Next.js configuration](../next.config.mjs).
 
 ## Give a page its stop
 
-Every public page is a stop on one line. Hagen and I travel between them. The menu sections are on the main line. Projects and pieces of writing are on branches, so a trip from Projects to Contact passes them by. The content check fails if a page in the sitemap has no stop.
+Every public page maps to a stop. Hagen and I travel between them. The menu sections are on the main line. My Work and Writing have branches. A trip from My Work to Contact skips the individual categories. The content check fails if a page in the sitemap has no stop.
 
-1. Add the stop to [stops.ts](../src/components/ride/stops.ts) in order of `x`, about 700 units from its neighbors. `label` names the page in links. `place` is what’s there, and only the code uses it. Give a project or piece of writing a `branch` and keep it inside that branch’s range. Extend the range and move later stops along if it’s full.
-2. Draw a landmark in [landmarks.ts](../src/components/ride/landmarks.ts) around `x = 0` with the track at `y = 0`. A stopped train or bus covers the lowest 140 units for a moment. The scene zooms in until a landmark 276 units tall would touch the page’s title, so keep everything in it under that, including smoke and anything that moves. Hagen and I stand between `x = -20` and `x = 80`. At a piece of writing, my bike’s rack is around `x = -104`. Add it to `sights` in [scenery.ts](../src/components/ride/scenery.ts) with the same `branch`. `clear` keeps trees away from it.
-3. Check the stop in light and dark mode, on a phone and on a wide screen. Go to it from its section and from another branch. We bike to a piece of writing from Writing and run to a project from Projects. The rules are in [trip.ts](../src/components/ride/trip.ts), and `bun run test:content` checks a trip between every pair of pages.
+The [My Work catalog](../src/app/my-work/catalog.ts) assigns each story to Featured, Kent Denver, Community, Personal or Archive. Adding a story to one of these categories needs no new artwork. When adding a category, give it a landmark in the ride and a heading in WorkArticle. Follow these steps for a new stop.
+
+1. Add the stop to [stops.ts](../src/components/ride/stops.ts) in order of `x`, about 700 units from its neighbors. The My Work categories are wider and stand 920 apart. `label` names the page in links. `place` is what’s there, and only the code uses it. Give a category or piece of writing a `branch` and keep it inside that branch’s range. Extend the range and move later stops along if it’s full.
+2. Draw a landmark in [landmarks.ts](../src/components/ride/landmarks.ts), or in its own file beside it as the My Work categories do, around `x = 0` with the track at `y = 0`. Make it recognizable without a label. Draw a real place from photos of it, and keep words and numbers for things that add to the scene, like a speed, a price or a score. A stopped train or bus covers the lowest 140 units for a moment. The scene zooms in until a landmark 276 units tall would touch the page’s title, so keep everything in it under that, including smoke and anything that moves. Hagen and I stand between `x = -20` and `x = 80`. At a piece of writing, my bike’s rack is around `x = -104`. Add it to `sights` in [scenery.ts](../src/components/ride/scenery.ts) with the same `branch`. `clear` keeps trees away from it.
+3. Check the stop in light and dark mode, on a phone and on a wide screen. Go to it from its section and from another branch. We bike to a piece of writing from Writing and run to a category from My Work. The rules are in [trip.ts](../src/components/ride/trip.ts), and `bun run test:content` checks a trip between every pair of pages.
 
 New articles stop at the newsstand without any changes. Add a new paper’s path to `papers` in `stops.ts` so it stops at the library.
 

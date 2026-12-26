@@ -92,7 +92,7 @@ export function arriving(x: number, far: number, mode: Mode): Trip {
 const within = (x: number, branch: Branch) => x > branches[branch][0] - 215 && x < branches[branch][1];
 const legAt = (x: number) => clamp(stations.findLastIndex(stop => stop.x < x), 0, legs.length);
 const legMode = (leg: number, dir: Dir): Mode => leg === legs.length || legs[leg] === "lift" && dir < 0 ? "ski" : legs[leg];
-// A section and the pages under it keep the same ride: my bike for Writing, my own two feet for Projects.
+// A section and the pages under it keep the same ride: my bike for Writing, my own two feet for My Work.
 const branchMode = (branch: Branch): Mode => branch === "writing" ? "bike" : "run";
 /** What to take from one place to another. Anything that would pass a stop is a flight. */
 export function route(x: number, goal: number, branch?: Branch): Mode {

@@ -4,8 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { classOf, schoolYears } from "../src/app/about/school-years";
 import { changedDetails } from "../src/app/admin/submissions/[id]/client-page";
 import { replyHref } from "../src/lib/api/submissions";
-import { archive } from "../src/app/projects/archive/archive";
-import { projects } from "../src/app/projects/projects";
+import { archive } from "../src/app/my-work/archive/archive";
+import { workGroups } from "../src/app/my-work/catalog";
+import { collections } from "../src/app/my-work/collections";
+import { featured, library } from "../src/app/my-work/projects";
 import sitemap from "../src/app/sitemap";
 import { branchLines } from "../src/app/site-pages";
 import { socialImage } from "../src/lib/page-metadata";
@@ -16,7 +18,7 @@ import { documentSection } from "../src/components/site-vitals";
 
 // A delayed metric belongs to the document load, even after navigation.
 assert.equal(documentSection("/contact", "https://example.test/"), "home");
-assert.equal(documentSection("/", "https://example.test/projects/kenzis?view=1#heading"), "projects");
+assert.equal(documentSection("/", "https://example.test/my-work/kenzis?view=1#heading"), "my-work");
 assert.equal(documentSection("/writing", "https://example.test/admin/dashboard"), null);
 assert.equal(documentSection("/about"), "about");
 assert.equal(documentSection("/sign-in"), null);
@@ -53,6 +55,9 @@ function checkWebp(path: string) {
 
 const paths = sitemap().map(({ url }) => new URL(url).pathname);
 unique(paths, "sitemap path");
+assert(!paths.includes("/my-work/archive"), "The archive index redirects to a section of My Work");
+assert(!paths.some(path => path === "/projects" || path.startsWith("/projects/")), "Legacy project URL in sitemap");
+assert(!sitemap().some(({ url }) => new URL(url).hash), "Sitemap entries should be pages, not section links");
 for (const { heading, from } of branchLines) assert.ok(stations.some(({ path }) => path === from), `The map has no station at ${from} for ${heading}`);
 for (const file of readdirSync("src/app", { recursive: true, encoding: "utf8" })) {
   if (!/(^|\/)page\.tsx$/.test(file) || file.includes("[")) continue;
@@ -86,16 +91,15 @@ for (const path of paths) {
 assert.equal(stopFor("/missing")?.place, "End of the line");
 for (const { slug } of articles) assert.equal(stopFor(`/writing/${slug}`)?.label, "The Advocate");
 for (const { slug } of papers) assert.equal(stopFor(`/writing/${slug}`)?.label, "Research", `Add ${slug} to the papers in stops.ts`);
-// The main line passes the branches by, a branch leads back to it, and the end leads home.
-for (const [from, to] of [["/projects", "About"], ["/projects/safe-online-exam", "Project archive"], ["/projects/archive", "About"], ["/projects/kenzis", "Kent Denver Alerts"], ["/contact", "Home"]]) {
-  assert.equal(nextStop(stopFor(from)!).label, to);
-}
+// The main line passes the branches by and the end leads home.
+assert.equal(nextStop(stopFor("/my-work")!).path, "/about");
+assert.equal(nextStop(stopFor("/contact")!), home);
 for (const path of ["/credits", "/privacy", "/sitemap"]) {
   assert.equal(stopFor(path), airport);
   checkPage(path);
 }
 assert.equal(nextStop(airport), home);
-assert.deepEqual(mainLine.map(stop => stop.path), ["/", "/advocacy", "/writing", "/projects", "/about", "/contact"]);
+assert.deepEqual(mainLine.map(stop => stop.path), ["/", "/advocacy", "/writing", "/my-work", "/about", "/contact"]);
 for (const path of ["/admin/dashboard", "/sign-in", "/embed", "/signatures", "/signatures/sample/html", "/embed/credit.js", "/writing/paper.pdf"]) {
   assert.equal(stopFor(path), null);
   assert.ok(!paths.includes(path));
@@ -153,20 +157,61 @@ for (const { slug, pdfDetails } of papers) {
   assert.ok(pdfDetails.endsWith(`, ${Math.round(pdf.length / 1000)} KB`), `Update PDF size for ${slug}`);
 }
 
-for (const { slug, website, title, description, alt } of projects) {
-  checkSlug(slug);
-  checkPage(`/projects/${slug}`);
-  assert.ok(statSync(`src/app/projects/${slug}/page.tsx`).isFile());
+// Each group is one stop. A detail page shares the group's stop and onward
+// journey, while keeping its own URL on the map and in search results.
+const workLines = branchLines.filter(line => line.from === "/my-work");
+const workStops = stops.filter(stop => stop.branch === "my-work");
+const workPaths = workGroups.flatMap(group => group.entries.map(entry => entry.href));
+assert.deepEqual(workGroups.map(group => group.id), ["featured", "kent-denver", "community", "personal", "archive"]);
+assert.deepEqual(workStops.map(stop => stop.path), workGroups.map(group => `/my-work#${group.id}`));
+assert.equal(workLines.length, workGroups.length);
+assert.deepEqual(paths.filter(path => path.startsWith("/my-work/")).sort(), workPaths.sort());
+unique(workGroups.flatMap(group => group.entries.map(entry => entry.slug)), "project slug");
+for (const [i, group] of workGroups.entries()) {
+  const stop = workStops[i], line = workLines[i];
+  assert.equal(line.heading, group.title);
+  assert.equal(stop.label, group.title);
+  assert.equal(line.href, stop.path);
+  assert.equal(stopFor(`/my-work#${group.id}`), stop);
+  assert.equal(sectionOf(stop), stopFor("/my-work"));
+  assert.equal(nextStop(stop).path, workStops[i + 1]?.path ?? "/about");
+  assert.ok(group.entries.length, `Empty group: ${group.title}`);
+  assert.deepEqual(line.links.map(link => link.href), group.entries.map(entry => entry.href));
+  for (const { slug, href, title, description } of group.entries) {
+    checkSlug(slug);
+    assert.ok(title.trim() && description.trim(), `Incomplete work entry: ${slug}`);
+    assert.equal(href, `${group.id === "archive" ? "/my-work/archive" : "/my-work"}/${slug}`);
+    assert.ok(statSync(`src/app${href}/page.tsx`).isFile());
+    assert.equal(stopFor(href), stop, `Wrong stop for ${href}`);
+  }
+}
+assert.equal(stopFor("/my-work/unknown")?.place, "End of the line");
+
+assert.deepEqual(featured.map(item => item.slug), ["kenzis", "kent-denver-alerts", "lucky-sparrow", "crestmoor", "safe-online-exam"]);
+for (const { slug, website, alt } of featured) {
   assert.equal(new URL(website).protocol, "https:", `Check live link for ${slug}`);
-  assert.ok([title, description, alt].every(value => value.trim()), `Incomplete project for ${slug}`);
-  checkWebp(`public/projects/cards/${slug}.webp`);
+  assert.ok(alt.trim(), `Missing preview description for ${slug}`);
 }
 
-for (const { slug } of archive) {
-  checkSlug(slug);
-  checkPage(`/projects/archive/${slug}`);
-  assert.ok(statSync(`src/app/projects/archive/${slug}/page.tsx`).isFile());
-  assert.equal(stopFor(`/projects/archive/${slug}`)?.label, "Project archive");
+const projectSlugs = collections.flatMap(group => group.slugs);
+assert.deepEqual(projectSlugs.slice().sort(), Object.keys(library).sort());
+for (const group of collections) {
+  for (const slug of group.slugs) {
+    const { website, repository } = library[slug];
+    if (group.id === "kent-denver") assert.ok(!website && !repository, "Keep internal school URLs private");
+    for (const link of [website, repository]) {
+      if (link) assert.equal(new URL(link).protocol, "https:");
+    }
+    checkWebp(`public/my-work/${slug}/cover.webp`);
+  }
 }
 
-console.log(`Verified ${schoolYears.length} school years, ${articles.length} articles, ${research.length} research entries, ${projects.length} projects and ${archive.length} archived projects.`);
+const previewSlugs = [
+  ...featured.map(item => item.slug), ...projectSlugs,
+  ...archive.filter(item => "preview" in item).map(item => item.slug),
+];
+for (const slug of previewSlugs) {
+  for (const size of ["", "mobile/"]) checkWebp(`public/my-work/cards/${size}${slug}.webp`);
+}
+
+console.log(`Verified ${schoolYears.length} school years, ${articles.length} articles, ${research.length} research entries, ${featured.length} featured projects, ${projectSlugs.length} other projects and ${archive.length} archived projects.`);

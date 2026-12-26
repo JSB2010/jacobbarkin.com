@@ -15,13 +15,15 @@ export interface SearchText {
   description?: string;
 }
 
-export function pageMetadata(title: string, description: string, path: string): Metadata {
+export function pageMetadata(title: string, description: string, path: string, cardTitle?: string): Metadata {
   const fullTitle = path === "/" ? title : `${title} | Jacob Barkin`;
   const image = {
     url: socialImage(path), width: 1200, height: 630,
     alt: shared.has(path)
       ? "“Hi, I’m Jacob Barkin” above an illustration of me and my dog, Hagen, at Union Station"
-      : `${title}, above an illustration of me and my dog, Hagen`,
+      : cardTitle
+        ? `“${cardTitle}” above an illustration of Jacob Barkin and his dog, Hagen`
+        : `Illustrated cover for ${title}, featuring Jacob Barkin and his dog, Hagen`,
   };
   return {
     title: { absolute: fullTitle },
@@ -32,5 +34,18 @@ export function pageMetadata(title: string, description: string, path: string): 
       siteName: "Jacob Barkin", locale: "en_US", type: "website", images: [image],
     },
     twitter: { card: "summary_large_image", title: fullTitle, description, images: [image] },
+  };
+}
+
+/** Sharing cards show the heading, which can be much shorter than the search title. */
+export function workMetadata(
+  path: string,
+  story: { title: string; heading?: string; description: string; search?: SearchText },
+): Metadata {
+  const { title, heading, description, search } = story;
+  const meta = pageMetadata(search?.title ?? title, search?.description ?? description, path, heading ?? title);
+  return {
+    ...meta,
+    openGraph: { ...meta.openGraph, type: "article", authors: ["Jacob Barkin"], section: "My Work" },
   };
 }

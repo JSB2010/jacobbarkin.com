@@ -1,0 +1,183 @@
+.story {
+  container: drop / inline-size;
+  --story-paper: #f8faff;
+  --story-ink: #101e43;
+  --story-accent: #423bbc;
+  --muted-ink: #354264;
+  --rule: #cbd6f0;
+  --wash-start: #e7f2ff;
+  --wash-end: #eee9ff;
+  --title: linear-gradient(100deg, #0f172a, #1e3a8a, #581c87);
+  --shadow: rgb(39 52 117 / 14%);
+  --space: clamp(2.75rem, 5vw, 5.2rem);
+  --gap: clamp(1.8rem, 5.5vw, 5rem);
+}
+
+@media not print {
+  :global(.dark) .story {
+    --story-paper: #10162a;
+    --story-ink: #eef2ff;
+    --story-accent: #b6c4ff;
+    --muted-ink: #cfdaee;
+    --rule: #364568;
+    --wash-start: #152548;
+    --wash-end: #271f49;
+    --title: linear-gradient(100deg, #fff, #bfdbfe, #e9d5ff);
+    --shadow: rgb(4 8 26 / 40%);
+  }
+}
+
+.opening, .trace, .folders {
+  display: grid;
+  align-items: center;
+  gap: var(--gap);
+  padding-block: var(--space);
+}
+
+.opening {
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  padding-top: 0;
+}
+
+.opening h1 {
+  width: fit-content;
+  font-size: clamp(2.3rem, 5vw, 4.7rem);
+  font-weight: 720;
+  line-height: 1.16;
+  letter-spacing: -.038em;
+}
+
+@media screen and (forced-colors: none) {
+  /* Match the indigo-to-violet wordmark in the dashboard. */
+  .opening h1 { background: var(--title); background-clip: text; color: transparent; }
+}
+
+.story h2 {
+  font-size: clamp(1.85rem, 3.2vw, 2.85rem);
+  line-height: 1.14;
+  letter-spacing: -.032em;
+}
+
+.copy { min-width: 0; }
+.copy > * + p, .tree p, .intro p { color: var(--muted-ink); margin-top: 1em; text-wrap: pretty; }
+.copy a { color: var(--story-accent); }
+.copy > a { margin-top: 1.2rem; font-size: 1.05rem; }
+.copy p a { text-decoration: underline; }
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--story-accent);
+  margin-bottom: .65rem;
+}
+.label svg {
+  box-sizing: content-box;
+  padding: .38rem;
+  color: white;
+  background: linear-gradient(135deg, #3476eb, #7d31d6);
+  border-radius: .55rem;
+}
+
+.story figure > button {
+  border: 0;
+  background: transparent;
+  box-shadow: 0 .45rem 1.6rem -.45rem var(--shadow);
+}
+.story figcaption { color: var(--muted-ink); }
+.story figure > button > span {
+  border-color: var(--rule);
+  color: var(--story-accent);
+  background: var(--story-paper);
+}
+.story figure > button:is(:hover, :focus-visible) > span {
+  color: var(--story-paper);
+  background: var(--story-accent);
+}
+/* The dialogs carry the app’s actual corner radius in the transparent capture. */
+.story :is(.trace, .report, .folders) figure > button { border-radius: .3rem; }
+.story :is(.trace, .report, .folders) figure > button img { border-radius: 0; }
+
+.band { background: linear-gradient(115deg, var(--wash-start), var(--wash-end)); }
+.trace { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.trace > figure { width: min(100%, 25rem); margin-inline: auto; }
+
+/* Draw the two files as children of the Downloads folder. */
+.tree {
+  --indent: clamp(1.8rem, 3.2vw, 3rem);
+  --pad: 1.65rem;
+  margin-block: 2rem;
+  list-style: none;
+  font-size: clamp(1rem, 1.3vw, 1.14rem);
+}
+
+.tree li { position: relative; padding-left: 2.6rem; }
+.tree li + li { margin-left: var(--indent); padding-top: var(--pad); }
+.tree h3 { font-size: 1.15rem; line-height: 1.5; letter-spacing: -.015em; }
+.tree p { margin-top: .35rem; }
+.tree svg { color: var(--story-accent); position: absolute; left: 0; width: 1.7rem; height: 1.7rem; }
+.tree li::before, .tree li:nth-child(2)::after {
+  content: "";
+  position: absolute;
+  color: color-mix(in srgb, var(--story-accent) 54%, transparent);
+  border-left: 2px solid;
+  left: .85rem;
+  top: 2.15rem;
+  bottom: 0;
+}
+.tree li + li::before, .tree li:nth-child(2)::after {
+  left: calc(.85rem - var(--indent));
+  top: 0;
+}
+.tree li + li::before {
+  height: calc(var(--pad) + .85rem);
+  width: calc(var(--indent) - 1.3rem);
+  border-bottom: 2px solid;
+  border-bottom-left-radius: .65rem;
+}
+
+.report { padding-block: var(--space); }
+.intro { max-width: 62ch; }
+.examples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(2rem, 3.2vw, 3rem);
+  margin-top: clamp(2rem, 3vw, 2.8rem);
+}
+.examples .copy { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: start; }
+.examples h3 { margin-top: 1.75rem; font-size: clamp(1.35rem, 2.2vw, 1.8rem); }
+.examples .copy > p { font-size: clamp(1.05rem, 1.35vw, 1.18rem); }
+
+.folders {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  border-top: 1px solid var(--rule);
+}
+
+@container drop (max-width: 60rem) {
+  .opening, .trace, .folders {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 42rem;
+    gap: 1.8rem;
+  }
+  .opening h1 { font-size: clamp(2.3rem, 11vw, 4.3rem); }
+  .folders > figure { width: min(100%, 32rem); margin-inline: auto; }
+}
+
+@container drop (max-width: 48rem) {
+  .examples { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .examples .copy { display: block; grid-row: auto; }
+  .examples figure { width: min(100%, 32rem); margin-inline: auto; }
+}
+
+@container drop (max-width: 28rem) {
+  .tree li { padding-left: 2.25rem; }
+}
+@container drop (max-width: 16rem) {
+  .story h2 { font-size: min(1.85rem, 15cqi); }
+  .opening h1 { font-size: 1.6rem; }
+  .tree li, .tree li + li { margin-left: 0; padding-left: 0; }
+  .tree li::before, .tree li:nth-child(2)::after { display: none; }
+  .tree svg { position: static; margin-bottom: .3em; }
+}

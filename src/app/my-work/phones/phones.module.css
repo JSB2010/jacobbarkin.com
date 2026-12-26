@@ -1,0 +1,142 @@
+.phones {
+  container: phones-page / inline-size;
+  --navy: #041e42;
+  --story-ink: var(--navy);
+  --story-paper: #f8f8f8;
+  --story-accent: #a11919;
+  --chapter: clamp(2.75rem, 5.25vw, 5.5rem);
+  --gap: clamp(2rem, 4.5vw, 4.5rem);
+  --screens: clamp(1.75rem, 3.2vw, 3.25rem);
+}
+
+@media not print {
+  :global(.dark) .phones {
+    --story-ink: #f0f5ff;
+    --story-paper: #101f36;
+    --story-accent: #ff9a97;
+  }
+}
+
+.copy { min-width: 0; max-width: 64ch; }
+.copy p, .directoryNote { text-wrap: pretty; }
+.copy p:not(:first-child) { margin-top: 1em; }
+.copy a, .directoryNote a {
+  text-decoration: underline;
+  text-decoration-color: var(--story-accent);
+}
+.copy a:is(:hover, :focus-visible), .directoryNote a:is(:hover, :focus-visible) {
+  color: var(--story-accent);
+}
+.phones figcaption, .previewNote {
+  color: var(--subtle);
+  font-size: 1rem;
+  letter-spacing: -.01em;
+  text-wrap: pretty;
+}
+
+.phones h2 {
+  font-size: clamp(2rem, 3.35vw, 3.25rem);
+  letter-spacing: -.045em;
+  line-height: 1.08;
+}
+
+.opening { padding-block: .5rem var(--chapter); }
+.intro, .controls, .schedule, .migration {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+  gap: var(--gap);
+}
+
+.opening h1 {
+  font-size: clamp(min(2.8rem, 25cqi), 6.1vw, 5.25rem);
+  letter-spacing: -.055em;
+  line-height: 1.02;
+}
+.opening h1 span { display: block; color: var(--story-accent); }
+
+.friday,
+.contacts,
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1.91fr) minmax(0, 1fr);
+  margin-top: var(--screens);
+  gap: var(--screens);
+}
+
+.time {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin-bottom: 1rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.friday > div:last-child .time { color: var(--story-accent); }
+.time svg { flex: none; }
+/* Keep the red status panel’s own rounded edge. */
+.friday > div:last-child figure > button { border: 0; border-radius: 0; }
+.time::after {
+  content: "";
+  flex: 1;
+  background: currentColor;
+  opacity: .35;
+  height: 1px;
+  margin-left: .35rem;
+}
+
+.inbox, .rebuild { background: var(--background); }
+.inbox, .night, .rebuild, .directory { padding-block: var(--chapter); }
+.cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem clamp(1.5rem, 2.4vw, 2.5rem);
+  align-items: end;
+  margin: 0;
+}
+.cards figure { align-self: start; }
+.previewNote {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+
+.night { color: #f5faff; background: var(--navy); }
+.night figcaption { color: #c3d5ec; }
+.night button:focus-visible { outline-color: #72e8c1; }
+.schedule { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+.schedule h3 { margin-top: 1.25em; font-size: clamp(1.45rem, 2vw, 2rem); color: #72e8c1; }
+.schedule h3 + p { margin-top: .6em; }
+
+.directory .intro { align-items: start; }
+.directory h2 { font-size: clamp(2rem, 3.95vw, 3.75rem); }
+.contacts { grid-template-columns: minmax(0, 1fr) minmax(0, 2.07fr); }
+.directoryNote { margin-top: var(--screens); max-width: 75ch; }
+.migration { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@container phones-page (width > 62rem) {
+  .schedule .copy { grid-column: 2; grid-row: 1; }
+}
+
+@container phones-page (max-width: 62rem) {
+  .intro, .controls, .schedule, .migration {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+  .opening h1 span { display: inline; }
+  .controls .cards, .schedule figure, .migration figure { width: min(100%, 40rem); }
+}
+
+@container phones-page (max-width: 45rem) {
+  .friday, .contacts { grid-template-columns: minmax(0, 1fr); }
+  .friday > div:last-child figure { width: min(100%, 24rem); }
+  .contacts figure:first-child { width: min(100%, 21rem); }
+}
+
+@container phones-page (max-width: 39rem) {
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  .cards figure { width: min(100%, 21rem); }
+}
+
+@media print {
+  .night, .night figcaption, .schedule h3 { background: white; color: #111; }
+}

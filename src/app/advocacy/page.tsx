@@ -41,6 +41,11 @@ export default function AdvocacyPage() {
             service should work, I can draw on what made sense to me as a kid and
             what I wish someone had explained.
           </p>
+          <p>
+            I also built a <Link href="/my-work/young-americans" className="underline">game
+            about money</Link> for kids waiting for a teller. In the first round,
+            they get to be the teller.
+          </p>
           <h3>At MidFirst Bank</h3>
           <p>
             My first experience with banking was as the kid asking questions.

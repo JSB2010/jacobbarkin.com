@@ -1,7 +1,7 @@
 import { parse } from "parse5";
 
 // Buttons and fields do nothing outside a browser.
-const skipped = new Set(["button", "canvas", "dialog", "iframe", "label", "script", "select", "style", "svg", "textarea"]);
+const skipped = new Set(["canvas", "dialog", "iframe", "label", "script", "select", "style", "svg", "textarea"]);
 const inline = new Set(["a", "abbr", "b", "cite", "code", "em", "i", "img", "picture", "small", "span", "strong", "sub", "sup", "time"]);
 
 const oneLine = text => text.trim().replace(/\s*\n\s*/g, " ");
@@ -16,7 +16,10 @@ function render(node, base) {
   if (node.nodeName === "#text") return node.value.replace(/\s+/g, " ").replace(/[\\`*[\]<]/g, "\\$&");
   const { tagName: tag, childNodes: children = [], parentNode: parent } = node;
   const attrs = attributes(node);
-  if (node.nodeName === "#comment" || skipped.has(tag) || "hidden" in attrs || attrs["aria-hidden"] === "true") return "";
+  if (node.nodeName === "#comment" || skipped.has(tag) || "hidden" in attrs ||
+    "data-browser-only" in attrs || attrs["aria-hidden"] === "true") return "";
+  // Screenshot previews are content. Keep the image once, without the viewer's controls or dialog.
+  if (tag === "button") return findAll(node, "img").map(image => render(image, base)).join(" ");
   if (tag === "br") return "\\\n";
   if (tag === "img") return attrs.alt ? `![${attrs.alt.replace(/[\\[\]]/g, "\\$&")}](${new URL(attrs.src, base)})` : "";
   // Four backticks, in case the code is a Markdown document with its own fences.
@@ -35,7 +38,7 @@ function render(node, base) {
   const wrap = (before, after) => text.replace(/^(\s*)(.*?)(\s*)$/s, (_, start, words, end) => start + before + words + after + end);
 
   switch (tag) {
-    case "a": return attrs.href ? wrap("[", `](${new URL(attrs.href, base)})`) : text;
+    case "a": return attrs.href ? wrap("[", `](${new URL(attrs.href, base)})`).replace(/ {2,}/g, " ") : text;
     case "b": case "strong": return wrap("**", "**");
     case "cite": case "em": case "i": return wrap("*", "*");
     case "h1": case "h2": case "h3": case "h4": case "h5": case "h6":

@@ -37,7 +37,7 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='300' fill='%23fff'%3E%3Cpath d='M70 96a17 17 0 0 1 3-34 30 30 0 0 1 55-10 23 23 0 0 1 37 12 16 16 0 0 1 2 32z' opacity='.55'/%3E%3Cpath d='M430 176a14 14 0 0 1 2-28 25 25 0 0 1 46-8 19 19 0 0 1 30 9 14 14 0 0 1 2 27z' opacity='.8'/%3E%3Cpath d='M690 70a11 11 0 0 1 2-22 20 20 0 0 1 37-7 15 15 0 0 1 24 8 11 11 0 0 1 1 21z' opacity='.45'/%3E%3C/svg%3E") 0 0 / 900px 300px repeat-x;
   will-change: transform;
 }
-.canvas { position: absolute; bottom: 0; left: 0; width: calc(100% + 2px); height: var(--tall); touch-action: pan-y; cursor: grab; }
+.canvas { position: absolute; bottom: 0; left: 0; width: calc(100% + 2px); height: var(--tall); touch-action: pan-y pinch-zoom; cursor: grab; }
 .canvas:is([data-over], [data-pet]) { cursor: pointer; }
 .canvas[data-dragging] { cursor: grabbing; }
 /* The title stays in front of whatever flies past, and lets clicks through. */
@@ -45,6 +45,7 @@
 .title, .name { position: relative; z-index: 1; color: #fff; pointer-events: none; }
 .title {
   padding-top: clamp(1.1rem, calc(var(--scene) * .07), 2.2rem);
+  padding-right: 56px; /* Keep wrapped and enlarged headings clear of the control. */
   font-size: min(9.4vw, var(--scene) * .27, 7rem);
   font-weight: 800;
   line-height: .98;
@@ -102,8 +103,8 @@
 .controls button {
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 44px;
+  height: 44px;
   border: 1px solid rgb(255 255 255 / 34%);
   border-radius: 50%;
   background: rgb(4 28 62 / 46%);
@@ -114,7 +115,7 @@
 
 /* Below the rails on the homepage: what the stop is about, and the way there. The captions share
    one spot, as tall as the longest, so neither the button nor the page below ever moves. */
-.platform { overflow: clip; }
+.platform { overflow: clip; container-type: inline-size; }
 .platform[inert] { height: 0; }
 .platform > div { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem clamp(2.5rem, 7vw, 6rem); min-height: var(--platform); }
 .captions { display: grid; align-items: center; }
@@ -133,15 +134,15 @@
 }
 .captions p[data-gone] { transform: translateX(-2.5rem); }
 .captions p[data-told] { opacity: 1; visibility: visible; transform: none; }
-.platform :global(.cta) { flex: none; min-width: 10.5rem; justify-content: space-between; }
+.platform :global(.cta) { flex: none; min-width: min(100%, 10.5rem); max-width: 100%; justify-content: space-between; }
 
 /* The page's own content, and the ride to the next one. */
 .page { position: relative; }
-.next a { position: relative; display: block; height: clamp(18rem, 45svh, 27rem); overflow: clip; color: #fff; background: linear-gradient(#0d1a45, #2c3672 36%, #7d5383 64%, #e58f6d 88%); }
+.next a { position: relative; display: block; min-height: clamp(18rem, 45svh, 27rem); padding-bottom: min(10rem, 44vw); overflow: clip; color: #fff; background: linear-gradient(#0d1a45, #2c3672 36%, #7d5383 64%, #e58f6d 88%); }
 .next canvas { position: absolute; inset: 0; width: calc(100% + 2px); height: 100%; }
 .next a:focus-visible { outline-offset: -6px; outline-color: #fff; }
 .departure { position: relative; display: block; padding-top: clamp(1.6rem, 4svh, 2.6rem); font-size: 1.15rem; font-weight: 550; }
-.departure strong { display: flex; align-items: center; gap: .3em; font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; line-height: 1.05; letter-spacing: -.055em; }
+.departure strong { display: flex; align-items: center; gap: .3em; font-size: min(clamp(2.5rem, 6vw, 5rem), 9vw + .35rem); font-weight: 800; line-height: 1.05; letter-spacing: -.055em; overflow-wrap: anywhere; }
 .departure svg { flex: none; width: .72em; height: .72em; stroke-width: 2.6; }
 
 :global(.dark) .sky { background: linear-gradient(#050b1a, #0c1a3e 42%, #223768 72%, #6b5577 92%); }
@@ -152,6 +153,8 @@
 @media (hover: hover) and (pointer: fine) {
   .sign a:hover { background: #e4f2fb; }
   .controls button:hover { background: rgb(4 28 62 / 72%); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .departure svg { transition: transform 260ms var(--ease-out); }
   .next a:hover .departure svg { transform: translateX(.22em); }
 }
@@ -182,12 +185,19 @@
   .stage { --scene: clamp(18rem, 42svh, 23rem); }
   .stage[data-size="local"] { --scene: clamp(14rem, 32svh, 18rem); }
   .stage[data-size="roomy"] { --scene: clamp(20rem, 52svh, 30rem); }
-  /* Leaves room for the pause button beside the title. */
-  .title { padding: 1.15rem 3.4rem 0 0; font-size: 8.2vw; }
+  .title { padding-top: 1.15rem; font-size: calc(6vw + .45rem); }
 }
 @media (max-width: 40rem) {
   .stage { --tall: clamp(26.5rem, 59svh, 36rem); }
-  .name span { font-size: min(27vw, var(--tall) * .23); line-height: .84; max-width: 5em; }
+  .name span {
+    /* Keep both words intact when readers increase line and letter spacing.
+       At the usual 1.05 line height this is still 27vw. */
+    font-size: min(var(--tall) * .23, clamp(19.5vw, 27vw + 4.2em - 4lh, 27vw));
+    line-height: .84;
+    max-width: 5em;
+  }
+}
+@container (width <= 40rem) {
   .platform > div { flex-direction: column; align-items: start; }
 }
 /* A phone on its side still gets to see us. */
@@ -196,14 +206,19 @@
   .stage, .stage[data-size="roomy"] { --scene: clamp(12rem, 72svh, 20rem); }
   .name { padding-top: .6rem; font-size: 1.2rem; }
 }
-@media print, (forced-colors: active) {
-  .sky, .clouds, .canvas, .sign, .controls, .next, .scene .gone { display: none; }
+@media print, (forced-colors: active), (scripting: none) {
+  .sky, .clouds, .canvas, .sign, .controls, .next canvas, .scene .gone { display: none; }
   .stage .scene { min-height: 0; padding-bottom: .5rem; }
-  .stage .scene h1 { color: CanvasText; }
+  .stage .scene h1 { color: inherit; padding-right: 0; }
+  .next a { min-height: 0; padding-bottom: 1.5rem; background: var(--wash); color: var(--blue); }
+  .next a:focus-visible { outline-color: currentColor; }
 }
+@media print { .next { display: none; } }
 
 .mapShortcut {
   position: absolute;
+  width: max-content;
+  max-width: 100%;
   top: clamp(.7rem, 2.2svh, 1.3rem);
   left: 50%;
   z-index: 3;

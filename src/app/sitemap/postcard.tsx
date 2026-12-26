@@ -24,7 +24,7 @@ export function Postcard({ x }: { x: number }) {
       node.height = Math.round(height * density);
       c.setTransform(scale, 0, 0, scale, 0, head * scale);
       scenery.draw(c, {
-        width: land, anchor: land / 2, x, time: 8, intro: 1, on: { writing: 0, projects: 0 }, dark,
+        width: land, anchor: land / 2, x, time: 8, intro: 1, on: { writing: 0, "my-work": 0 }, dark,
         head, floor: -land, page: dark ? "#0c1520" : "#ffffff", font: fontFamily,
       }, () => {});
     };
