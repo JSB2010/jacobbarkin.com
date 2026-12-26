@@ -28,7 +28,7 @@
     "test:admin-auth": "node scripts/test-admin-auth.js && bun test scripts/test-admin-auth.test.js",
     "test:projects-github": "node scripts/test-projects-github.js",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "optimize-images": "node scripts/optimize-images.js",
+    "optimize-images": "bun scripts/optimize-images.js",
     "test:images": "bun scripts/test-image-optimization.js",
     "check-a11y": "bunx @axe-core/cli http://localhost:3000 --exit",
     "check-a11y-all": "bun scripts/check-accessibility.js",
