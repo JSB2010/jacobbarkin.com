@@ -6,19 +6,25 @@ import { altitude, arriving, begin, behind, busy, centre, coming, foot, go, haul
 
 // ---- What runs where
 const stopAt = (path: string) => stops.find(stop => stop.path === path)!;
-const [homeStop, advocacy, writing, projects, about, contact] = mainLine;
+const [homeStop, advocacy, writing, work, about, contact] = mainLine;
 const between = (from: string, to: string, branch?: Branch) => route(stopAt(from).x, stopAt(to).x, branch);
 for (const [from, to, there, back] of [
   ["/", "/sitemap", "commuter", "commuter"],
-  ["/", "/advocacy", "train", "train"], ["/advocacy", "/writing", "bike", "bike"], ["/writing", "/projects", "run", "run"],
-  ["/projects", "/about", "bus", "bus"], ["/about", "/contact", "lift", "ski"], ["/", "/contact", "jet", "jet"], ["/advocacy", "/projects", "jet", "jet"],
+  ["/", "/advocacy", "train", "train"], ["/advocacy", "/writing", "bike", "bike"], ["/writing", "/my-work", "run", "run"],
+  ["/my-work", "/about", "bus", "bus"], ["/about", "/contact", "lift", "ski"], ["/", "/contact", "jet", "jet"], ["/advocacy", "/my-work", "jet", "jet"],
 ] as const) {
   assert.equal(between(from, to), there, `${from} to ${to}`);
   assert.equal(between(to, from), back, `${to} to ${from}`);
 }
 assert.equal(between("/writing", "/public-transportation", "writing"), "bike", "pages under Writing keep the bike");
-assert.equal(between("/projects/archive", "/projects", "projects"), "run", "pages under Projects are a run");
-assert.equal(between("/projects/archive", "/about"), "bus", "leaving a project for About is the same bus");
+const workStops = stops.filter(stop => stop.branch === "my-work");
+assert.equal(workStops.length, 5);
+for (const from of [work, ...workStops]) {
+  for (const to of [work, ...workStops]) {
+    if (from !== to) assert.equal(route(from.x, to.x, "my-work"), "run", `${from.label} to ${to.label} stays on foot`);
+  }
+}
+assert.equal(between("/my-work#archive", "/about", "my-work"), "bus", "the archive rejoins the main line to About");
 
 // ---- Nobody ever jumps, gets stuck or vanishes
 const branchOf = (a: number, b: number) => stops.find(stop => stop.x === a)?.branch ?? stops.find(stop => stop.x === b)?.branch;
@@ -73,6 +79,7 @@ function finish(trip: Trip, dt: number, note: string, room = 0) {
   assert.ok(!trip.ride && !trip.next, note);
 }
 const pages = stops.filter(stop => stop.path);
+assert.equal(pages.length, 15, "Expected seven stations, three Writing stops and five My Work stops");
 for (const stop of pages.filter(stop => stop.x > homeStop.x)) {
   assert.equal(route(stop.x, airport.x, stop.branch), "jet", `fly from ${stop.label} to the airport`);
   assert.equal(route(airport.x, stop.x, stop.branch), "jet", `fly to ${stop.label} from the airport`);
@@ -106,7 +113,7 @@ let seed = 7;
 const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 for (let i = 0; i < 1500; i++) {
   // Clicks, tour departures and drags, each at the worst possible moment and at an uneven frame rate.
-  const branch = ([undefined, "writing", "projects"] as const)[i % 3], line = branch ? pages.filter(stop => !stop.branch || stop.branch === branch) : stations;
+  const branch = ([undefined, "writing", "my-work"] as const)[i % 3], line = branch ? pages.filter(stop => !stop.branch || stop.branch === branch) : stations;
   const pick = () => line[Math.floor(chance() * line.length)].x, trip = begin(pick()), dt = [1 / 120, 1 / 60, 1 / 30][Math.floor(i / 3) % 3], note = `mix ${i}`;
   for (let turns = 0; turns < 4; turns++) {
     const goal = pick(), kind = chance();
@@ -127,7 +134,7 @@ finish(arriving(homeStop.x, 900, "commuter"), 1 / 60, "A Line to Union Station")
 assert.ok(farthest < 28, `someone moved ${farthest.toFixed(1)} units in one frame: ${said}`);
 // The bike is always at a rack when we want it, and never between two.
 for (const stop of [advocacy, writing, ...stops.filter(({ branch }) => branch === "writing")]) assert.equal(racks.filter(rack => Math.abs(rack - stop.x) < 160).length, 1, stop.label);
-assert.ok(projects.x > branches.writing[1] && about.x > branches.projects[1]);
+assert.ok(work.x > branches.writing[1] && about.x > branches["my-work"][1]);
 
 // Just enough of a browser to run the trip by hand. Anything that draws does nothing.
 const nothing: unknown = new Proxy(() => {}, {
@@ -210,7 +217,7 @@ assert.ok(legs[0][1] < 5.2, `the tour leaves Union Station after ${legs[0][1]}s`
 assert.ok(Math.abs(legs[4][2] - 32.2) < .5, `the tour reaches Contact after ${legs[4][2]}s`);
 assert.ok(legs[6][1] - legs[5][2] < 5.2, `the light rail waits for the jet to clear, but not for ${(legs[6][1] - legs[5][2]).toFixed(1)}s`);
 // Changing our minds while the next ride is still waiting its turn.
-for (const [from, to, then] of [["/about", "/projects", "/public-transportation"], ["/", "/about", "/contact"]]) {
+for (const [from, to, then] of [["/about", "/my-work", "/public-transportation"], ["/", "/about", "/contact"]]) {
   const trip = begin(stopAt(from).x), hop = (path: string) => go(trip, stopAt(path).x, 1.5, path === "/public-transportation" ? "writing" : undefined);
   hop(to);
   while (trip.going) step(trip, 1 / 60);

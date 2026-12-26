@@ -187,7 +187,7 @@ const defaultActionDraft: RuleActionDraft = {
   body: "A focused credit card for product design, frontend systems, and polished delivery.",
   accentLabel: "Credit",
   ctaLabel: "View work",
-  ctaHref: "https://jacobbarkin.com/projects",
+  ctaHref: "https://jacobbarkin.com/my-work",
   legalText: "",
 };
 
@@ -1654,7 +1654,7 @@ export function EmbedRulesManager() {
                         <Label>{editingRule.unsafe_html ? "Revision prompt" : "Generation prompt"}</Label>
                         <Textarea
                           className="min-h-[120px]"
-                          placeholder="Example: Create a full-page launch notice for this client site with a clear headline, short body copy, and a button back to jacobbarkin.com/projects."
+                          placeholder="Example: Create a full-page launch notice for this client site with a clear headline, short body copy, and a button back to jacobbarkin.com/my-work."
                           value={aiPrompt}
                           onChange={(event) => setAiPrompt(event.target.value)}
                         />
@@ -1807,7 +1807,7 @@ export function EmbedRulesManager() {
                         </div>
                         <div className="space-y-2">
                           <Label>CTA URL</Label>
-                          <Input placeholder="https://jacobbarkin.com/projects" value={actionDraft.ctaHref} onChange={(event) => setActionDraft((current) => ({ ...current, ctaHref: event.target.value }))} />
+                          <Input placeholder="https://jacobbarkin.com/my-work" value={actionDraft.ctaHref} onChange={(event) => setActionDraft((current) => ({ ...current, ctaHref: event.target.value }))} />
                         </div>
                         <div className="space-y-2">
                           <Label>Footer text</Label>

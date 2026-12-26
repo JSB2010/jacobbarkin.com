@@ -2,6 +2,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, TrainFront } from "luci
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { ExternalLink } from "@/components/external-link";
 import { ArticleJsonLd } from "@/components/json-ld";
 import { pageMetadata } from "@/lib/page-metadata";
 import TransitPaper from "./project-materials";
@@ -80,11 +81,11 @@ function Presentations() {
       <ul role="list">
         {presentations.map(({ title, url, label, slides }) => (
           <li key={url}>
-            <a href={url}>
+            <ExternalLink href={url}>
               <span>{label} · PowerPoint · {slides} slides</span>
               <strong>{title}</strong>
               <ArrowUpRight size={24} aria-hidden="true" />
-            </a>
+            </ExternalLink>
           </li>
         ))}
       </ul>
@@ -136,9 +137,9 @@ export default function PublicTransportationPage() {
           <time dateTime="2024-01-12">January 12, 2024</time>
         </p>
         <div className={styles.sources}>
-          <a className="text-link" href={originalPaper}>
+          <ExternalLink className="text-link" href={originalPaper}>
             Original Google Doc <ArrowUpRight size={18} aria-hidden="true" />
-          </a>
+          </ExternalLink>
           <a className="text-link" href="#works-cited">
             Works Cited <ArrowDown size={18} aria-hidden="true" />
           </a>

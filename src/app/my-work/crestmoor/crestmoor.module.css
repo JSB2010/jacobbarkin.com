@@ -1,0 +1,202 @@
+.crestmoor {
+  container: crestmoor / inline-size;
+  --story-paper: #faf8f0;
+  --story-ink: #1d3028;
+  --story-accent: #1a6447;
+  --rule: color-mix(in srgb, var(--story-ink) 24%, transparent);
+  --serif: Georgia, "Times New Roman", serif;
+}
+
+@media not print {
+  :global(.dark) .crestmoor {
+    --story-paper: #11221e;
+    --story-ink: #f3efe3;
+    --story-accent: #94ddbc;
+  }
+}
+
+.content {
+  --space: clamp(2.5rem, 5vw, 4.5rem);
+  --gap: clamp(2rem, 5.3vw, 5rem);
+  padding-bottom: calc(var(--space) + 1.5rem);
+}
+
+.intro, .opening, .comparison, .board {
+  display: grid;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.intro {
+  grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr);
+  margin-bottom: var(--space);
+}
+
+.location {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--story-accent);
+  margin-bottom: 0.9rem;
+}
+
+.intro h1, .content h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  color: var(--story-ink);
+  line-height: 1.06;
+}
+
+.intro h1 {
+  font-size: clamp(3.2rem, 6.05vw, 5.3rem);
+  letter-spacing: -0.05em;
+  max-width: 10ch;
+}
+
+.content h2 {
+  font-size: clamp(2.1rem, 3.8vw, 3.45rem);
+  letter-spacing: -0.035em;
+}
+
+.copy {
+  min-width: 0;
+  max-width: 58ch;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.copy > * + p { margin-top: 1rem; }
+
+.opening {
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  align-items: start;
+}
+
+.opening a {
+  color: var(--story-accent);
+  text-decoration: underline;
+}
+
+.directory, .board, .architecture, .content > .opening {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--space);
+}
+
+.directory, .board, .architecture {
+  margin-bottom: var(--space);
+}
+
+.comparison {
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+  max-width: 70rem;
+  margin: clamp(2rem, 4vw, 3.5rem) auto 0;
+  align-items: start;
+}
+
+.desktop {
+  display: grid;
+  min-width: 0;
+  gap: 1.55rem;
+}
+
+/* The printed heading starts at the edge of the sheet. */
+.desktop > figure:last-child > button, .desktop > figure:last-child img { border-radius: 0; }
+.board > figure > button, .board > figure img { border-radius: .2rem; }
+
+.board {
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+}
+
+.technical {
+  max-width: 75ch;
+  margin-top: 1.3rem;
+  text-wrap: pretty;
+}
+
+.flow {
+  --node-size: 3.1rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-block: 2.25rem 0;
+  list-style: none;
+  font-size: clamp(1rem, 1.2vw, 1.1rem);
+}
+
+.flow li {
+  position: relative;
+  padding-inline-end: 1.6rem;
+}
+
+.flow li:last-child { padding-inline-end: 0; }
+
+.flow li > span {
+  width: var(--node-size);
+  height: var(--node-size);
+  display: grid;
+  place-items: center;
+  color: var(--story-accent);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  margin-bottom: 1.2rem;
+}
+
+.flow li:not(:last-child)::before,
+.flow li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  color: var(--story-accent);
+}
+
+.flow li:not(:last-child)::before {
+  top: calc(var(--node-size) / 2 - 1px);
+  inset-inline: var(--node-size) 0;
+  height: 2px;
+  background: currentColor;
+}
+
+.flow li:not(:last-child)::after {
+  top: calc(var(--node-size) / 2 - 0.32rem);
+  left: calc(50% + var(--node-size) / 2 - 0.32rem);
+  width: 0.64rem;
+  height: 0.64rem;
+  border-style: solid;
+  border-width: 2px 2px 0 0;
+  border-color: currentColor;
+  transform: rotate(45deg);
+}
+
+.flow h3 {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.65rem;
+}
+
+@container crestmoor (max-width: 62rem) {
+  .content { max-width: 44rem; }
+  .intro, .opening, .board { grid-template-columns: 1fr; gap: 1.6rem; }
+  .intro h1 { max-width: none; font-size: clamp(2.85rem, 8.5vw, 4.2rem); }
+  .copy { max-width: none; }
+  .comparison { grid-template-columns: 1fr; gap: 1.55rem; }
+  .comparison > figure { width: min(100%, 20rem); margin-inline: auto; }
+  .flow { grid-template-columns: 1fr; }
+  .flow li { padding: 0 0 2.2rem calc(var(--node-size) + 1.1rem); }
+  .flow li:last-child { padding-bottom: 0; }
+  .flow li > span { position: absolute; top: 0; left: 0; }
+  .flow li:not(:last-child)::before {
+    inset: var(--node-size) auto 0 calc(var(--node-size) / 2 - 1px);
+    height: auto;
+    width: 2px;
+  }
+  .flow li:not(:last-child)::after {
+    left: calc(var(--node-size) / 2 - 0.32rem);
+    top: calc(50% + var(--node-size) / 2 - 0.32rem);
+    transform: rotate(135deg);
+  }
+}
+
+@container crestmoor (width < 17rem) {
+  .intro h1 { font-size: clamp(2rem, 20cqi, 2.85rem); }
+  .flow { --node-size: 2rem; }
+  .flow li { padding-left: 0; }
+  .flow li > span { position: static; margin-bottom: .6rem; }
+  .flow li:not(:last-child)::before, .flow li:not(:last-child)::after { display: none; }
+}

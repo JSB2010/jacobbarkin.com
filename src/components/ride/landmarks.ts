@@ -1,6 +1,6 @@
 // Everything the train passes. Each landmark is drawn around x = 0 with the
 // track at y = 0. A stopped train or bus covers the lowest 140 units.
-import { aspen, box, clamp, disc, glow, line, mix, pine, random, ring, rise, shape, smoke, smooth, tree, turned, words, type Ctx, type Point } from "./draw";
+import { aspen, box, clamp, disc, evening, glow, line, mix, mixed, pine, random, ring, rise, shape, smoke, smooth, tree, turned, words, type Ctx, type Point } from "./draw";
 
 export const lawn = (dark: boolean) => dark ? "#24564f" : "#4fae6c";
 
@@ -83,7 +83,7 @@ export function unionStation(c: Ctx, dark: boolean, font: string) {
   c.fillText("TRAIN", 62, -194);
 }
 
-function colorado(c: Ctx, x: number, y: number, size: number, time: number) {
+export function colorado(c: Ctx, x: number, y: number, size: number, time: number) {
   c.save();
   c.translate(x, y);
   c.scale(size, size);
@@ -131,15 +131,11 @@ export function stateCapitol(c: Ctx, { time, dark }: Scene) {
 
 // Kent Denver's folded roofs, tall glass and brick, between a cottonwood and a spruce.
 const roof: Point[] = [[-352, -72], [-204, -150], [-62, -112], [66, -136]];
-export function school(c: Ctx, { time, dark }: Scene, winter = false) {
+export function school(c: Ctx, { time, dark }: Scene) {
   const brick = dark ? "#7a4459" : "#a9563f", band = dark ? "#63374f" : "#8d4432", frame = dark ? "#1a2240" : "#27343f";
   const glass = dark ? "#ffc56b" : "#4d8299", sheen = dark ? "#ffd995" : "#6fa6ba", trunk = dark ? "#2c2c4c" : "#6d5242", edge = dark ? "#c3cfe6" : "#ffffff";
-  if (winter) {
-    pine(c, -338, 0, 167, dark ? "#1b4158" : "#17716f", .85);
-  } else {
-    aspen(c, -352, 0, 176, dark ? "#8f6a2c" : "#f0b429", trunk);
-    aspen(c, -318, 0, 140, dark ? "#7c5a28" : "#e09a22", trunk);
-  }
+  aspen(c, -352, 0, 176, dark ? "#8f6a2c" : "#f0b429", trunk);
+  aspen(c, -318, 0, 140, dark ? "#7c5a28" : "#e09a22", trunk);
   const wall = (x: number, w: number, color: string, top = 0) => {
     c.save();
     c.beginPath();
@@ -168,10 +164,6 @@ export function school(c: Ctx, { time, dark }: Scene, winter = false) {
   for (const x of [-338, -296]) line(c, frame, 4, [[x, 0], [x, x < -300 ? -76 : -98]]);
   shape(c, dark ? "#8493b3" : "#cfd8dd", [...roof.map(([x, y]): Point => [x, y + 9]), [50, -118], [-62, -96], [-204, -134], [-318, -76]]);
   line(c, edge, 11, roof);
-  if (winter) {
-    box(c, edge, 46, -164, 54, 11, 5);
-    for (const [x, y] of roof) disc(c, edge, x, y - 3, 14, 6);
-  }
   // The front door.
   box(c, dark ? "#ffe0a0" : "#8fc0cf", -14, -44, 36, 44);
   line(c, frame, 3, [[4, -44], [4, 0]]);
@@ -227,44 +219,6 @@ export function frontPage(c: Ctx, { time, dark, font }: Scene) {
   c.lineCap = "butt";
 }
 
-const code = [[0, 58, 40], [1, 34, 82], [2, 70, 26], [2, 46, 60, 22], [1, 92], [1, 28, 50, 34], [2, 64, 44], [0, 24]];
-export function computer(c: Ctx, time: number, dark: boolean, font: string) {
-  rise(c, lawn(dark), 300, 58);
-  if (dark) glow(c, "#4fc3ff50", -20, -160, 280);
-  box(c, dark ? "#8d9db4" : "#dbe3ea", -188, -262, 336, 200, 14);
-  box(c, "#0b1b2c", -178, -252, 316, 182, 6);
-  shape(c, dark ? "#a7b5c9" : "#f3f6f9", [[-188, -64], [148, -64], [190, -48], [-230, -48]]);
-  box(c, dark ? "#66758d" : "#b7c3ce", -230, -49, 420, 6, [0, 0, 6, 6]);
-  // Type for a while, hold, and start over. The clock starts at 8, with the code all there.
-  const typed = (time * 95 + 950) % 1150, colors = ["#66d0ff", "#4adeb3", "#ffb35c", "#c9d9e8"];
-  let budget = typed;
-  code.forEach(([indent, ...words], row) => {
-    let x = -158 + indent * 20;
-    words.forEach((width, i) => {
-      const shown = clamp(budget, 0, width);
-      budget -= width;
-      if (shown > 0) box(c, colors[(row + i * 2) % 4], x, -234 + row * 20, shown, 8, 4);
-      if (shown > 0 && budget <= 0 && Math.floor(time * 2) % 2) box(c, "#ffffff", x + shown + 4, -237 + row * 20, 3, 14);
-      x += width + 9;
-    });
-  });
-  // An iPad, zoomed in.
-  c.save();
-  c.translate(262, -56);
-  c.rotate(.07);
-  box(c, dark ? "#d3dceb" : "#ffffff", -56, -156, 112, 156, 10);
-  box(c, "#0676b6", -47, -138, 94, 120, 2);
-  c.fillStyle = "#ffffff";
-  c.font = `800 ${76 + Math.sin(time * .8) * 16}px ${font}`;
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.beginPath(); c.rect(-47, -138, 94, 120); c.clip();
-  c.fillText("Aa", 0, -74);
-  c.restore();
-  c.strokeStyle = "#a9b6c4"; c.lineWidth = 1.5;
-  c.beginPath(); c.arc(262, -65, 5, 0, Math.PI * 2); c.stroke();
-}
-
 export function turbine(c: Ctx, x: number, h: number, time: number, color: string) {
   shape(c, color, [[x - 3.5, 40], [x - 1.5, -h], [x + 1.5, -h], [x + 3.5, 40]]);
   for (let i = 0; i < 3; i++) {
@@ -278,7 +232,7 @@ export function turbine(c: Ctx, x: number, h: number, time: number, color: strin
 // Young Americans, where I bank and serve on the board, and MidFirst, where I'm a
 // teller. Both signs are redrawn from the banks' own logos.
 export function banks(c: Ctx, { time, dark }: Scene) {
-  const wall = dark ? "#3d5488" : "#f0e2c8", glass = dark ? "#ffc56b" : "#3d7894", sign = dark ? "#e3eaf8" : "#ffffff";
+  const glass = dark ? "#ffc56b" : "#3d7894", sign = dark ? "#e3eaf8" : "#ffffff";
   const board = (x: number, y: number, w: number, h: number, paint: () => void) => {
     if (dark) glow(c, "#dfeaff40", x, y + h / 2, w * .8);
     box(c, dark ? "#2a3c68" : "#c9d3dc", x - w / 2 - 3, y - 3, w + 6, h + 6, 5);
@@ -289,10 +243,14 @@ export function banks(c: Ctx, { time, dark }: Scene) {
     c.restore();
   };
 
-  const stone = dark ? "#4d6094" : "#e3e9ee", band = dark ? "#364a7c" : "#c3ced8";
+  const paint = evening(dark), stone = dark ? "#4d6094" : "#e3e9ee", band = dark ? "#364a7c" : "#c3ced8", pale = dark ? "#8fa4d2" : "#ffffff";
   box(c, stone, 160, -126, 128, 126);
-  for (let y = -112; y < -10; y += 34) box(c, band, 160, y + 24, 128, 5);
-  for (let i = 0; i < 4; i++) for (let y = -112; y < -10; y += 34) box(c, glass, 169 + i * 29, y, 22, 24, 1);
+  for (let i = 0; i < 4; i++) for (const y of [-114, -80]) { box(c, band, 167 + i * 29, y - 2, 26, 29, 1); box(c, glass, 169 + i * 29, y, 22, 24, 1); if (!dark) shape(c, "#ffffff2e", [[169 + i * 29, y + 24], [169 + i * 29, y + 12], [181 + i * 29, y], [189 + i * 29, y]]); }
+  // A lobby with an orange canopy, and the drive-up window around the side.
+  box(c, dark ? "#ffd58c" : "#cfe6ef", 166, -42, 116, 42);
+  for (let i = 0; i < 6; i++) box(c, band, 166 + i * 22.8, -42, 2.4, 42);
+  box(c, dark ? "#e8b465" : "#9cc4d3", 212, -34, 24, 34); box(c, pale, 223, -34, 2, 34);
+  box(c, "#ff5b00", 204, -45, 40, 7, 1.5); box(c, band, 160, -49, 128, 5);
   board(224, -176, 118, 50, () => {
     c.scale(1.12, 1.12);
     c.translate(-18.5, -19);
@@ -300,10 +258,29 @@ export function banks(c: Ctx, { time, dark }: Scene) {
     for (const pane of [[[14.8, 16.4], [18.3, 14.6], [21.8, 16.4], [21.8, 32.8], [14.8, 32.8]], [[4, 7.3], [14.8, 12.7], [11, 14.6], [11, 32.8], [4, 32.8]], [[32.6, 7.3], [21.8, 12.7], [25.6, 14.6], [25.6, 32.8], [32.6, 32.8]]] as Point[][]) shape(c, sign, pane);
   });
 
-  box(c, wall, 8, -128, 140, 128);
-  for (let i = 0; i < 5; i++) box(c, dark ? "#5470ab" : "#fffaf0", 13 + i * 29.2, -97, 12, 97);
-  box(c, glass, 64, -84, 28, 84, [14, 14, 0, 0]);
-  board(78, -171, 144, 44, () => {
+  // Young Americans' own building: a white steel frame, tan block and a pyramid of glass.
+  const tan = paint("#c9b392"), seam = paint("#b39c7a"), warm = dark ? "#ffb866" : "#f3c078", bluish = dark ? "#ffd890" : "#a9d3e3";
+  shape(c, dark ? "#ffe2a8" : "#bfe3f0", [[84, -129], [96, -150], [118, -150], [130, -129]]);
+  for (const [from, to] of [[84, 96], [99.5, 103], [114.5, 111], [130, 118]]) line(c, pale, 2, [[from, -129], [to, -150]]);
+  line(c, pale, 2.4, [[84, -129], [96, -150], [118, -150], [130, -129]]); line(c, pale, 1.6, [[90, -139.5], [124, -139.5]]);
+  box(c, tan, 10, -112, 106, 50);
+  for (let row = 0; row < 5; row++) for (let i = 0; i < 6; i++) box(c, seam, 12 + i * 18 + row % 2 * 8, -103 + row * 9, 10, 1.2);
+  box(c, bluish, 10, -124, 106, 12); for (let x = 20; x < 116; x += 9) box(c, pale, x, -124, 1.4, 12);
+  // The bank inside: a curved ceiling, red walls and a long counter.
+  box(c, warm, 10, -58, 106, 58); box(c, paint("#b63a2a"), 10, -58, 26, 58); box(c, paint("#d8552f"), 36, -44, 80, 18);
+  shape(c, dark ? "#ffe9bf" : "#fff3da", [[10, -58], [116, -58], [116, -50], [64, -44], [10, -50]]);
+  box(c, paint("#8f5d31"), 44, -20, 64, 20, [6, 6, 0, 0]); box(c, pale, 42, -22, 68, 4, 1);
+  for (const x of [54, 74, 94]) { box(c, "#2c5f9c", x, -31, 10, 9, 2); box(c, "#2b3442", x + 3.6, -22, 2.4, 2); }
+  for (let x = 23; x < 116; x += 13) box(c, "#ffffff90", x, -58, 1.2, 58);
+  // The glass stair tower on the corner.
+  box(c, bluish, 116, -128, 32, 128);
+  for (let i = 0; i < 3; i++) line(c, dark ? "#a97a45" : "#5f93a8", 3.4, i % 2 ? [[144, -8 - i * 38], [120, -44 - i * 38]] : [[120, -8 - i * 38], [144, -44 - i * 38]]);
+  for (const x of [116, 126.4, 137, 146]) box(c, pale, x, -128, 2.2, 128);
+  for (let y = -128; y < 0; y += 18) box(c, pale, 116, y, 32, 1.6);
+  for (const x of [8, 60, 112]) box(c, pale, x, -128, 4.4, 128, .5);
+  box(c, pale, 5, -130, 146, 5, 1); box(c, pale, 8, -63, 108, 5);
+  board(60, -104, 58, 34, () => {
+    c.scale(.7, .7);
     c.scale(.5, .5);
     c.translate(-71.5, -33.6);
     shape(c, "#74bc41", [[0, 0], [33, 0], [47, 20.2], [61, 0], [83, 0], [55.8, 38.5], [66.4, 38.5], [46.4, 67.2], [14.4, 67.2], [30.4, 43.8]]);
@@ -311,8 +288,8 @@ export function banks(c: Ctx, { time, dark }: Scene) {
   });
   // The piggy bank takes a coin every few seconds.
   c.save();
-  c.translate(78, -105);
-  c.scale(.63, .63);
+  c.translate(43, -63);
+  c.scale(.6, .6);
   const pink = dark ? "#c97c9b" : "#f59ab5", deep = dark ? "#a55f80" : "#e27898";
   const drop = (time * .42) % 1, squash = drop > .62 ? Math.sin((drop - .62) * 22) * (1 - drop) * 7 : 0;
   if (dark) glow(c, "#ff9ec04d", 0, -160, 130);
@@ -332,125 +309,231 @@ export function banks(c: Ctx, { time, dark }: Scene) {
   c.restore();
 }
 
-export function newsstand(c: Ctx, { time, dark, font }: Scene) {
-  const wood = dark ? "#2f4a6e" : "#0f6f8e", deep = dark ? "#233a5a" : "#0b5873", paper = dark ? "#cdd8ea" : "#fffdf6";
-  box(c, wood, -104, -170, 208, 170);
-  box(c, dark ? "#ffce82" : "#f7e6c0", -92, -132, 184, 62);
-  // Copies clipped along the counter.
-  for (let i = 0; i < 5; i++) {
-    const x = -84 + i * 35;
-    turned(c, x + 14, -128, Math.sin(time * 1.7 + i) * .035, () => {
-      box(c, paper, -14, 0, 28, 38, 1);
-      box(c, "#0676b6", -10, 5, 20, 3.4);
-      box(c, i % 2 ? "#9fc7bb" : "#e9b27b", -10, 11, 20, 11);
-      for (const y of [25, 29, 33]) box(c, "#a9b6c4", -10, y, 20, 1.6);
+// A newsstand under the biggest paper in town.
+export function newsstand(c: Ctx, { time, dark }: Scene) {
+  const paint = evening(dark), green = paint("#0f6f68"), deep = paint("#0a524e"), gold = dark ? "#d9a94e" : "#f2c14b", paper = dark ? "#cdd8ea" : "#fffdf6", fold = dark ? "#a3b2d2" : "#e2dfd2", ink = dark ? "#7f90b4" : "#a9b0b8", lit = dark ? "#ffd58c" : "#fbeccb";
+  c.lineCap = c.lineJoin = "round";
+  // The kiosk, open at the front.
+  box(c, green, -108, -158, 216, 158, 2);
+  box(c, deep, -98, -142, 196, 82); box(c, lit, -94, -138, 188, 76);
+  if (dark) glow(c, "#ffc86b55", 0, -100, 150);
+  // Magazines on the back wall, two shelves of them.
+  const covers = ["#d8432f", "#2f8fd3", "#f2b632", "#33a873", "#8a5bc0", "#e98a3c", "#1f5da6", "#d02a7d"];
+  for (const [row, y] of [-134, -106].entries()) {
+    for (let i = 0; i < 8; i++) {
+      const x = -90 + i * 22.8, color = covers[(i * 3 + row * 5) % 8];
+      box(c, color, x, y, 18, 23, 1); box(c, "#ffffff", x + 2, y + 2, 14, 3.4, .6);
+      if (i % 3 === 0) disc(c, "#ffffffc0", x + 9, y + 13.6, 5); else if (i % 3 === 1) shape(c, "#ffffffc0", [[x + 3, y + 20], [x + 9, y + 9], [x + 15, y + 20]]); else for (const dy of [9, 13, 17]) box(c, "#ffffffb0", x + 3, y + dy, 12, 1.8, .9);
+    }
+    box(c, paint("#8f5d31"), -94, y + 23, 188, 3.4);
+  }
+  // Fresh copies clipped along a line.
+  line(c, "#5b6672", 1.4, [[-104, -80], [104, -80]]);
+  for (let i = 0; i < 6; i++) {
+    const x = -86 + i * 34;
+    turned(c, x, -80, Math.sin(time * 1.7 + i) * .06, () => {
+      box(c, paper, -13, 0, 26, 33, 1); box(c, "#17212c", -10, 3.4, 20, 3.4, .6);
+      box(c, ["#8fc0d8", "#e9b27b", "#9fc7bb"][i % 3], -10, 9, 11, 10); for (const y of [9.4, 13, 16.6]) box(c, ink, 3, y, 7, 1.5); for (const y of [22, 25.6, 29]) box(c, ink, -10, y, 20, 1.5);
+      box(c, "#d8432f", -1.6, -2.6, 3.2, 5, .8);
     });
   }
-  // Recessed panels underneath the counter.
-  for (const x of [-93, -29, 35]) {
-    box(c, deep, x, -55, 58, 42, 3);
-    box(c, wood, x + 4, -51, 50, 34, 2);
-  }
-  box(c, deep, -112, -72, 224, 9, 2);
-  for (let i = 0; i < 9; i++) box(c, i % 2 ? "#ffffff" : "#e4572e", -117 + i * 26, -166, 26, 30, [0, 0, 11, 11]);
-  box(c, deep, -96, -206, 192, 38, 5);
-  words(c, "#ffffff", font, 21, "The Advocate", 0, -187);
-  // Hot off the press.
-  for (let i = 0; i < 4; i++) turned(c, 150, -9 - i * 15, (i % 2 ? .02 : -.03), () => {
-    box(c, i % 2 ? (dark ? "#aebcd4" : "#e6ebf0") : paper, -32, -7, 64, 14, 3);
-    line(c, "#c18a4e", 2, [[-6, -7], [-6, 7]]);
+  // A counter with today's stacks on it, and a bell.
+  box(c, deep, -118, -46, 236, 9, 2);
+  for (const [x, n] of [[-96, 4], [-52, 2], [56, 5]] as const) for (let i = 0; i < n; i++) box(c, i % 2 ? fold : paper, x + i % 2, -50 - i * 4.4, 36, 4.4, 1);
+  disc(c, gold, 32, -46, 7, 6); box(c, gold, 31, -54, 2, 3); box(c, "#5b6672", 24, -47.4, 16, 2, 1);
+  for (const x of [-98, -32, 34]) { box(c, deep, x, -33, 64, 28, 3); box(c, green, x + 4, -29, 56, 20, 2); }
+  box(c, deep, -112, -4, 224, 4);
+  // The awning.
+  for (let i = 0; i < 9; i++) box(c, i % 2 ? (dark ? "#c3cfe6" : "#ffffff") : paint("#e4572e"), -122 + i * 27.2, -166, 27.3, 28, [0, 0, 12, 12]);
+  box(c, gold, -124, -170, 248, 5, 1.5);
+  // The morning edition, rolled up and as long as the roof.
+  const roll = Math.sin(time * .9) * 1.4;
+  for (const x of [-72, 72]) shape(c, deep, [[x - 14, -168], [x - 9, -180], [x + 9, -180], [x + 14, -168]]);
+  turned(c, 0, -205, -.035, () => {
+    box(c, fold, -118, -28, 236, 56, 27); box(c, paper, -118, -28, 226, 52, 26);
+    c.save(); c.beginPath(); c.roundRect(-118, -28, 226, 52, 26); c.clip();
+    // Columns, a photo and a headline, bending around the roll.
+    box(c, "#17212c", -78, -21, 62, 9, 1.5); box(c, "#17212c", 26, -21, 62, 9, 1.5);
+    for (const [x, w] of [[-78, 29], [-45, 29], [58, 30]]) for (let i = 0; i < 5; i++) box(c, ink, x, -7 + i * 5.6, w - (i === 4 ? 9 : 0), 2.4, 1.2);
+    box(c, paint("#8fc0d8"), 26, -7, 28, 25, 1); shape(c, paint("#4f86a8"), [[26, 18], [26, 10], [35, 0], [42, 8], [47, 3], [54, 11], [54, 18]]); disc(c, "#ffd98a", 48, -2, 2.8);
+    box(c, "#ffffff40", -118, -28, 226, 6); box(c, "#0b1c3a14", -118, 12, 226, 14);
+    c.restore();
+    // The spiral at the end, and a rubber band.
+    disc(c, fold, 104, -1, 13, 27); disc(c, paper, 104, -1, 10.6, 24);
+    for (const [w, h] of [[8, 18], [5.4, 12], [2.8, 6]]) { c.beginPath(); c.ellipse(104, -1 + roll * .2, w, h, 0, .4, 6); c.strokeStyle = ink; c.lineWidth = 1.5; c.stroke(); }
+    box(c, paint("#d8432f"), -9, -30, 11, 59, 4); box(c, "#ffffff38", -7, -30, 3, 59, 1.5);
+  });
+  // A coin box for whoever comes by after closing.
+  c.save();
+  c.translate(162, 0);
+  const red = paint("#d8332f");
+  box(c, "#39434d", -3, -24, 6, 24); box(c, "#39434d", -15, -3, 30, 4, 1);
+  box(c, red, -23, -82, 46, 60, 4); box(c, paint("#a8231f"), -23, -29, 46, 7, [0, 0, 4, 4]);
+  shape(c, red, [[-23, -80], [-15, -93], [15, -93], [23, -80]]);
+  box(c, dark ? "#ffd58c" : "#cfe6ef", -18, -76, 36, 32, 2);
+  box(c, paper, -14, -73, 28, 29); box(c, "#17212c", -11, -70, 22, 4, .6); box(c, "#e9b27b", -11, -63, 11, 12); for (const y of [-63, -59, -55]) box(c, ink, 2, y, 9, 1.8);
+  box(c, "#dfe5ea", -12, -39, 24, 4, 2); box(c, "#17212c", -1, -89, 2, 5, .6);
+  const drop = (time * .3) % 1; if (drop < .4) disc(c, gold, 0, -101 + drop * 30, 3.4 * Math.abs(Math.cos(time * 6)) + .8, 3.4);
+  c.restore();
+  // Bundles from the truck, still tied up.
+  for (let i = 0; i < 3; i++) turned(c, 218, -8 - i * 14, i % 2 ? .03 : -.03, () => {
+    box(c, i % 2 ? fold : paper, -24, -7, 48, 14, 2);
+    for (const y of [-3, 1]) box(c, ink, -24, y, 48, 1);
+    line(c, "#c18a4e", 2, [[-5, -7], [-5, 7]]);
   });
 }
 
-// Giant books, with my three research papers among them.
-const spines = [["", -214, 38, 168, "#8d5b8a"], ["Airlines", -172, 58, 232, "#0f6f8e"], ["", -110, 34, 196, "#e3ad3d"], ["Gaza", -72, 62, 250, "#c9553c"],
-  ["", -6, 40, 206, "#2f9f7c"], ["Transit", 38, 60, 238, "#1f5da6"]] as const;
-export function library(c: Ctx, { time, dark, font }: Scene) {
-  const cream = dark ? "#cdd8ea" : "#fff6e2";
-  for (const [title, x, w, h, color] of spines) {
-    const cover = dark ? mix(color, "#0d1840", .45) : color;
-    box(c, cover, x, -h, w, h, [5, 5, 0, 0]);
-    box(c, "#00000022", x + w - 7, -h, 7, h, [0, 5, 0, 0]);
-    for (const y of [12, 20]) box(c, cream, x, -h + y, w, 3);
-    if (title) turned(c, x + w / 2 - 2, -h + 34, Math.PI / 2, () => words(c, cream, font, 27, title, 0, 0, "left"));
-  }
-  // One more leans on the rest.
-  turned(c, 146, 0, -.19, () => {
-    box(c, dark ? "#8a6231" : "#e98a3c", -30, -206, 40, 206, [5, 5, 0, 0]);
-    for (const y of [-194, -186]) box(c, cream, -30, y, 40, 3);
-  });
-  // A globe, slowly turning.
+// Denver's Central Library, the way Michael Graves drew it: a pyramid, a drum and a copper crown.
+// My three papers are in the stack on the lawn, on airlines, rebuilding Gaza and transit.
+const papers = [
+  ["#0f6f8e", 104, (c: Ctx) => shape(c, "#fff6e2", [[-13, 1], [-3, -2], [3, -9], [6.6, -9], [4, -2], [11, -2], [14, -6], [16.6, -6], [15, 0], [16.6, 4], [14, 4], [11, 1.6], [4, 1.6], [6.6, 8], [3, 8], [-3, 1.8]])],
+  ["#c9553c", 116, (c: Ctx) => { line(c, "#fff6e2", 1.8, [[-16, 4], [-4, 1], [15, -5]]); for (let i = 0; i < 5; i++) for (const s of [-1, 1]) turned(c, -11 + i * 6, 2.6 - i * 1.6, s * .8 - .25, () => disc(c, "#fff6e2", 4, 0, 4.4, 2)); }],
+  ["#1f5da6", 126, (c: Ctx) => { box(c, "#fff6e2", -17, -7, 34, 11, [6, 3, 1, 1]); for (let i = 0; i < 4; i++) box(c, "#1f5da6", -11 + i * 6.8, -4.4, 4.6, 4, .8); for (const x of [-10, 9]) disc(c, "#fff6e2", x, 5.4, 2.4); line(c, "#fff6e2", 1.4, [[-4, -7], [0, -10], [6, -10]]); }],
+] as const;
+export function library(c: Ctx, { time, dark }: Scene) {
+  const paint = evening(dark), lit = dark ? "#ffce7a" : "#48718c", cream = dark ? "#cdd8ea" : "#fff6e2";
+  const lime = paint("#ead9b4"), shade = paint("#cfbb90"), clay = paint("#d07a52"), rust = paint("#b0603d"), slate = paint("#66807b"), moss = paint("#6f8f82"), fog = paint("#c3cbce"), wood = paint("#a8623a"), copper = paint("#6d3f2a"), band = paint("#b8452f");
+  rise(c, lawn(dark), 330, 40);
   c.save();
-  c.translate(216, -156);
-  line(c, dark ? "#8a6231" : "#9d6b3d", 9, [[0, 52], [0, 156]]);
-  box(c, dark ? "#8a6231" : "#9d6b3d", -34, 144, 68, 14, 5);
-  c.rotate(.35);
-  ring(c, dark ? "#c9a25e" : "#d9a441", 5, 0, 0, 56, -Math.PI / 2, Math.PI / 2);
-  disc(c, dark ? "#2c5f9c" : "#3fa3d8", 0, 0, 48);
-  c.beginPath(); c.arc(0, 0, 48, 0, Math.PI * 2); c.clip();
-  for (let i = 0; i < 6; i++) {
-    const x = ((i * 52 + time * 9) % 208) - 104;
-    disc(c, dark ? "#3f8a6b" : "#59b96f", x, -18 + (i * 29) % 46, 19 + (i % 3) * 5, 13 + (i % 2) * 7);
+  c.translate(0, -38);
+  c.lineCap = c.lineJoin = "round";
+  const windows = (x: number, y: number, across: number, down: number, dx: number, dy: number, w: number, h: number) => {
+    for (let i = 0; i < across; i++) for (let j = 0; j < down; j++) { box(c, dark && (i * 5 + j * 3) % 4 === 0 ? "#33497c" : lit, x + i * dx, y + j * dy, w, h, .6); box(c, "#ffffff40", x + i * dx + w / 2 - .5, y + j * dy, 1, h); }
+  };
+  // The dark blocks at the back, and the tower with a pyramid for a roof.
+  box(c, slate, -154, -154, 88, 154); box(c, slate, 88, -142, 60, 142); box(c, rust, 146, -122, 24, 122); windows(151, -114, 2, 2, 9, 14, 5, 8);
+  for (let y = -146; y < -100; y += 9) for (const [x, w] of [[-154, 88], [88, 60]]) box(c, "#0b1c3a1a", x, y, w, 1.2);
+  shape(c, moss, [[-272, 0], [-272, -128], [-243, -194], [-214, -128], [-214, 0]]);
+  shape(c, "#0b1c3a1f", [[-243, 0], [-243, -194], [-214, -128], [-214, 0]]);
+  line(c, dark ? "#56709c" : "#5b7a6e", 1.6, [[-272, -128], [-214, -128]]);
+  for (const [n, y] of [[1, -172], [2, -156], [3, -140]]) for (let i = 0; i < n; i++) box(c, lit, -245 + (i - (n - 1) / 2) * 13, y, 4.4, 4.4, .4);
+  windows(-265, -119, 4, 4, 13, 22, 8, 14); box(c, "#22344a", -254, -26, 22, 26, 1);
+  // A red block with a round gray tower in front.
+  box(c, clay, -210, -118, 34, 118); windows(-205, -110, 1, 5, 9, 20, 6, 9);
+  box(c, fog, -196, -112, 42, 112); disc(c, dark ? "#a9b8d8" : "#dfe4e6", -175, -112, 21, 5); box(c, "#0b1c3a1f", -166, -110, 12, 110);
+  windows(-190, -99, 3, 5, 12, 20, 6, 9);
+
+  // The drum. Its windows bend with it, and its crown opens like a book.
+  if (dark) glow(c, "#ffb36a55", 24, -170, 150);
+  box(c, clay, -42, -152, 132, 152);
+  const side = c.createLinearGradient(-42, 0, 90, 0);
+  side.addColorStop(0, "#5a1e1450"); side.addColorStop(.28, "#ffffff22"); side.addColorStop(.6, "#ffffff00"); side.addColorStop(1, "#5a1e1466");
+  box(c, side, -42, -152, 132, 152);
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 7; i++) {
+    const a = (i - 3) * .42, x = 24 + Math.sin(a) * 66, w = 12 * Math.cos(a);
+    box(c, dark && (i + row * 3) % 5 === 0 ? "#33497c" : lit, x - w / 2, -140 + row * 24 + Math.cos(a) * 3, w, 11, .6); box(c, "#ffffff40", x - .5, -140 + row * 24 + Math.cos(a) * 3, 1, 11);
   }
-  disc(c, "#ffffff30", -16, -18, 20, 14);
+  box(c, rust, -26, -184, 100, 32); for (let i = 0; i < 9; i++) box(c, lit, -19 + i * 10.6, -178, 3.4, 20);
+  disc(c, paint("#dd8d66"), 24, -152, 66, 5);
+  for (let i = 0; i < 9; i++) {
+    const t = (i - 4) / 4, foot = 24 + t * 60, head = 24 + t * 98;
+    line(c, copper, 5.4, [[foot, -152], [head, -204]]); line(c, wood, 3.4, [[foot, -152], [head, -204]]);
+    for (const s of [-1, 1]) line(c, wood, 2.6, [[mixed(foot, head, .4), -173], [head + s * 9, -204]]);
+  }
+  shape(c, copper, [[-90, -203], [138, -203], [146, -214], [-98, -214]]); box(c, wood, -100, -217, 248, 5, 1); box(c, "#ffffff30", -100, -217, 248, 1.6, 1);
+
+  // Pale stone, over a colonnade that runs the length of the block.
+  box(c, lime, -152, -104, 122, 104); box(c, shade, -36, -104, 6, 104); windows(-144, -96, 6, 2, 18, 21, 10, 14);
+  box(c, lime, 104, -76, 170, 76); windows(112, -69, 9, 1, 18, 16, 9, 12);
+  box(c, lime, -152, -50, 426, 50); box(c, band, -152, -44, 426, 6);
+  box(c, dark ? "#e8b465" : "#7b6f5b", -148, -38, 418, 38);
+  for (let x = -152; x < 274; x += 15.2) { box(c, lime, x, -38, 7.4, 38); box(c, shade, x + 5, -38, 2.4, 38); }
+  box(c, shade, -154, -106, 126, 3); box(c, shade, 102, -78, 174, 3);
+  if (dark) glow(c, "#ffc86b48", 60, -16, 190);
+  box(c, paint("#d9d5c8"), -286, -2, 572, 7, 2);
+  c.restore();
+
+  // Three papers and a globe, checked out for the afternoon.
+  c.save();
+  c.translate(182, -4);
+  let y = 0;
+  for (const [color, w, icon] of [...papers].reverse()) {
+    const cover = dark ? mix(color, "#0d1840", .4) : color, x = -w / 2 + (w % 7) * 2 - 4;
+    box(c, cover, x, y - 25, w, 25, [4, 3, 3, 4]); box(c, "#00000022", x, y - 5, w, 5, [0, 0, 3, 4]);
+    for (const dx of [7, 12, w - 14, w - 9]) box(c, cream, x + dx, y - 25, 2, 25);
+    c.save(); c.translate(x + w / 2, y - 13); icon(c); c.restore();
+    y -= 25;
+  }
+  c.translate(2, y - 36);
+  box(c, paint("#9d6b3d"), -2, 22, 4, 12); box(c, paint("#9d6b3d"), -16, 31, 32, 5, 2);
+  c.rotate(.35);
+  ring(c, dark ? "#c9a25e" : "#d9a441", 3, 0, 0, 27, -Math.PI / 2, Math.PI / 2);
+  disc(c, dark ? "#2c5f9c" : "#3fa3d8", 0, 0, 23);
+  c.beginPath(); c.arc(0, 0, 23, 0, Math.PI * 2); c.clip();
+  for (let i = 0; i < 6; i++) disc(c, dark ? "#3f8a6b" : "#59b96f", ((i * 25 + time * 4.4) % 100) - 50, -9 + i * 14 % 22, 9 + i % 3 * 2.4, 6 + i % 2 * 3.4);
+  disc(c, "#ffffff30", -8, -9, 10, 7);
   c.restore();
 }
 
 // The light rail shop. I got to visit in July 2026.
-export function workshop(c: Ctx, { time, dark, font }: Scene) {
-  const steel = dark ? "#3b5077" : "#d5dfe6", rib = dark ? "#31446a" : "#bccad4";
-  const glass = dark ? "#ffd48a" : "#8fd0e8", inside = dark ? "#fdc977" : "#22384b";
-  rise(c, lawn(dark), 310, 86);
+export function workshop(c: Ctx, { time, dark }: Scene) {
+  const paint = evening(dark), steel = paint("#e4e3dc"), rib = paint("#c5c6c2"), brick = paint("#b06a4f"), mortar = paint("#96563e"), mast = paint("#2e6b57"), metal = paint("#8b99a3"), roof = paint("#6f7f8a"), white = dark ? "#c3cfe6" : "#ffffff";
+  const glass = dark ? "#ffd48a" : "#7fb9d2", frame = dark ? "#33466f" : "#3f5a6b", inside = dark ? "#fdc977" : "#22384b", rail = dark ? "#9aa9c6" : "#607586";
+  rise(c, lawn(dark), 330, 86);
   c.save();
   c.translate(0, -84);
-  for (let i = 0; i < 5; i++) {
-    const x = -300 + i * 120;
-    shape(c, steel, [[x, -128], [x, -176], [x + 120, -128]]);
-    shape(c, glass, [[x + 5, -132], [x + 5, -166], [x + 23, -159], [x + 23, -132]]);
-  }
-  box(c, steel, -300, -130, 600, 130);
-  for (let x = -290; x < 300; x += 20) box(c, rib, x, -130, 2, 130);
-  box(c, "#1f5da6", -300, -128, 600, 25);
-  words(c, "#ffffff", font, 18, "LIGHT RAIL WORKSHOP", 0, -115);
-  shape(c, steel, [[-300, 0], [300, 0], [318, 24], [-318, 24]]);
-  box(c, rib, -318, 23, 636, 4);
+  c.lineCap = c.lineJoin = "round";
+  // The apron, and four tracks that swing in from the main line.
+  shape(c, paint("#cfd3d2"), [[-322, 0], [326, 0], [344, 26], [-340, 26]]);
+  shape(c, paint("#a9adb0"), [[-196, 26], [330, 26], [352, 74], [-120, 74]]);
+  // The shop's long roof curves up over a strip of windows.
+  const arch = (x: number) => -160 - 22 * (1 - ((x - 66) / 262) ** 2);
+  const top = Array.from({ length: 25 }, (_, i): Point => { const x = -192 + i * 21.5; return [x, arch(x)]; });
+  shape(c, steel, [[-184, 0], ...top, [316, 0]]);
+  shape(c, glass, [[-176, -142], ...top.slice(1, -1).map(([x, y]): Point => [x, y + 10]), [308, -142]]);
+  for (let x = -164; x < 306; x += 16) line(c, white, 1.6, [[x, arch(x) + 8], [x, -142]]);
+  box(c, steel, -184, -144, 500, 6); line(c, roof, 8, [[-200, arch(-200) + 2], ...top, [330, arch(330) + 2]]); line(c, dark ? "#a9b8d8" : "#aebac2", 2, [[-200, arch(-200) - 1], ...top.map(([x, y]): Point => [x, y - 3]), [330, arch(330) - 1]]);
+  for (let x = -176; x < 316; x += 41.5) box(c, rib, x, -138, 1.4, 138);
   for (let i = 0; i < 4; i++) {
-    const x = -282 + i * 145;
-    box(c, inside, x, -96, 128, 96, [4, 4, 0, 0]);
-    // The overhead truss, guard rails and inspection tracks in each bay.
-    for (let j = 0; j < 4; j++) {
-      const left = x + 32 * j;
-      line(c, rib, 2, [[left, -94], [left + 16, -84], [left + 32, -94]]);
-    }
-    for (const side of [-1, 1]) {
-      const rail = x + 64 + side * 51;
-      const safety = dark ? "#af5126" : "#ebac32";
-      box(c, safety, rail - 2, -68, 4, 68);
-      box(c, safety, rail - 11, -68, 22, 3);
-      line(c, dark ? "#8295b6" : "#607586", 3, [[x + 64 + side * 16, -8], [x + 64 + side * 32, 22]]);
-    }
+    const mid = -118 + i * 123, left = mid - 48;
+    // Louvers over each door, and brick at its feet.
+    for (let j = 0; j < 4; j++) box(c, metal, mid - 26, -132 + j * 4.4, 52, 2.8, .6);
+    box(c, frame, left - 4, -110, 104, 110, 2); box(c, inside, left, -106, 96, 106);
+    for (let j = 0; j < 3; j++) line(c, dark ? "#d99a4e" : "#4a6478", 2, [[left + 32 * j, -104], [left + 16 + 32 * j, -94], [left + 32 + 32 * j, -104]]);
+    for (const x of [left - 13, left + 100]) { box(c, brick, x, -30, 9, 30); for (let y = -26; y < 0; y += 6) box(c, mortar, x, y, 9, 1.2); }
+    for (const s of [-1, 1]) { box(c, "#ebac32", mid + s * 43 - 2, -62, 4, 62); box(c, "#ebac32", mid + s * 43 - 5, -62, 10, 3); }
     if (i === 2) {
-      box(c, "#445667", x + 28, -34, 72, 34);
-      box(c, "#9eaeb8", x + 22, -37, 84, 6);
-      for (const dx of [40, 88]) disc(c, "#152739", x + dx, -15, 11);
-      // Sparks from the welder in the third bay.
-      if (dark) glow(c, "#bfe7ff80", x + 64, -30, 60);
-      if (Math.sin(time * 2.1) > -.2) for (let s = 0; s < 9; s++) {
-        const t = (time * 1.9 + s / 9) % 1;
-        disc(c, s % 2 ? "#fff3b0" : "#8fe0ff", x + 64 + Math.sin(s * 9) * t * 46, -34 - Math.cos(s * 5) * 24 * t + t * t * 40, 2.2 * (1 - t) + .6);
+      // Up on the jacks, with its wheels rolled out and a welder underneath.
+      for (const s of [-1, 1]) { box(c, "#e4572e", mid + s * 34 - 3, -92, 6, 92); box(c, "#e4572e", mid + s * 34 - 8, -5, 16, 5, 1); box(c, "#a83a1c", mid + s * 34 - 5, -48, 10, 6, 1); }
+      box(c, dark ? "#cdd6e6" : "#fbf9f3", mid - 31, -101, 62, 56, [13, 13, 2, 2]); box(c, "#13202c", mid - 25, -95, 50, 26, [7, 7, 2, 2]); box(c, "#667b8d", mid - 1, -95, 2, 26);
+      ["#f6ae2d", "#ee6b26", "#c93431"].forEach((stripe, n) => box(c, stripe, mid - 31, -61 + n * 3.4, 62, 3.5));
+      box(c, "#39434d", mid - 26, -45, 52, 4);
+      line(c, "#9eaeb8", 5, [[mid - 14, -11], [mid + 14, -11]]);
+      for (const s of [-1, 1]) { disc(c, "#4a5a68", mid + s * 14, -11, 5, 11); disc(c, "#9eaeb8", mid + s * 14, -11, 2.6, 6); }
+      if (dark) glow(c, "#bfe7ff80", mid, -36, 50);
+      if (Math.sin(time * 2.1) > -.4) for (let n = 0; n < 11; n++) {
+        const t = (time * 1.9 + n / 11) % 1;
+        disc(c, n % 2 ? "#fff3b0" : "#8fe0ff", mid + Math.sin(n * 9) * t * 40, -40 + Math.abs(Math.cos(n * 5)) * -9 * t + t * t * 38, 2.3 * (1 - t) + .6);
       }
-      box(c, "#e4572e", x + 26, -92, 76, 6);
-      line(c, "#8595a3", 2, [[x + 64 + Math.sin(time * .5) * 26, -88], [x + 64 + Math.sin(time * .5) * 26, -62]]);
-      continue;
+    } else {
+      // A light rail car, nose first.
+      box(c, dark ? "#cdd6e6" : "#fbf9f3", mid - 36, -80, 72, 80, [15, 15, 0, 0]);
+      box(c, "#13202c", mid - 29, -72, 58, 34, [9, 9, 3, 3]); box(c, "#667b8d", mid - 1, -72, 2, 33);
+      for (const dx of [-20, 6]) line(c, "#adbdc9", 1.6, [[mid + dx, -42], [mid + dx + 11, -54]]);
+      box(c, "#243344", mid - 15, -14, 30, 9, 2);
+      ["#f6ae2d", "#ee6b26", "#c93431"].forEach((stripe, n) => box(c, stripe, mid - 36, -30 + n * 4, 72, 4.2));
+      for (const s of [-1, 1]) disc(c, "#fff2c4", mid + s * 25, -33.4, 3.4);
+      line(c, "#4a5a68", 2, [[mid - 11, -92], [mid, -82], [mid + 11, -92]]); line(c, "#4a5a68", 2.4, [[mid - 13, -93], [mid + 13, -93]]);
     }
-    // A light rail car, nose first.
-    box(c, dark ? "#cdd6e6" : "#fbf9f3", x + 26, -84, 76, 84, [16, 16, 0, 0]);
-    box(c, "#13202c", x + 33, -76, 62, 36, [9, 9, 3, 3]);
-    box(c, "#667b8d", x + 63, -75, 2, 34);
-    for (const dx of [43, 70]) line(c, "#adbdc9", 1.6, [[x + dx, -44], [x + dx + 12, -57]]);
-    box(c, "#243344", x + 48, -14, 32, 9, 2);
-    ["#f6ae2d", "#ee6b26", "#c93431"].forEach((stripe, n) => box(c, stripe, x + 26, -31 + n * 4, 76, 4.2));
-    for (const lamp of [38, 90]) disc(c, "#fff2c4", x + lamp, -34.5, 3.6);
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(mid + s * 12, 0); c.bezierCurveTo(mid + s * 15, 30, mid + 16 + s * 18, 48, mid + 66 + s * 24, 74); c.strokeStyle = rail; c.lineWidth = 3; c.stroke(); }
+  }
+  // Green poles carry the wire over the yard.
+  for (const x of [-56, 190]) { box(c, mast, x - 2.6, -150, 5.2, 168, 1); box(c, mast, x - 6, 14, 12, 5, 1); line(c, mast, 2.6, [[x - 32, -124], [x + 32, -124]]); line(c, mast, 1.6, [[x, -142], [x - 32, -124]]); line(c, mast, 1.6, [[x, -142], [x + 32, -124]]); }
+
+  // The front door: a wing of a roof, held up by leaning columns.
+  box(c, brick, -318, -58, 66, 58); for (let y = -52; y < 0; y += 6) box(c, mortar, -318, y, 66, 1.2);
+  box(c, frame, -310, -44, 50, 26, 1); box(c, glass, -308, -42, 46, 22); for (const x of [-297, -285, -273]) box(c, frame, x, -42, 1.6, 22);
+  box(c, white, -320, -61, 70, 4, 1);
+  shape(c, frame, [[-254, 0], [-254, -112], [-192, -140], [-192, 0]]); shape(c, glass, [[-251, 0], [-251, -108], [-195, -134], [-195, 0]]);
+  for (const x of [-240, -226, -210]) line(c, frame, 1.8, [[x, 0], [x, -112 - (x + 252) * .44]]); for (const y of [-26, -54, -82]) box(c, frame, -254, y, 62, 1.8);
+  box(c, steel, -256, -60, 66, 7); box(c, dark ? "#ffe3a8" : "#d6eef7", -234, -25, 26, 25); box(c, frame, -222, -25, 1.8, 25);
+  for (const [from, to] of [[-266, -246], [-196, -214]]) line(c, paint("#8a4a36"), 5, [[from, 0], [to, from < -230 ? -114 : -128]]);
+  shape(c, steel, [[-284, -108], [-176, -156], [-172, -148], [-280, -101]]); line(c, roof, 4, [[-286, -109], [-176, -158]]);
+  if (dark) glow(c, "#ffd48a66", -224, -60, 90);
+  // Its flags.
+  for (const [i, x] of [-338, -326].entries()) {
+    line(c, metal, 2, [[x, 8], [x, -124 - i * 14]]);
+    if (i) colorado(c, x + 1, -136, .5, time); else { const wave = Math.sin(time * 3) * 1.6; for (let n = 0; n < 5; n++) shape(c, n % 2 ? "#ffffff" : "#c8303a", [[x - 1, -122 + n * 4], [x - 32, -120 + n * 4 + wave], [x - 32, -116 + n * 4 + wave], [x - 1, -118 + n * 4]]); shape(c, "#22418a", [[x - 1, -122], [x - 14, -121], [x - 14, -111], [x - 1, -111]]); }
   }
   c.restore();
 }
@@ -560,262 +643,6 @@ export function washPark(c: Ctx, { time, dark }: Scene) {
   }
 }
 
-// Old hardware that I taught new tricks.
-export function workbench(c: Ctx, { time, dark, font }: Scene) {
-  rise(c, lawn(dark), 260, 84);
-  c.save();
-  c.translate(0, -84);
-  box(c, dark ? "#5b4a52" : "#c08a55", -256, -14, 512, 14, 3);
-  box(c, dark ? "#47394a" : "#9d6b3d", -256, -3, 512, 5, 3);
-  // A MacBook Pro running a version of macOS it was never meant to.
-  shape(c, dark ? "#8fa0b8" : "#c6d0d9", [[-232, -20], [-88, -20], [-78, -14], [-242, -14]]);
-  box(c, dark ? "#a4b2c6" : "#d9e1e8", -228, -118, 136, 98, 7);
-  box(c, "#101c33", -221, -111, 122, 80, 3);
-  c.save();
-  c.beginPath(); c.rect(-221, -111, 122, 80); c.clip();
-  for (let i = 0; i < 4; i++) disc(c, ["#1e6fd0", "#7a4fd0", "#d2588f", "#ff9a5a"][i], -205 + i * 32 + Math.sin(time * .5 + i) * 10, -30 + i * 3, 46, 34);
-  box(c, "#ffffff8c", -190, -44, 60, 9, 4);
-  c.restore();
-  // A Raspberry Pi, larger than life.
-  turned(c, 4, -14, -.05, () => {
-    box(c, dark ? "#1c7a50" : "#1f9d5f", -58, -128, 116, 128, 7);
-    for (let i = 0; i < 13; i++) for (const y of [-122, -115]) box(c, "#f2c14b", -50 + i * 6.4, y, 3.6, 4.6);
-    box(c, "#20262d", -30, -92, 42, 42, 3);
-    box(c, "#c8d1d8", -24, -86, 30, 30, 2);
-    box(c, "#20262d", 22, -90, 26, 36, 2);
-    for (let i = 0; i < 2; i++) box(c, "#d5dce2", -48 + i * 40, -26, 32, 30, 2);
-    for (const [x, y] of [[-50, -8], [50, -8], [-50, -106], [50, -106]]) disc(c, "#f2c14b", x, y, 3.4);
-    if (Math.sin(time * 9) > 0) disc(c, "#7dff9b", 38, -40, 3.4);
-    disc(c, "#ff5b4d", 28, -40, 3.4);
-  });
-  // The first Apple TV.
-  box(c, dark ? "#a9b7ca" : "#e8edf1", 88, -46, 116, 32, 8);
-  box(c, "#fafcfd", 88, -46, 116, 9, [8, 8, 0, 0]);
-  disc(c, "#ffffff", 194, -28, 2);
-  words(c, dark ? "#5b6c86" : "#8494a2", font, 13, "tv", 146, -27);
-  // Soldering iron.
-  smoke(c, dark ? "#8fa3c8" : "#ffffff", 226, -74, time);
-  line(c, "#39434d", 3, [[226, -72], [232, -50]]);
-  line(c, "#e4572e", 9, [[232, -50], [244, -14]]);
-  c.restore();
-}
-
-export function toyShop(c: Ctx, { time, dark, font }: Scene) {
-  const wall = dark ? "#8d3f5a" : "#e0503f", deep = dark ? "#6d2f49" : "#bb3b2e", glass = dark ? "#ffd382" : "#fff0c9";
-  box(c, wall, -168, -168, 336, 168);
-  box(c, deep, -176, -178, 352, 13, 3);
-  // Upstairs windows, above the train.
-  for (let i = 0; i < 4; i++) {
-    const x = -146 + i * 78;
-    box(c, glass, x, -156, 58, 40, 3);
-    if (i === 0) for (let b = 0; b < 3; b++) box(c, ["#1f8fd0", "#f2b632", "#33b27b"][b], x + 9 + (b % 2) * 18 + (b > 1 ? 9 : 0), b > 1 ? -147 : -131, 15, 15, 2);
-    if (i === 1) { disc(c, "#e4572e", x + 29, -129, 12); line(c, "#fff", 3, [[x + 17, -129], [x + 41, -129]]); }
-    if (i === 2) {
-      const bob = Math.sin(time * 3) * .16;
-      turned(c, x + 29, -118, bob, () => { box(c, "#9a5b2f", -14, -18, 24, 9, 4); shape(c, "#9a5b2f", [[6, -14], [15, -30], [21, -24], [12, -10]]); ring(c, "#2d6fb5", 3, 0, -13, 16, .5, 2.64); });
-    }
-    if (i === 3) { shape(c, "#8a5bc0", [[x + 29, -152], [x + 42, -136], [x + 29, -120], [x + 16, -136]]); line(c, "#8a5bc0", 1.6, [[x + 29, -120], [x + 34, -116]]); }
-  }
-  for (let i = 0; i < 12; i++) box(c, i % 2 ? "#ffffff" : (dark ? "#3a7f86" : "#12a0a0"), -168 + i * 28, -112, 28, 22, [0, 0, 11, 11]);
-  // Double doors between two holiday window displays.
-  const trim = dark ? "#216067" : "#136568", ribbon = "#ffca42";
-  box(c, deep, -165, -90, 330, 7);
-  for (const side of [-1, 1]) {
-    const x = side * 102;
-    box(c, trim, side * 21 - 20, -74, 40, 74, 2);
-    box(c, glass, side * 21 - 14, -68, 28, 43, 1);
-    box(c, ribbon, side * 9 - 2, -42, 4, 14, 2);
-    box(c, trim, x - 49, -75, 98, 64, 5);
-    box(c, glass, x - 44, -70, 88, 54, 2);
-    for (const dx of [-26, 0, 26]) {
-      const h = dx === 0 ? 30 : 18;
-      box(c, dx === 0 ? wall : trim, x + dx - 11, -16 - h, 22, h, 1);
-      box(c, ribbon, x + dx - 2, -16 - h, 4, h);
-      for (const bow of [-4, 4]) ring(c, wall, 2, x + dx + bow, -19 - h, 3);
-    }
-    box(c, trim, x - 44, -60, 88, 3);
-  }
-  // A teddy bear big enough to run the place.
-  const fur = dark ? "#8c6248" : "#b97a45", light = dark ? "#c29a78" : "#e9c294", wave = Math.sin(time * 4) * .3;
-  for (const s of [-1, 1]) disc(c, fur, s * 26 - 84, -262, 11);
-  disc(c, fur, -84, -206, 37, 34);
-  for (const s of [-1, 1]) { disc(c, fur, s * 28 - 84, -186, 16, 11); disc(c, light, s * 34 - 84, -184, 7, 7); }
-  disc(c, light, -84, -204, 21, 21);
-  disc(c, fur, -84, -244, 29, 26);
-  disc(c, light, -84, -236, 13, 10);
-  disc(c, "#2a1c14", -84, -241, 4.4, 3.2);
-  for (const s of [-1, 1]) disc(c, "#2a1c14", s * 11 - 84, -249, 2.8);
-  turned(c, -58, -220, -.9 + wave, () => disc(c, fur, 14, 0, 19, 9));
-  disc(c, fur, -116, -204, 9, 18);
-  box(c, deep, -22, -214, 176, 38, 6);
-  words(c, "#ffffff", font, 25, "TOY SHOP", 66, -194);
-  // It opens for the holidays.
-  c.strokeStyle = dark ? "#26375f" : "#35607c"; c.lineWidth = 1.6;
-  for (let i = 0; i < 4; i++) {
-    const x = -172 + i * 86;
-    c.beginPath(); c.moveTo(x, -170); c.quadraticCurveTo(x + 43, -152, x + 86, -170); c.stroke();
-    for (let b = 1; b < 5; b++) {
-      const t = b / 5, on = Math.sin(time * 3 + i * 5 + b * 2) > -.3;
-      disc(c, on ? ["#ffd54d", "#5fd0ff", "#ff7d6b", "#7de3a8"][b % 4] : "#8f5a52", x + t * 86, -170 + t * (1 - t) * 36 + 3, 3.6);
-    }
-  }
-}
-
-// A phone as tall as the school, on a snowy morning.
-export function lateStart(c: Ctx, scene: Scene) {
-  const { time, dark, font } = scene, beat = time % 5;
-  // The same campus as the writing stop, under fresh snow.
-  rise(c, dark ? "#8299c4" : "#eaf5fc", 186, 56);
-  c.save();
-  c.translate(-38, -54);
-  c.scale(.58, .7);
-  school(c, scene, true);
-  c.restore();
-  if (dark) glow(c, "#7fd0ff52", 92, -160, 190);
-  turned(c, 92, 0, .04, () => {
-    box(c, dark ? "#0b1220" : "#17212c", -66, -262, 132, 270, 20);
-    box(c, dark ? "#1c4c82" : "#2f86c8", -58, -254, 116, 254, 14);
-    box(c, dark ? "#0b1220" : "#17212c", -18, -249, 36, 9, 5);
-    words(c, "#ffffff", font, 30, "6:00", 0, -218);
-    const slide = clamp(beat * 3), ease = 1 - (1 - slide) ** 3;
-    c.globalAlpha = ease * clamp((5 - beat) * 3);
-    box(c, "#ffffff", -50, -200 + (1 - ease) * -16, 100, 46, 9);
-    disc(c, "#e4572e", -37, -186 + (1 - ease) * -16, 7);
-    words(c, "#17212c", font, 12, "Late start", 11, -186 + (1 - ease) * -16);
-    for (const w of [76, 52]) box(c, "#b9c6d2", -40, (w > 60 ? -174 : -166) + (1 - ease) * -16, w, 4, 2);
-    c.globalAlpha = clamp(beat * 2 - 1.4) * clamp((5 - beat) * 3) * .9;
-    box(c, "#e6f4ff", -50, -147, 100, 32, 9);
-    for (const w of [70, 44]) box(c, "#8fb6d6", -40, w > 60 ? -138 : -128, w, 4, 2);
-    c.globalAlpha = 1;
-  });
-  // One small cloud with a job to do.
-  const cloud = dark ? "#7f92bd" : "#eaf4fa";
-  for (const [x, y, r] of [[-176, -240, 16], [-148, -249, 23], [-112, -245, 20], [-84, -239, 14]]) disc(c, cloud, x, y, r);
-  box(c, cloud, -192, -243, 124, 18, 9);
-  for (let i = 0; i < 20; i++) {
-    const t = (time * .24 + i * .618) % 1;
-    c.globalAlpha = clamp((1 - t) * 5) * .95;
-    disc(c, dark ? "#ffffff" : "#f6fcff", -130 + Math.sin(i * 91.7) * 54 + Math.sin(time + i) * 5, -222 + t * 100, 2.4);
-  }
-  c.globalAlpha = 1;
-}
-
-function tile(c: Ctx, dark: boolean, x: number, y: number, paint: () => void, angle = 0) {
-  turned(c, x, y, angle, () => {
-    box(c, dark ? "#1f7a5d" : "#1c9a72", -31, -84, 68, 84, 9);
-    box(c, dark ? "#d6dcea" : "#fffdf4", -37, -84, 66, 84, 9);
-    c.translate(-4, -42);
-    paint();
-  });
-}
-export function mahjong(c: Ctx, { time, dark, font }: Scene) {
-  const red = "#d0382f", green = "#1f8f62", blue = "#1f62ad";
-  const dots = (n: number) => () => [[-13, -22], [13, 22], [0, 0], [13, -22], [-13, 22]].slice(0, n).forEach(([x, y], i) => {
-    disc(c, i === 2 ? red : blue, x, y, 9.5); disc(c, "#ffffff", x, y, 5.6); disc(c, i === 2 ? red : green, x, y, 2.6);
-  });
-  const bamboo = (n: number) => () => { for (let i = 0; i < n; i++) box(c, i === 1 ? red : green, -20 + i * 15, -26, 8, 52, 4); };
-  const wind = (letter: string) => () => words(c, letter === "E" ? red : blue, font, 46, letter, 0, 3);
-  c.scale(.92, .92);
-  box(c, dark ? "#1c4a48" : "#1b7d68", -224, -96, 448, 96, 12);
-  box(c, dark ? "#6a4a3c" : "#a8683a", -232, -104, 464, 16, 8);
-  tile(c, dark, -166, -104, dots(5));
-  tile(c, dark, -94, -104, bamboo(3));
-  tile(c, dark, -22, -104, wind("E"));
-  tile(c, dark, 50, -104, dots(3));
-  tile(c, dark, 122, -104, wind("S"));
-  tile(c, dark, -130, -188, wind("N"));
-  // The next tile keeps almost landing.
-  const lift = Math.max(Math.sin(time * 1.2), 0) * 22;
-  tile(c, dark, 88, -188 - lift, bamboo(3), Math.sin(time * 1.2) * .08);
-  // The sparrow. A lucky one.
-  const hop = Math.abs(Math.sin(time * 2.2)) * (Math.sin(time * .55) > 0 ? 14 : 0);
-  turned(c, -22, -188 - hop, 0, () => {
-    for (const x of [-4, 6]) line(c, "#8a5a2b", 2.4, [[x, -12], [x, 0]]);
-    shape(c, dark ? "#7a5644" : "#8f5a3a", [[-18, -26], [-48, -34 - hop * .5], [-44, -20], [-16, -16]]);
-    disc(c, dark ? "#96705a" : "#b57a4c", 0, -26, 24, 17);
-    disc(c, dark ? "#d8c4b0" : "#f5e2c8", 7, -20, 15, 10);
-    disc(c, dark ? "#7a5644" : "#8f5a3a", 17, -42, 13, 12);
-    disc(c, dark ? "#d8c4b0" : "#f5e2c8", 21, -38, 7, 6);
-    shape(c, "#f2b632", [[28, -45], [41, -40], [28, -36]]);
-    disc(c, "#1b1410", 21, -45, 2.3);
-    turned(c, -6, -30, hop ? Math.sin(time * 30) * .5 : .1, () => disc(c, dark ? "#6a4839" : "#7a4a2e", -6, 0, 16, 8));
-  });
-}
-
-export function crestmoor(c: Ctx, { time, dark }: Scene) {
-  const trunk = dark ? "#24304f" : "#6c5545", glass = dark ? "#ffd083" : "#cfeefa";
-  rise(c, lawn(dark), 300, 84);
-  c.save();
-  c.translate(0, -82);
-  ([[-250, "#e8d9bd", "#8d5b45", 116], [-116, "#7fb0c9", "#3e5c74", 104], [20, "#f0efe9", "#b0503f", 122], [160, "#d8a86a", "#5d6b4c", 108]] as const).forEach(([x, wall, roof, w], i) => {
-    const front = dark ? mix(wall, "#152347", .5) : wall, top = dark ? mix(roof, "#152347", .45) : roof;
-    box(c, dark ? "#6d3f45" : "#a8523c", x + w - 28, -92, 14, 40);
-    smoke(c, dark ? "#7f90b8" : "#ffffff", x + w - 21, -96, time + i * 1.7);
-    box(c, front, x, -50, w, 50);
-    shape(c, top, [[x - 12, -48], [x + 20, -80], [x + w - 20, -80], [x + w + 12, -48]]);
-    if (i % 2 === 0) { box(c, front, x + 12, -70, 40, 24); shape(c, top, [[x + 6, -68], [x + 32, -94], [x + 58, -68]]); box(c, glass, x + 23, -66, 18, 17, 2); }
-    // Shutters, porch, front walk and clipped hedges.
-    for (const dx of [5, 48]) box(c, top, x + dx, -39, 5, 23);
-    box(c, glass, x + 12, -38, 34, 20, 2);
-    box(c, top, x + 28, -38, 2, 20);
-    box(c, top, x + 12, -31, 34, 2);
-    const door = x + w - 34;
-    box(c, top, door - 9, -36, 18, 36, 2);
-    box(c, glass, door - 5, -32, 10, 12, 1);
-    box(c, top, door - 18, -41, 36, 5, 1);
-    for (const dx of [-16, 14]) box(c, top, door + dx, -36, 2, 36);
-    const path = dark ? "#909cb7" : "#efe4c9";
-    shape(c, path, [[door - 8, 0], [door + 8, 0], [door + 30, 48], [door + 6, 48]]);
-    box(c, path, door - 18, -3, 36, 6, 2);
-    for (const dx of [9, 25, 41]) disc(c, dark ? "#164743" : "#23754d", x + dx, -3, 11, 8);
-  });
-  box(c, dark ? "#7988a5" : "#d8ceb9", -295, 47, 590, 8, 4);
-  tree(c, -286, 0, 118, dark ? "#2c6a58" : "#2f9f6c", trunk);
-  tree(c, 4, 0, 92, dark ? "#7c5638" : "#eaa934", trunk);
-  tree(c, 292, 0, 130, dark ? "#2c6a58" : "#4bae62", trunk);
-  c.restore();
-}
-
-export function examRoom(c: Ctx, { time, dark, font }: Scene) {
-  if (dark) glow(c, "#8fd4ff40", 0, -150, 210);
-  box(c, dark ? "#8d9db4" : "#dbe3ea", -156, -258, 292, 262, 14);
-  box(c, dark ? "#0f2c4a" : "#0f5c94", -156, -258, 292, 34, [14, 14, 0, 0]);
-  for (let i = 0; i < 3; i++) disc(c, ["#ff6d5a", "#ffc94d", "#45cf8a"][i], -138 + i * 15, -241, 4.6);
-  words(c, "#ffffff", font, 15, "Physics quiz", 8, -240.5);
-  box(c, dark ? "#dbe4f2" : "#ffffff", -146, -218, 272, 222, 5);
-  // Someone is working through it.
-  const pace = (time * .55) % 5;
-  for (let i = 0; i < 3; i++) {
-    const y = -192 + i * 38, done = clamp((pace - i) * 3);
-    box(c, "#c4d0db", -130, y - 9, 22, 22, 6);
-    if (done > 0) {
-      c.save(); c.beginPath(); c.rect(-134, y - 14, 34 * done, 32); c.clip();
-      box(c, "#0f9d74", -130, y - 9, 22, 22, 6);
-      line(c, "#ffffff", 3.6, [[-125, y + 2], [-120.5, y + 7], [-113, y - 4]]);
-      c.restore();
-    }
-    box(c, "#33485c", -96, y - 8, [150, 118, 136][i], 7, 3.5);
-    box(c, "#c4d0db", -96, y + 5, [96, 130, 84][i], 6, 3);
-  }
-  // The lock on the browser.
-  const x = 128, y = -170;
-  ring(c, dark ? "#9fb0cc" : "#7f93a5", 11, x, y - 34, 22, Math.PI, 0);
-  line(c, dark ? "#9fb0cc" : "#7f93a5", 11, [[x - 22, y - 35], [x - 22, y - 18]]);
-  line(c, dark ? "#9fb0cc" : "#7f93a5", 11, [[x + 22, y - 35], [x + 22, y - 18]]);
-  box(c, "#f2b632", x - 40, y - 24, 80, 66, 12);
-  box(c, "#d99a1b", x - 40, y + 30, 80, 12, [0, 0, 12, 12]);
-  disc(c, "#7a4f06", x, y + 2, 8);
-  box(c, "#7a4f06", x - 3.4, y + 4, 6.8, 18, 3);
-  // A pencil that means business.
-  turned(c, -190, -6, .1, () => {
-    box(c, "#f7c52d", -13, -204, 26, 176);
-    box(c, "#e0a91c", 3, -204, 10, 176);
-    shape(c, "#f4dcb4", [[-13, -204], [13, -204], [0, -238]]);
-    shape(c, "#2b343d", [[-5, -225], [5, -225], [0, -238]]);
-    box(c, "#e67f8e", -13, -28, 26, 24, [0, 0, 6, 6]);
-  });
-}
-
 // Under the Continental Divide, with the near side cut away.
 export function tunnel(c: Ctx, { time, dark }: Scene) {
   const rock = dark ? "#33436f" : "#5d87a3", deep = dark ? "#26345a" : "#4a7290", snow = dark ? "#c3d2ee" : "#f4fbff";
@@ -915,30 +742,27 @@ export function boreas(c: Ctx, { time, dark }: Scene) {
   c.scale(.84, .84);
   bakersTank(c, dark);
   c.restore();
+  // Two storeys of hand-hewn logs, with white chinking between them and a tin roof.
   c.save();
-  c.translate(-146, -72);
-  c.scale(.63, .63);
-  if (dark) glow(c, "#ffbe5c66", -110, -40, 170);
-  box(c, dark ? "#7d6a72" : "#9a8f86", -62, -150, 24, 60);
-  smoke(c, dark ? "#9db0d6" : "#ffffff", -50, -154, time);
-  box(c, log, -214, -72, 208, 72);
-  for (let y = -60; y < 0; y += 12) box(c, gap, -214, y, 208, 2.4);
-  shape(c, log, [[-214, -72], [-110, -134], [-6, -72]]);
-  line(c, snow, 15, [[-230, -68], [-110, -140], [10, -68]]);
-  for (const x of [-196, -58]) {
-    box(c, gap, x - 3, -56, 40, 34, 2);
-    box(c, glass, x, -53, 34, 28, 1);
-    box(c, gap, x + 16, -53, 2, 28);
-    box(c, gap, x, -41, 34, 2);
-    box(c, snow, x - 4, -25, 42, 5, 2);
-  }
-  box(c, gap, -124, -103, 28, 24, 2);
-  box(c, glass, -120, -99, 20, 16, 1);
-  box(c, gap, -111, -99, 2, 16);
-  box(c, gap, -126, -52, 32, 52, 2);
-  box(c, glass, -119, -46, 18, 15, 1);
-  box(c, log, -135, -3, 50, 8);
-  box(c, snow, -140, 4, 60, 5, 2);
+  c.translate(-228, -72);
+  const tin = dark ? "#6b7fa8" : "#8b979e", chink = dark ? "#8d86a0" : "#e6ddcf";
+  const pane = (x: number, y: number, w: number, h: number) => { box(c, chink, x - 2, y - 2, w + 4, h + 4, .8); box(c, glass, x, y, w, h); box(c, chink, x + w / 2 - .7, y, 1.4, h); box(c, chink, x, y + h / 2 - .7, w, 1.4); box(c, snow, x - 3, y + h + 1.6, w + 6, 3, 1.5); };
+  if (dark) glow(c, "#ffbe5c66", 6, -40, 100);
+  box(c, "#5f6a72", 58, -92, 5, 26); disc(c, snow, 60.5, -93, 5, 2.4); smoke(c, dark ? "#9db0d6" : "#ffffff", 60, -94, time);
+  // The wing at the back.
+  box(c, log, 34, -50, 54, 50); for (let y = -44; y < 0; y += 7) { box(c, gap, 34, y, 54, 1.6); box(c, chink, 34, y + 1.4, 54, .9); }
+  shape(c, tin, [[30, -48], [40, -76], [86, -76], [94, -48]]); for (let x = 46; x < 90; x += 8) line(c, dark ? "#566a94" : "#74818a", 1, [[x - 2, -75], [x + 1, -49]]);
+  shape(c, snow, [[36, -66], [40, -78], [86, -78], [91, -60], [80, -64], [66, -58], [52, -65]]);
+  pane(62, -34, 14, 15);
+  // The gable end.
+  shape(c, log, [[-44, 0], [-44, -64], [0, -100], [44, -64], [44, 0]]);
+  for (let y = -88; y < 0; y += 7) { const w = y < -64 ? 44 * (y + 100) / 36 : 44; box(c, gap, -w, y, w * 2, 1.8); box(c, chink, -w, y + 1.6, w * 2, 1.1); }
+  for (const s of [-1, 1]) for (let y = -62; y < 0; y += 7) box(c, gap, s * 44 - 2.4, y + 1, 4.8, 4.6, 1.4);
+  line(c, tin, 6, [[-54, -58], [0, -103], [54, -58]]); line(c, snow, 8, [[-55, -62], [0, -108], [55, -62]]);
+  pane(-7, -78, 14, 18); pane(-34, -40, 16, 18); pane(19, -40, 16, 18);
+  box(c, chink, -11, -37, 22, 37, 1); box(c, dark ? "#7a4a3e" : "#a4482f", -9, -35, 18, 35, .6); box(c, glass, -5, -31, 10, 10, .6); disc(c, "#ffcf4a", 6, -15, 1.3);
+  ring(c, dark ? "#2f6a58" : "#2c8a57", 2.6, 0, -26, 5.4); disc(c, "#e4392e", 0, -20.6, 1.6);
+  box(c, snow, -18, -2, 36, 5, 2.5); for (const [x, w] of [[-40, 15], [36, 14], [82, 16]]) disc(c, snow, x, 1, w, 4.6);
   c.restore();
   // Letters come and go from the mailbox beside the path.
   c.save();
@@ -968,15 +792,57 @@ export function boreas(c: Ctx, { time, dark }: Scene) {
   c.restore();
 }
 
-export function endOfLine(c: Ctx, { time, dark, font }: Scene) {
-  if (dark) glow(c, "#ff5a4570", 262, -70, 120);
-  for (const x of [236, 288]) line(c, dark ? "#7d8db0" : "#39434d", 9, [[x, 0], [262, -62]]);
-  box(c, "#e4482d", 222, -78, 80, 24, 4);
-  for (let i = 0; i < 4; i++) shape(c, "#ffffff", [[228 + i * 19, -54], [238 + i * 19, -78], [247 + i * 19, -78], [237 + i * 19, -54]]);
-  disc(c, Math.sin(time * 4) > 0 ? "#ff5a45" : "#7a2a22", 262, -90, 8);
-  box(c, dark ? "#7d8db0" : "#6c5545", -4, -210, 8, 210);
-  box(c, "#0f5c94", -128, -236, 256, 62, 8);
-  words(c, "#ffffff", font, 23, "End of the line", 0, -204);
+// Nobody knows which way it is from here, least of all the goat.
+export function endOfLine(c: Ctx, { time, dark, font, anchor }: Scene) {
+  const paint = evening(dark), snow = dark ? "#cadbf2" : "#ffffff", post = paint("#6c5545"), leg = dark ? "#7d8db0" : "#39434d", fur = dark ? "#c3cfe6" : "#fbf7ec", shade = dark ? "#9db0d6" : "#ded5c2";
+  c.lineCap = c.lineJoin = "round";
+  // A signpost pointing everywhere at once.
+  const boards = [[-196, 92, 1, "#0f7fc4", .05], [-166, 78, -1, "#2f9f7c", -.09], [-140, 84, 1, "#e98a3c", .12], [-113, 66, -1, "#8a5bc0", .07]] as const;
+  box(c, post, -5, -222, 10, 222, 1); box(c, "#0000001f", 1, -222, 4, 222);
+  for (const [i, [y, w, side, color, tilt]] of boards.entries()) turned(c, 0, y, tilt + Math.sin(time * .9 + i * 2) * .035, () => {
+    c.scale(side, 1);
+    shape(c, paint(color), [[-24, -11], [w - 13, -11], [w, 0], [w - 13, 11], [-24, 11]]);
+    shape(c, "#00000024", [[-24, 7], [w - 9, 7], [w - 13, 11], [-24, 11]]);
+    shape(c, snow, [[-26, -10], [-24, -14], [w - 14, -14], [w - 9, -8], [w * .55, -9], [w * .4, -6], [w * .2, -9], [4, -7]]);
+    for (const x of [-7, 7]) disc(c, "#ffffffa0", x, 1, 1.5);
+    // Where it would go: a train, a mountain, home and who knows.
+    c.translate(w * .48, 2); c.scale(side, 1);
+    if (i === 0) { box(c, "#ffffff", -13, -6, 26, 9, [5, 2, 1, 1]); for (const x of [-7, -1, 5]) box(c, paint(color), x, -4, 4, 3.4, .6); for (const x of [-7, 7]) disc(c, "#ffffff", x, 4.6, 2); }
+    if (i === 1) shape(c, "#ffffff", [[-13, 6], [-4, -5], [1, 1], [5, -3], [13, 6]]);
+    if (i === 2) { shape(c, "#ffffff", [[-9, 0], [0, -7], [9, 0]]); box(c, "#ffffff", -6, 0, 12, 6); box(c, paint(color), -1.6, 1.4, 3.2, 4.6); }
+    if (i === 3) words(c, "#ffffff", font, 15, "?", 0, -.4);
+  });
+  // The milepost.
+  box(c, dark ? "#a9b8d8" : "#ffffff", -34, -256, 68, 37, 5); box(c, "#17212c", -31, -253, 62, 31, 3.4);
+  words(c, "#ffffff", font, 22, "404", 0, -236.4);
+  shape(c, snow, [[-36, -253], [-32, -262], [-8, -264], [18, -261], [33, -263], [36, -252], [24, -256], [8, -252], [-10, -256], [-24, -252]]);
+  disc(c, snow, 0, 0, 34, 7);
+
+  // The barricade, and the goat who got here first. Both move in to fit a phone.
+  c.translate(Math.min(0, anchor - 336), 0);
+  if (dark) glow(c, "#ff5a4570", 222, -70, 90);
+  for (const x of [232, 304]) line(c, leg, 8, [[x, 0], [x < 260 ? 246 : 290, -64]]);
+  for (const y of [-78, -44]) {
+    box(c, "#e4482d", 212, y, 112, 20, 3);
+    for (let i = 0; i < 5; i++) shape(c, "#ffffff", [[217 + i * 22, y + 20], [227 + i * 22, y], [237 + i * 22, y], [227 + i * 22, y + 20]]);
+  }
+  for (const x of [222, 314]) { box(c, leg, x - 4, -84, 8, 7, 1); disc(c, Math.sin(time * 4 + (x > 300 ? Math.PI : 0)) > 0 ? "#ff5a45" : "#7a2a22", x, -89, 7); }
+  c.save();
+  c.translate(268, -78);
+  const look = Math.sin(time * .7) * .1, chew = Math.sin(time * 6) * .8;
+  for (const [x, foot] of [[-14, -11], [-8, -4], [11, 8], [17, 15]]) { line(c, x === -8 || x === 11 ? shade : fur, 4.6, [[x, -20], [foot, -3]]); box(c, "#39434d", foot - 2.6, -4, 5.2, 4, 1); }
+  // Shaggy coat, beard and two black horns.
+  disc(c, fur, 1, -28, 22, 13); disc(c, fur, -13, -32, 11, 13); shape(c, fur, [[-22, -24], [-16, -10], [-9, -19], [-3, -12], [4, -19], [11, -12], [17, -20], [22, -26]]);
+  for (const [x, y] of [[-6, -25], [4, -22], [13, -26]]) line(c, shade, 1.6, [[x, y], [x + 2, y + 6]]);
+  turned(c, 22, -34, .5 + Math.sin(time * 5) * .2, () => disc(c, fur, 4, 0, 6, 3));
+  turned(c, -18, -40, look, () => {
+    shape(c, fur, [[8, 8], [-8, 10], [-10, -8], [2, -13]]);
+    turned(c, -8, -10, -.35, () => { disc(c, fur, -5, 0, 12, 7.4); disc(c, shade, -14, 2, 4.4, 4.6); disc(c, "#39434d", -17, 1, 1.4, 1.2); line(c, "#8b7f70", 1, [[-17, 4 + chew * .4], [-11, 4.6 + chew]]); });
+    shape(c, fur, [[-20, 0], [-11, 0], [-15, 13 + chew]]);
+    disc(c, "#17212c", -13, -10, 1.6); disc(c, fur, 3, -9, 6, 2.6);
+    for (const x of [-7, -3]) { c.beginPath(); c.moveTo(x, -15); c.quadraticCurveTo(x + 1, -25, x + 9, -27); c.strokeStyle = "#39434d"; c.lineWidth = 2.8; c.stroke(); }
+  });
+  c.restore();
 }
 
 export function balloon(c: Ctx, x: number, y: number, size: number, colors: string[], dark: boolean) {

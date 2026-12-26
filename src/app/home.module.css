@@ -27,6 +27,7 @@
   margin: 1rem 0;
 }
 .interests, .invitation { background: var(--wash); }
+.interests { container-type: inline-size; }
 .interests ul {
   margin-top: 2rem;
   display: grid;
@@ -58,8 +59,16 @@
 }
 .contact p { margin-bottom: 0; }
 .contact a { flex-shrink: 0; font-size: 1.2rem; }
-@media (max-width: 75rem) {
+@container (max-width: 75rem) {
   .interests ul { grid-template-columns: repeat(3, 1fr); }
+}
+@container (max-width: 48rem) {
+  .interests ul { grid-template-columns: 1fr 1fr; gap: 1.45rem 1rem; }
+  .interests li { gap: .55rem; }
+  .interests svg { width: 21px; }
+}
+@container (max-width: 22rem) {
+  .interests ul { grid-template-columns: 1fr; }
 }
 @media (max-width: 56rem) {
   .story { grid-template-columns: 1fr; gap: 1.8rem; }
@@ -70,11 +79,5 @@
   .story, .notes, .contact, .interests { padding-block: 2.6rem; }
   .notes, .contact { display: grid; grid-template-columns: 1fr; gap: 1.6rem; }
   .story p, .notes p, .contact p { font-size: 1.075rem; line-height: 1.58; }
-  .interests ul { grid-template-columns: 1fr 1fr; gap: 1.45rem 1rem; }
-  .interests li { gap: .55rem; }
-  .interests svg { width: 21px; }
   .notes a, .story a, .contact a { font-size: 1.02rem; }
-}
-@media (max-width: 22rem) {
-  .interests ul { grid-template-columns: 1fr; }
 }

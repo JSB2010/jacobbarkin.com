@@ -2,7 +2,13 @@
 import { terminal } from "./airport";
 import { breckenridge, skiRuns } from "./breckenridge";
 import { clamp, disc, mix, peaks, random, range, rise, shape, smooth, type Ctx, type Point } from "./draw";
+import { campus } from "./campus";
+import { community } from "./community";
+import { featured } from "./featured";
+import { garage } from "./garage";
 import * as mark from "./landmarks";
+import { computer } from "./laptop";
+import { personal } from "./personal";
 import { overhead, platform, platformHalfWidth } from "./platforms";
 import { airport, branches, stops, type Branch } from "./stops";
 
@@ -80,17 +86,16 @@ const sights: Sight[] = [
     c.scale(.88, .88);
     mark.frontPage(c, scene);
   } },
-  { x: at("Newsstand"), clear: 190, reach: 240, branch: "writing", paint: mark.newsstand },
-  { x: at("Library"), clear: 280, reach: 320, branch: "writing", paint: mark.library },
+  { x: at("Newsstand"), clear: 250, reach: 280, branch: "writing", paint: mark.newsstand },
+  { x: at("Library"), clear: 340, reach: 360, branch: "writing", paint: mark.library },
   { x: at("RTD’s workshop"), clear: 390, reach: 560, branch: "writing", paint: mark.workshop },
   { x: park, clear: 445, reach: 510, bypass: "writing", paint: mark.washPark },
-  { x: laptop, clear: 450, reach: 560, paint(c, { dark, time, font }) { mark.computer(c, time, dark, font); } },
-  { x: at("Toy Shop"), clear: 210, reach: 240, branch: "projects", paint: mark.toyShop },
-  { x: at("Late start"), clear: 280, reach: 360, branch: "projects", paint: mark.lateStart },
-  { x: at("Mahjong table"), clear: 270, reach: 280, branch: "projects", paint: mark.mahjong },
-  { x: at("Crestmoor Park"), clear: 380, reach: 540, branch: "projects", paint: mark.crestmoor },
-  { x: at("Exam room"), clear: 240, reach: 240, branch: "projects", paint: mark.examRoom },
-  { x: at("Workbench"), clear: 320, reach: 480, branch: "projects", paint: mark.workbench },
+  { x: laptop, clear: 450, reach: 560, paint: computer },
+  { x: at("Main street"), clear: 400, reach: 540, branch: "my-work", paint: featured },
+  { x: at("Campus"), clear: 400, reach: 540, branch: "my-work", paint: campus },
+  { x: at("AmeriTowne"), clear: 410, reach: 540, branch: "my-work", paint: community },
+  { x: at("Lookout"), clear: 400, reach: 540, branch: "my-work", paint: personal },
+  { x: at("Garage"), clear: 410, reach: 540, branch: "my-work", paint: garage },
   { x: divide, clear: 560, reach: 560, paint: mark.tunnel },
   { x: breck, clear: 500, reach: 620, paint: breckenridge },
   { x: pass, clear: 700, reach: 470, paint(c, { dark }) { rise(c, dark ? "#7389bb" : "#e9f4fb", 300, 74); } },
@@ -252,7 +257,7 @@ export function draw(c: Ctx, { width, anchor, x: cam, time, intro, on, lit, head
       }));
     }
     c.globalAlpha = 1;
-    place(laptop - 300, .7, 500, () => [[-190, 150], [-60, 184], [90, 164], [220, 132]].forEach(([x, h]) => mark.turbine(c, x, h, time, dark ? "#a9b9d6" : "#ffffff")));
+    place(laptop - 760, .7, 500, () => [[-190, 150], [-60, 184], [90, 164], [220, 132]].forEach(([x, h]) => mark.turbine(c, x, h, time, dark ? "#a9b9d6" : "#ffffff")));
     // On a good morning the pass is above the clouds.
     place(pass, .7, 1200, () => {
       for (let i = 0; i < 26; i++) {

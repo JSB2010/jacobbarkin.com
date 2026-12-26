@@ -61,12 +61,12 @@ export const signatures: SignatureDefinition[] = [
             <tbody>
               <tr valign="middle">
                 <td style="padding-right:8px; vertical-align:middle;">
-                  <a href="https://github.com/jsb2010" aria-label="GitHub: jsb2010" style="display:inline-block; background:#111827; border-radius:7px; padding:7px; text-decoration:none; line-height:0; transition:transform 0.2s, box-shadow 0.2s;">
+                  <a href="https://github.com/jsb2010" target="_blank" rel="noopener noreferrer" aria-label="GitHub: jsb2010" style="display:inline-block; background:#111827; border-radius:7px; padding:7px; text-decoration:none; line-height:0; transition:transform 0.2s, box-shadow 0.2s;">
                     <img src="https://github.githubassets.com/assets/GitHub-Mark-ea2971cee799.png" width="17" height="17" alt="GitHub" style="display:block; border:0; outline:none;">
                   </a>
                 </td>
                 <td style="vertical-align:middle;">
-                  <a href="https://www.linkedin.com/in/jacobbarkin" aria-label="LinkedIn: jacobbarkin" style="display:inline-block; background:#0077b5; border-radius:7px; padding:7px; text-decoration:none; line-height:0; transition:transform 0.2s, box-shadow 0.2s;">
+                  <a href="https://www.linkedin.com/in/jacobbarkin" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn: jacobbarkin" style="display:inline-block; background:#0077b5; border-radius:7px; padding:7px; text-decoration:none; line-height:0; transition:transform 0.2s, box-shadow 0.2s;">
                     <img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="17" height="17" alt="LinkedIn" style="display:block; border:0; outline:none;">
                   </a>
                 </td>
@@ -122,7 +122,7 @@ export const signatures: SignatureDefinition[] = [
                 <td class="atk-dot" style="padding:0 10px; font-size:13px; color:#d1d5db; vertical-align:middle;">•</td>
                 <td style="font-size:13px; line-height:1.5; white-space:nowrap; vertical-align:middle;">
                   <img src="${SITE_BASE_URL}/icons/askthekidz-logo.jpeg" width="18" height="18" alt="Ask The Kidz" style="vertical-align:middle; display:inline-block; border:0; outline:none; margin-right:6px; border-radius:3px;">
-                  <a href="https://askthekidz.com" class="atk-link" style="color:#374151; text-decoration:none; font-weight:500; transition:color 0.2s;">askthekidz.com</a>
+                  <a href="https://askthekidz.com" target="_blank" rel="noopener noreferrer" class="atk-link" style="color:#374151; text-decoration:none; font-weight:500; transition:color 0.2s;">askthekidz.com</a>
                 </td>
               </tr>
             </tbody>
@@ -134,12 +134,12 @@ export const signatures: SignatureDefinition[] = [
             <tbody>
               <tr valign="middle">
                 <td style="padding-right:8px; vertical-align:middle;">
-                  <a href="https://github.com/jsb2010" aria-label="GitHub: jsb2010" style="display:inline-block; background:#111827; border-radius:7px; padding:7px; text-decoration:none; line-height:0; transition:transform 0.2s, box-shadow 0.2s;">
+                  <a href="https://github.com/jsb2010" target="_blank" rel="noopener noreferrer" aria-label="GitHub: jsb2010" style="display:inline-block; background:#111827; border-radius:7px; padding:7px; text-decoration:none; line-height:0; transition:transform 0.2s, box-shadow 0.2s;">
                     <img src="https://user-images.githubusercontent.com/3369400/139447912-e0f43f33-6d9f-45f8-be46-2df5bbc91289.png" width="17" height="17" alt="GitHub" style="display:block; border:0; outline:none;">
                   </a>
                 </td>
                 <td style="vertical-align:middle;">
-                  <a href="https://www.linkedin.com/in/jacobbarkin" aria-label="LinkedIn: jacobbarkin" style="display:inline-block; background:#0077b5; border-radius:7px; padding:7px; text-decoration:none; line-height:0; transition:transform 0.2s, box-shadow 0.2s;">
+                  <a href="https://www.linkedin.com/in/jacobbarkin" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn: jacobbarkin" style="display:inline-block; background:#0077b5; border-radius:7px; padding:7px; text-decoration:none; line-height:0; transition:transform 0.2s, box-shadow 0.2s;">
                     <img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="17" height="17" alt="LinkedIn" style="display:block; border:0; outline:none;">
                   </a>
                 </td>
@@ -230,7 +230,7 @@ export const signatures: SignatureDefinition[] = [
               <tr>
                 <td class="jb-soe-muted" style="font-size:13px; line-height:1.8; color:#6b7280; padding:0;">
                   <img src="https://safeonlineexam.com/brand/safe-online-exam-icon.png" width="14" height="14" alt="safeonlineexam.com" style="vertical-align:middle; margin-right:7px; display:inline-block; border:0; outline:none; border-radius:3px;">
-                  <a href="https://safeonlineexam.com" style="color:#3b82f6; text-decoration:none; font-weight:500;">safeonlineexam.com</a>
+                  <a href="https://safeonlineexam.com" target="_blank" rel="noopener noreferrer" style="color:#3b82f6; text-decoration:none; font-weight:500;">safeonlineexam.com</a>
                 </td>
               </tr>
             </tbody>
@@ -243,12 +243,12 @@ export const signatures: SignatureDefinition[] = [
             <tbody>
               <tr valign="middle">
                 <td style="padding-right:8px; vertical-align:middle;">
-                  <a href="https://github.com/jsb2010" aria-label="GitHub: jsb2010" title="GitHub" class="jb-social-github" style="display:inline-block; background:#111827; border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
+                  <a href="https://github.com/jsb2010" target="_blank" rel="noopener noreferrer" aria-label="GitHub: jsb2010" title="GitHub" class="jb-social-github" style="display:inline-block; background:#111827; border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
                     <img class="jb-social-img" src="https://user-images.githubusercontent.com/3369400/139447912-e0f43f33-6d9f-45f8-be46-2df5bbc91289.png" width="16" height="16" alt="GitHub" style="display:block; border:0; outline:none;">
                   </a>
                 </td>
                 <td style="vertical-align:middle;">
-                  <a href="https://www.linkedin.com/in/jacobbarkin" aria-label="LinkedIn: jacobbarkin" title="LinkedIn" class="jb-social-linkedin" style="display:inline-block; background:rgb(50, 114, 174); border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
+                  <a href="https://www.linkedin.com/in/jacobbarkin" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn: jacobbarkin" title="LinkedIn" class="jb-social-linkedin" style="display:inline-block; background:rgb(50, 114, 174); border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
                     <img class="jb-social-img" src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="16" height="16" alt="LinkedIn" style="display:block; border:0; outline:none;">
                   </a>
                 </td>
@@ -351,12 +351,12 @@ export const signatures: SignatureDefinition[] = [
             <tbody>
               <tr valign="middle">
                 <td style="padding-right:8px; vertical-align:middle;">
-                          <a href="https://github.com/jsb2010" aria-label="GitHub: jsb2010" title="GitHub" class="jb-social-github" style="display:inline-block; background:#111827; border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
+                          <a href="https://github.com/jsb2010" target="_blank" rel="noopener noreferrer" aria-label="GitHub: jsb2010" title="GitHub" class="jb-social-github" style="display:inline-block; background:#111827; border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
                             <img class="jb-social-img" src="https://user-images.githubusercontent.com/3369400/139447912-e0f43f33-6d9f-45f8-be46-2df5bbc91289.png" width="16" height="16" alt="GitHub" style="display:block; border:0; outline:none;">
                   </a>
                 </td>
                 <td style="vertical-align:middle;">
-                  <a href="https://www.linkedin.com/in/jacobbarkin" aria-label="LinkedIn: jacobbarkin" title="LinkedIn" class="jb-social-linkedin" style="display:inline-block; background:rgb(50, 114, 174); border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
+                  <a href="https://www.linkedin.com/in/jacobbarkin" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn: jacobbarkin" title="LinkedIn" class="jb-social-linkedin" style="display:inline-block; background:rgb(50, 114, 174); border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
                     <img class="jb-social-img" src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="16" height="16" alt="LinkedIn" style="display:block; border:0; outline:none;">
                   </a>
                 </td>
@@ -454,7 +454,7 @@ export const signatures: SignatureDefinition[] = [
               <tr>
                 <td class="jb-atk-muted" style="font-size:13px; line-height:1.8; color:#6b7280; padding:0;">
                   <img src="${SITE_BASE_URL}/icons/askthekidz-logo.jpeg" width="14" height="14" alt="askthekidz.com" style="vertical-align:middle; margin-right:7px; display:inline-block; border:0; outline:none; border-radius:3px;">
-                  <a href="https://askthekidz.com" style="color:#3b82f6; text-decoration:none; font-weight:500;">askthekidz.com</a>
+                  <a href="https://askthekidz.com" target="_blank" rel="noopener noreferrer" style="color:#3b82f6; text-decoration:none; font-weight:500;">askthekidz.com</a>
                 </td>
               </tr>
             </tbody>
@@ -466,12 +466,12 @@ export const signatures: SignatureDefinition[] = [
             <tbody>
               <tr valign="middle">
                 <td style="padding-right:8px; vertical-align:middle;">
-                  <a href="https://github.com/jsb2010" aria-label="GitHub: jsb2010" title="GitHub" class="jb-social-github" style="display:inline-block; background:#111827; border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
+                  <a href="https://github.com/jsb2010" target="_blank" rel="noopener noreferrer" aria-label="GitHub: jsb2010" title="GitHub" class="jb-social-github" style="display:inline-block; background:#111827; border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
                     <img class="jb-social-img" src="https://user-images.githubusercontent.com/3369400/139447912-e0f43f33-6d9f-45f8-be46-2df5bbc91289.png" width="16" height="16" alt="GitHub" style="display:block; border:0; outline:none;">
                   </a>
                 </td>
                 <td style="vertical-align:middle;">
-                  <a href="https://www.linkedin.com/in/jacobbarkin" aria-label="LinkedIn: jacobbarkin" title="LinkedIn" class="jb-social-linkedin" style="display:inline-block; background:rgb(50, 114, 174); border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
+                  <a href="https://www.linkedin.com/in/jacobbarkin" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn: jacobbarkin" title="LinkedIn" class="jb-social-linkedin" style="display:inline-block; background:rgb(50, 114, 174); border-radius:6px; padding:6px; text-decoration:none; line-height:0;">
                     <img class="jb-social-img" src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="16" height="16" alt="LinkedIn" style="display:block; border:0; outline:none;">
                   </a>
                 </td>

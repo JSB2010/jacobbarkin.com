@@ -4,7 +4,7 @@ import { useReportWebVitals } from "next/web-vitals";
 
 // Use only fixed page groups. No URL, referrer, element, metric ID or session
 // identifier is sent to the Worker. Only measure pages open to visitors.
-const groups = new Set(["about", "advocacy", "contact", "projects", "writing", "public-transportation"]);
+const groups = new Set(["about", "advocacy", "contact", "my-work", "writing", "public-transportation"]);
 
 // A metric can arrive after a client-side navigation. Keep the section of
 // the original document, even when hydration starts on a different route.

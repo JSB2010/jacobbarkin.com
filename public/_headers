@@ -18,7 +18,7 @@
 /photos/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
-/projects/*
+/my-work/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 /writing/*
@@ -30,3 +30,6 @@
 
 /writing/airline-deregulation.pdf
   Link: <https://jacobbarkin.com/writing/airline-deregulation>; rel="canonical"
+
+/my-work/emergency/poster.pdf
+  Link: <https://jacobbarkin.com/my-work/emergency>; rel="canonical"

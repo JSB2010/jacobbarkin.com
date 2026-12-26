@@ -50,9 +50,11 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   let page = { width: 0, height: 0, scene: 0, shown: 0, words: 0 };
   let scale = 0, head = 0, floor = 0, drift = 0; // The sky is still this far from its place under the words.
   let dark = document.documentElement.classList.contains("dark");
-  let raf = 0, then = 0;
-  const taken = { writing: stop.branch === "writing", projects: stop.branch === "projects" };
-  const on = { writing: Number(taken.writing), projects: Number(taken.projects) };
+  let raf = 0, then = 0, returnTimer = 0;
+  // The index can be dragged through its categories without adding them to the homepage tour.
+  const lineOf = (stop: Stop) => stop.path === "/my-work" ? "my-work" : stop.branch;
+  const taken = { writing: stop.branch === "writing", "my-work": lineOf(stop) === "my-work" };
+  const on = { writing: Number(taken.writing), "my-work": Number(taken["my-work"]) };
   let drag: { id: number; from: number; last: number; x: number; to: number; origin: Stop; on: Stop | null; pace: number; at: number; moved: boolean } | null = null;
   let hover: Stop | null = null, hiding = 0;
   const lit = { x: 0, t: 0 };
@@ -64,7 +66,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   // Long trips are quicker per mile, and none of them keep anyone waiting.
   const direct = (to: Stop) => 1 + Math.abs(to.x - trip.x) / 11000;
   const fork = (to: Stop) => to.branch ?? forks.find(name => taken[name]);
-  const near = (at: number) => calls(bound.branch).reduce((a, b) => Math.abs(b.x - at) < Math.abs(a.x - at) ? b : a);
+  const near = (at: number) => calls(lineOf(bound)).reduce((a, b) => Math.abs(b.x - at) < Math.abs(a.x - at) ? b : a);
 
   function tell(stop: Stop) {
     told = stop;
@@ -151,14 +153,20 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     // The land below the rails is the page, so match --background.
     const { x } = trip, view: View = {
       width, anchor, x, time, intro, dark, lit, head, floor,
-      on: { writing: smooth(on.writing, 0, 1), projects: smooth(on.projects, 0, 1) },
+      on: { writing: smooth(on.writing, 0, 1), "my-work": smooth(on["my-work"], 0, 1) },
       page: dark ? "#0c1520" : "#ffffff", font: fontFamily,
     };
     draw(c, view, back => travelers(c, view, trip, back, said ?? undefined));
     clouds.style.transform = `translate3d(${-((x * .07 + time * 5) % 900)}px, ${drift}px, 0)`;
     dusk.style.opacity = String(smooth(x, 13600, 16800));
     const named = hover ?? look, half = sign.offsetWidth / 2 + 10;
-    if (named) sign.style.left = clamp((anchor + named.x - x) * canvas.clientWidth / width, half, canvas.clientWidth - half) + "px";
+    if (named) {
+      sign.style.left = clamp((anchor + named.x - x) * canvas.clientWidth / width, half, canvas.clientWidth - half) + "px";
+      // Leave the details along each roofline visible below the category link.
+      sign.style.bottom = named.branch === "my-work"
+        ? Math.min(page.shown - 72, Math.max(page.shown / 2, 306 * scale)) + "px"
+        : "";
+    }
   }
 
   function frame(now: number) {
@@ -202,7 +210,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     let switching = false;
     for (const fork of forks) {
       const [from, to] = branches[fork];
-      taken[fork] = bound.branch === fork || taken[fork] && x > from && x < to;
+      taken[fork] = lineOf(bound) === fork || taken[fork] && x > from && x < to;
       const by = Number(taken[fork]) - on[fork];
       const step = skip ? 1 : dt / .5;
       on[fork] += clamp(by, -step, step);
@@ -213,7 +221,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
 
     // The caption changes halfway there, as the next landmark comes into view.
     const aim = look ?? bound;
-    if (atHome() && !drag?.moved && aim !== told && aim.text && Math.abs(aim.x - x) <= halfway) tell(aim);
+    if (atHome() && !held && !drag?.moved && aim !== told && aim.text && Math.abs(aim.x - x) <= halfway) tell(aim);
     if (onScreen && !held && !hover && said === null) {
       read += dt;
       if (still && intro === 1 && !trip.late) wait += dt;
@@ -235,12 +243,21 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     menu.last = { trip, at: mark.at, riding: mark.riding };
     menu.draw?.();
     if (said !== null && (said += dt) > 2.6) said = null;
-    const riding = !stuck && (busy(trip) && (onScreen || !touring) || look && !atHome() && onScreen);
+    const riding = !stuck && busy(trip) && (onScreen || !touring);
     const moving = riding || said !== null || fitting || drag?.moved || switching || glow || intro < 1 || Math.abs(seat() - anchor) > .5;
     raf = moving || (playing && onScreen) ? requestAnimationFrame(frame) : 0;
+    // A landmark reached by dragging while paused is a still picture. Wait for the
+    // return trip without drawing identical frames for the full seven seconds.
+    if (!raf && onScreen && !stuck && look && !atHome() && !hover) {
+      returnTimer = window.setTimeout(() => {
+        returnTimer = 0;
+        if (onScreen && !drag && !hover) visit(here, direct(here));
+      }, (7 - wait) * 1000);
+    }
   }
   function run() {
     if (raf || !page.width) return;
+    if (returnTimer) { clearTimeout(returnTimer); returnTimer = 0; }
     then = performance.now();
     raf = requestAnimationFrame(frame);
   }
@@ -258,14 +275,21 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     }
     run();
   });
-  resize.observe(canvas);
-  resize.observe(canvas.parentElement!);
-  // A late font or someone's own text settings can wrap the title.
-  const watch = () => { const title = canvas.parentElement!.querySelector("h1"); if (title) resize.observe(title); };
+  // A late font or someone's own text settings can wrap the title. Only watch the current one.
+  const watch = () => {
+    resize.disconnect();
+    resize.observe(canvas);
+    resize.observe(canvas.parentElement!);
+    const title = canvas.parentElement!.querySelector("h1");
+    if (title) resize.observe(title);
+  };
   watch();
   const visible = new IntersectionObserver(entries => {
     onScreen = entries[entries.length - 1].isIntersecting;
     if (onScreen) { paint(); run(); }
+  }, {
+    // The sticky header covers the last part of the scene as it scrolls out of view.
+    rootMargin: window.innerHeight > 384 ? "-68px 0px 0px" : "0px",
   });
   visible.observe(canvas);
 
@@ -283,7 +307,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
   const under = (event: PointerEvent) => {
     const [at, up] = spot(event);
     if (hover && covers(hover, at, up, 50)) return hover;
-    return calls(bound.branch).find(stop => stop.x !== here.x && (stop !== airport || trip.x < home.x) && covers(stop, at, up, 0)) ?? null;
+    return calls(lineOf(bound)).find(stop => stop.x !== here.x && (stop !== airport || trip.x < home.x) && covers(stop, at, up, 0)) ?? null;
   };
   const down = (event: PointerEvent) => {
     if (event.button || !event.isPrimary) return;
@@ -339,7 +363,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     }
     // A swipe always reaches the next stop, and a harder one goes further.
     trip.v = cancelled || event.timeStamp - at > 90 ? 0 : clamp(pace, -2500, 2500);
-    const thrown = x + trip.v * .35, list = calls(bound.branch);
+    const thrown = x + trip.v * .35, list = calls(lineOf(bound));
     let to = near(thrown);
     if (cancelled) to = origin;
     else if (to.x === origin.x && Math.abs(thrown - origin.x) > 90) {
@@ -397,6 +421,7 @@ export function conduct({ canvas, clouds, dusk, sign, stop, point, board }: Part
     },
     stop() {
       cancelAnimationFrame(raf);
+      clearTimeout(returnTimer);
       clearTimeout(hiding);
       menu.last = undefined;
       setRide({ bound: null, look: null, told: null, dragging: false, roomy: false });

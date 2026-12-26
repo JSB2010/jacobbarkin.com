@@ -174,7 +174,7 @@
 }
 
 .index article h3 {
-  font-size: clamp(1.75rem, 2.45vw, 2.375rem);
+  font-size: clamp(min(1.75rem, 13vw), 2.45vw, 2.375rem);
   margin-block: 0.85rem 1.05rem;
   line-height: 1.18;
 }
@@ -199,6 +199,10 @@
   margin-bottom: 0.9rem;
 }
 
+.stories {
+  container-type: inline-size;
+}
+
 .stories li {
   border-top: 1px solid var(--line);
 }
@@ -209,6 +213,11 @@
   align-items: center;
   gap: 0.25rem 0.75rem;
   padding-block: 1rem;
+}
+
+@container (width < 27rem) {
+  .stories a { grid-template-columns: 1fr auto; }
+  .stories time { grid-column: 1 / -1; }
 }
 
 .stories strong {
@@ -248,8 +257,7 @@
 
 @media (max-width: 70rem) {
   .opening, .archive, .paper { column-gap: 4%; }
-  .stories a { grid-template-columns: 1fr auto; padding-block: 0.7rem; }
-  .stories time { grid-column: 1 / -1; }
+  .stories a { padding-block: 0.7rem; }
   .feature { grid-template-columns: minmax(0, 60fr) minmax(0, 40fr); }
 }
 
@@ -260,8 +268,7 @@
   }
   .archive { gap: 2rem; }
   .feature figure { max-width: 16rem; }
-  .stories a { grid-template-columns: 8.5rem 1fr auto; padding-block: 1rem; }
-  .stories time { grid-column: auto; }
+  .stories a { padding-block: 1rem; }
   .roles li:last-child { padding-right: 0; }
 }
 
@@ -290,7 +297,6 @@
     gap: 0.9rem;
   }
   .feature figure { max-width: 13rem; }
-  .stories a { grid-template-columns: 1fr auto; padding-block: 0.85rem; }
-  .stories time { grid-column: 1 / -1; }
+  .stories a { padding-block: 0.85rem; }
   .paper { gap: 1.2rem; }
 }

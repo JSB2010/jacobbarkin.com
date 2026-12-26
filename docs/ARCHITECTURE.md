@@ -28,9 +28,13 @@ flowchart LR
 
 The [root layout](../src/app/layout.tsx) loads the local Inter font, navigation, theme provider, skip link and shared metadata. The styling combines Tailwind CSS 4, shared CSS variables and page-specific CSS modules. Interactive components handle the mobile menu, theme choice, print reader, project carousel, screenshot dialogs and contact form.
 
-The [writing collection](../src/app/writing/collection.ts) supplies issue dates and paper metadata. The dynamic writing route generates a static page for each listed slug. The transit research page remains at `/public-transportation`. [The project list](../src/app/projects/projects.ts) supplies the carousel, live links and project metadata. Individual routes control each case study’s layout. [The archive list](../src/app/projects/archive/archive.ts) supplies the cards and metadata for older projects under `/projects/archive`. The [page directory](../src/app/site-pages.ts) includes all three collections and feeds both the [HTML sitemap](../src/app/sitemap/page.tsx) and the [XML sitemap](../src/app/sitemap.ts).
+The [writing collection](../src/app/writing/collection.ts) supplies issue dates and paper metadata. The dynamic writing route generates a static page for each listed slug. The transit research page remains at `/public-transportation`.
 
-The GitHub directory starts with [reviewed public repositories](../src/app/projects/github-data.ts). [The public API](../src/app/api/github-repos/route.ts) checks repository identity, ownership and visibility before refreshing language and last-push dates. It caches successful results for an hour in the current Worker instance. A failed refresh returns the previous snapshot or the bundled list.
+[My Work](../src/app/my-work/catalog.ts) combines [featured and school, community and personal work](../src/app/my-work/projects.ts) with [the archive](../src/app/my-work/archive/archive.ts). The [categories](../src/app/my-work/collections.ts) determine section order and train stops. Each story has its own layout. [WorkArticle](../src/app/my-work/work-article.tsx) supplies the structured breadcrumb and up to two other stories in its category. The train then visits the next category, or About after Archive. The [page directory](../src/app/site-pages.ts) feeds the [HTML sitemap](../src/app/sitemap/page.tsx) and [XML sitemap](../src/app/sitemap.ts). Only the human-readable map includes section links.
+
+Old URLs under `/projects` redirect permanently to `/my-work`, including the renamed Café Checkout and Emergency pages. Both archive index URLs redirect to `/my-work#archive`. The Personal section still accepts links to `#for-fun`.
+
+The GitHub directory starts with [reviewed public repositories](../src/app/my-work/github-data.ts). [The public API](../src/app/api/github-repos/route.ts) checks repository identity, ownership and visibility before refreshing language and last-push dates. It caches successful results for an hour in the current Worker instance. A failed refresh returns the previous snapshot or the bundled list.
 
 ## Contact and admin
 

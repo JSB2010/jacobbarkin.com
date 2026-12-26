@@ -18,8 +18,8 @@
   background: linear-gradient(#0ba5ec, #00a6af, #33bc84);
 }
 .map a { color: var(--ink); }
-.station { position: relative; }
-.station a {
+.platform { position: relative; }
+.platform a {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -30,7 +30,7 @@
   letter-spacing: -.03em;
   line-height: 1.2;
 }
-.station a::after {
+.platform a::after {
   content: "";
   position: absolute;
   top: calc(var(--row) / 2 - 13px);
@@ -41,17 +41,17 @@
   border-radius: 50%;
   background: radial-gradient(circle, var(--background) 5px, #0a94b4 5.75px);
 }
-.station a[aria-current]::after { background: #0a94b4; }
-.station small { display: block; color: var(--green); font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
-.station canvas {
+.platform a[aria-current]::after { background: #0a94b4; }
+.platform small { display: block; color: var(--green); font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
+.platform canvas {
   order: -1;
   flex: none;
-  width: 6.75rem;
+  width: min(6.75rem, 32cqi);
   aspect-ratio: 7 / 4;
   border-radius: .7rem;
   background: linear-gradient(#0a3f82, #0d66ab 38%, #2b97c6 66%, #a5dbe2 88%);
 }
-:global(.dark) .station canvas { background: linear-gradient(#050b1a, #0c1a3e 42%, #223768 72%, #6b5577 92%); }
+:global(.dark) .platform canvas { background: linear-gradient(#050b1a, #0c1a3e 42%, #223768 72%, #6b5577 92%); }
 /* What we take to get here. */
 .ride {
   position: absolute;
@@ -68,76 +68,156 @@
 }
 .tracks { display: none; }
 
-.branch { position: relative; padding: 36px 0 1.5rem 2.75rem; }
-/* Out from under the main line, across, then down. */
+/* Each branch leaves its station's trunk on a curved turnout. */
+.column {
+  --indent: 1.5rem;
+  --label: 1.4rem;
+  position: relative;
+}
+.branch { position: relative; padding: 0 0 1.25rem var(--indent); }
 .branch::before, .branch::after {
   content: "";
   position: absolute;
-  z-index: -1;
+  left: 0;
   top: 0;
-  left: calc(var(--middle) - var(--rail) / 2);
-  width: 21px;
-  height: 22px;
-  border: solid var(--track);
-  border-width: 0 0 var(--rail) var(--rail);
-  border-bottom-left-radius: 16px;
+  border-left: 6px solid var(--trunk);
 }
+.branch::before { bottom: 0; }
 .branch::after {
-  top: 14px;
-  left: calc(var(--middle) - var(--rail) / 2 + 21px);
-  width: calc(2.75rem - 22px);
-  border-width: var(--rail) var(--rail) 0 0;
-  border-radius: 0 16px 0 0;
+  width: calc(var(--indent) + 3px);
+  height: calc(1.375rem + 3px);
+  border-bottom: 6px solid var(--trunk);
+  border-bottom-left-radius: 1.125rem;
 }
-.branch :is(h2, li) { position: relative; padding-left: 1.75rem; }
-.branch h2 { padding-block: .35rem .5rem; font-size: 1.375rem; }
+.branch:last-child::before { display: none; }
+@container (width < 37rem) {
+  .column:not(:last-child) .branch:last-child::before { display: block; }
+}
+.branch :is(h2, li) { position: relative; padding-left: var(--label); }
+.branch h2 {
+  display: flex;
+  align-items: center;
+  font-size: 1.3125rem;
+  min-height: 2.75rem;
+}
+.branch h2 a {
+  display: inline-flex;
+  gap: .25em;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.branch h2 svg { flex: none; color: var(--subtle); }
 .branch :is(h2, li)::before {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--rail);
+  inset: 0 auto 0 1px;
+  width: 4px;
   background: var(--track);
 }
-.branch li:last-child::before { bottom: auto; height: 1.35rem; }
-.branch li::after {
+.branch h2::before { top: 1.375rem; }
+.branch li:last-child::before { bottom: auto; height: 1.375rem; }
+.branch :is(h2, li)::after {
   content: "";
   position: absolute;
-  top: .725rem;
-  left: calc(var(--rail) / 2 - 10px);
-  width: 20px;
-  height: 20px;
-  border: 5px solid var(--track);
+  z-index: 1;
+  top: 1.375rem;
+  left: 3px;
+  transform: translate(-50%, -50%);
+  width: 15px;
+  height: 15px;
+  border: 4px solid var(--track);
   border-radius: 50%;
   background: var(--background);
 }
-.branch a {
+.branch h2::after { width: 21px; height: 21px; border-width: 6px; }
+.branch li a {
   display: block;
-  padding-block: .55rem;
+  padding-block: .625rem;
   font-size: 1.0625rem;
   font-weight: 550;
-  line-height: 1.5;
+  line-height: 1.5rem;
   text-wrap: pretty;
 }
 
+/* On the vertical map, leave room for the line beside the main railway. */
+@container (width < 58rem) {
+  .column { --offset: 2rem; margin-left: var(--offset); }
+  .column:nth-child(2) { padding-top: 1.25rem; }
+  .column:nth-child(2)::before, .column:nth-child(2)::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: calc(100% - 3px);
+    width: calc(var(--offset) - var(--middle) + 6px);
+    height: calc(1rem + 3px);
+    border: solid var(--trunk);
+    border-width: 0 0 6px 6px;
+    border-bottom-left-radius: .875rem;
+  }
+  .column:nth-child(2)::after {
+    top: calc(1rem - 3px);
+    right: calc(100% - 6px);
+    width: 12px;
+    height: .75rem;
+    border-width: 6px 6px 0 0;
+    border-radius: 0 .375rem 0 0;
+  }
+}
+
+/* At high text zoom, keep the linework compact and stack each station's art above its name. */
+@container (width < 16rem) {
+  .platform a { flex-direction: column; align-items: flex-start; gap: .3rem; padding: .5rem 0 .5rem 36px; }
+  .platform canvas { width: 90px; }
+  .column { --offset: 32px; --indent: 16px; --label: 18px; }
+  .branch h2 { font-size: 1.08rem; }
+}
+
+/* On tablets the main line stays vertical, with room for both My Work tracks. */
+@container (37rem <= width < 58rem) {
+  .station { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .platform, .column:nth-child(2):last-child { grid-column: 1 / -1; }
+  .column + .column { padding-top: 1.25rem; }
+  .column + .column::before {
+    content: "";
+    position: absolute;
+    top: calc(1rem - 3px);
+    right: calc(100% - 6px);
+    width: calc(100% + 2rem + 6px);
+    height: .75rem;
+    border: solid var(--trunk);
+    border-width: 6px 6px 0 0;
+    border-radius: 0 .75rem 0 0;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .map a:hover { color: var(--blue); }
+  .map a:hover, .branch h2 a:hover svg { color: var(--blue); }
   .branch a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 }
 
 /* With room for it, the main line runs across the top with the land standing on it. */
 @container (width >= 58rem) {
-  .map { display: grid; grid-template-columns: repeat(35, minmax(0, 1fr)); align-items: start; }
+  .map { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: start; }
   .map::before { display: none; }
-  .station { grid-row: 1; grid-column: span 5; align-self: end; z-index: 1; padding: 0 .4rem 6px; }
-  .station a { flex-direction: column; gap: .7rem; min-height: 0; padding: 0; text-align: center; }
-  .station a > span { display: flex; flex-direction: column-reverse; }
-  .station a::after { top: auto; bottom: -13px; left: calc(50% - 13px); }
-  .station canvas { order: 0; width: 100%; border-radius: .7rem .7rem 0 0; }
+  .station { display: contents; }
+  .platform { grid-row: 1; align-self: end; z-index: 1; padding: 0 .4rem 6px; }
+  .platform a { flex-direction: column; gap: .7rem; min-height: 0; padding: 0; text-align: center; }
+  .platform a > span { display: flex; flex-direction: column-reverse; }
+  .platform a::after { top: auto; bottom: -13px; left: calc(50% - 13px); }
+  .platform canvas { order: 0; width: 100%; border-radius: .7rem .7rem 0 0; }
   .ride { inset: auto auto 0 0; transform: translate(-50%, 50%); width: 32px; height: 32px; }
   .tracks { display: block; position: relative; grid-row: 2; grid-column: 1 / -1; }
   .tracks::before { content: ""; position: absolute; inset: -4px 0 auto; height: var(--rail); border-radius: 4px; background: var(--route); }
-  .tracks svg { display: block; width: 100%; }
-  /* Line up with the end of the track above, 11 of the drawing's 1,224 units in. */
-  .branch { grid-row: 3; grid-column: span 7; margin-left: calc(.9cqi - 4px); padding: 0 1.25rem 0 0; }
-  .branch::before, .branch::after { display: none; }
+  .tracks svg { display: block; width: 100%; overflow: visible; stroke-linecap: round; }
+  /* 7 of the drawing's 700 units in, minus half the trunk width. */
+  .column {
+    grid-row: 3;
+    grid-column: var(--start) / span 2;
+    margin-left: calc(1cqi - 3px);
+    padding-right: 1.25rem;
+  }
+  .station:first-child .column { --indent: 0px; grid-column: var(--start); padding-right: 0; }
+  .station:first-child .branch::after { display: none; }
+  .station:first-child .branch h2::before { top: 0; }
 }

@@ -1,9 +1,11 @@
 // The whole site is one railway. The main line calls at the sections in the menu.
-// Projects and pieces of writing sit on branches that leave their section's
+// My work and writing sit on branches that leave their section's
 // station and join the main line again further on, so we skip them on the way past.
 // Positions are in the scene's own units.
 
-export type Branch = "writing" | "projects";
+import { workPath, workSections } from "@/app/my-work/collections";
+
+export type Branch = "writing" | "my-work";
 export interface Stop {
   x: number;
   place: string; // What's there. Visitors only see the label.
@@ -16,15 +18,27 @@ export interface Stop {
 
 export const branches: Record<Branch, readonly [from: number, to: number]> = {
   writing: [3510, 7000],
-  projects: [8110, 13380],
+  "my-work": [8110, 13560],
 };
 
 // Reach the airport by exploring past Home. Only the six regular sections
 // get menu entries and a turn on the automatic tour.
 export const airport: Stop = {
   x: -1800, path: "/sitemap", label: "Sitemap", place: "Denver International Airport",
-  text: "Looking for something? The sitemap lists my writing, projects and the other pages on this site.",
+  text: "Looking for something? The sitemap lists my writing, my work and the other pages on this site.",
 };
+// Every story in a category shares its landmark.
+const places = {
+  featured: "Main street", "kent-denver": "Campus", community: "AmeriTowne",
+  personal: "Lookout", archive: "Garage",
+};
+const workStops = workSections.map((group, i): Stop => ({
+  x: 8990 + 920 * i, path: `/my-work#${group.id}`, label: group.title, place: places[group.id], branch: "my-work",
+}));
+const workPages = new Map(workSections.flatMap((group, i) =>
+  group.slugs.map(slug => [workPath(group.id, slug), workStops[i]] as const)
+));
+
 export const stops: Stop[] = [
   airport,
   { x: 0, path: "/", label: "Home", place: "Union Station",
@@ -36,14 +50,9 @@ export const stops: Stop[] = [
   { x: 4400, path: "/writing#reporting", label: "The Advocate", place: "Newsstand", branch: "writing" },
   { x: 5200, path: "/writing#research", label: "Research", place: "Library", branch: "writing" },
   { x: 6080, path: "/public-transportation", label: "Transit research", place: "RTD’s workshop", branch: "writing" },
-  { x: 7900, path: "/projects", label: "Projects", place: "My laptop", title: "Projects",
+  { x: 7900, path: "/my-work", label: "My Work", place: "My laptop", title: "My Work",
     text: "I build software for schools, nonprofits and businesses in Colorado." },
-  { x: 9050, path: "/projects/kenzis", label: "Kenzi’s Causes", place: "Toy Shop", branch: "projects" },
-  { x: 9780, path: "/projects/kent-denver-alerts", label: "Kent Denver Alerts", place: "Late start", branch: "projects" },
-  { x: 10500, path: "/projects/lucky-sparrow", label: "Lucky Sparrow Mahjong", place: "Mahjong table", branch: "projects" },
-  { x: 11250, path: "/projects/crestmoor", label: "Crestmoor Park HOA", place: "Crestmoor Park", branch: "projects" },
-  { x: 11980, path: "/projects/safe-online-exam", label: "Safe Online Exam", place: "Exam room", branch: "projects" },
-  { x: 12640, path: "/projects/archive", label: "Project archive", place: "Workbench", branch: "projects" },
+  ...workStops,
   { x: 15650, path: "/about", label: "About", place: "Breckenridge", title: "About me",
     text: "I love being outside in Colorado, whether I’m skiing, biking or running." },
   { x: 17525, path: "/contact", label: "Contact", place: "Boreas Pass", title: "Get in touch",
@@ -71,8 +80,7 @@ export function stopFor(path: string): Stop | null {
   if (utilities.has(path)) return airport;
   if (papers.has(path)) return at("Library");
   if (section === "writing") return at("Newsstand");
-  if (path.startsWith("/projects/archive/")) return at("Workbench");
-  return at("End of the line");
+  return workPages.get(path) ?? at("End of the line");
 }
 
 /** The menu item a stop belongs to. */

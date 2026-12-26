@@ -8,10 +8,23 @@ mkdirSync(dir, { recursive: true });
 const budgets = { accessibility: 95, "best-practices": 90, seo: 90 };
 const categories = ["performance", ...Object.keys(budgets)];
 const profiles = [];
-for (const path of ["/", "/projects", "/writing", "/contact"]) {
+const paths = new Set(["/", "/my-work", "/writing", "/contact"]);
+if (process.argv.includes("--all")) {
+  const response = await fetch(origin + "/sitemap.xml", { redirect: "error", signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error("Sitemap returned " + response.status);
+  const xml = await response.text();
+  // Use only local routes. Never fetch the production URLs in the sitemap.
+  for (const [, location] of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    const { pathname } = new URL(location);
+    if (pathname !== "/" && !/^(\/[a-z0-9-]+)+$/.test(pathname)) throw new Error("Unexpected route " + pathname);
+    paths.add(pathname);
+  }
+  if (!paths.has("/sitemap")) throw new Error("Missing HTML sitemap in the route list");
+}
+for (const path of paths) {
   for (const mode of ["mobile", "desktop"]) {
-    const repeat = mode === "mobile" && (path === "/" || path === "/projects");
-    const prefix = dir + "/" + (path.slice(1) || "home") + "-" + mode;
+    const repeat = mode === "mobile" && (path === "/" || path === "/my-work");
+    const prefix = dir + "/" + (path.slice(1).replaceAll("/", "--") || "home") + "-" + mode;
     profiles.push({ path, mode, prefix, repeat, minimum: repeat ? 90 : 80, samples: [] });
     // Remove only this script's reports, including the old unnumbered format.
     for (const suffix of ["", "-1", "-2", "-3"]) {
@@ -43,6 +56,22 @@ function checkHomeAssets(report, mode, label) {
   }
 }
 
+// A closed viewer must not undo the transfer savings from a responsive preview.
+function checkWorkAssets(report, path, label) {
+  const images = report.audits["network-requests"].details.items
+    .filter(item => item.transferSize > 0 && item.resourceType === "Image")
+    .map(item => new URL(item.url).pathname);
+  if (path === "/my-work" && !images.some(src => src.startsWith("/my-work/cards/mobile/"))) {
+    throw new Error(label + " missing the mobile featured image");
+  }
+  for (const src of images) {
+    const original = src.replace(/^\/my-work\/(cards\/)?(?:small|mobile)\//, "/my-work/$1");
+    if (original !== src && images.includes(original)) {
+      throw new Error(label + " downloaded both preview and original " + original);
+    }
+  }
+}
+
 function measure({ path, mode, prefix }, run) {
   const file = prefix + "-" + run + ".json";
   const label = `${path} ${mode} run ${run}`;
@@ -54,12 +83,17 @@ function measure({ path, mode, prefix }, run) {
   ], { stdio: "inherit", timeout: 120_000 });
   const report = JSON.parse(readFileSync(file, "utf8"));
   if (report.runtimeError) throw new Error(report.runtimeError.message);
+  if (report.finalDisplayedUrl !== origin + path || report.audits["http-status-code"].score !== 1) {
+    throw new Error(label + " did not load the expected page");
+  }
   if (path === "/") checkHomeAssets(report, mode, label);
+  if (mode === "mobile" && path.startsWith("/my-work")) checkWorkAssets(report, path, label);
   const metrics = {
     benchmark: report.environment.benchmarkIndex,
     bytes: report.audits["total-byte-weight"].numericValue,
     LCP_ms: report.audits["largest-contentful-paint"].numericValue,
     TBT_ms: report.audits["total-blocking-time"].numericValue,
+    CLS: report.audits["cumulative-layout-shift"].numericValue,
   };
   for (const category of categories) {
     const score = report.categories[category].score;

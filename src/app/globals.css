@@ -195,7 +195,7 @@
 @layer components {
   .wrap { width: min(76.5rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
   .eyebrow { color: var(--green); font-size: 1rem; font-weight: 550; line-height: 1.5; letter-spacing: -.01em; }
-  .display { font-size: clamp(2.75rem, 5vw, 4.5rem); line-height: 1.07; letter-spacing: -.05em; }
+  .display { font-size: clamp(min(2.75rem, 20vw), 5vw, 4.5rem); line-height: 1.07; letter-spacing: -.05em; }
   .lead { font-size: clamp(1.25rem, 1.6vw, 1.4375rem); line-height: 1.55; color: var(--muted-ink); letter-spacing: -.02em; }
   .gradient-text {
     background-image: var(--brand);

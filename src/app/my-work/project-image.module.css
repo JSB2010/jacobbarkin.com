@@ -1,0 +1,124 @@
+.figure { min-width: 0; margin: 0; }
+.unavailable {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .5rem;
+  height: 100%;
+  padding: .8rem;
+  background: var(--wash);
+  color: var(--muted-ink);
+  text-align: center;
+  font-size: 1rem;
+}
+.figure > .unavailable { height: auto; border-radius: .75rem; }
+.unavailable + figcaption { padding-right: 0; }
+.preview {
+  display: block;
+  width: 100%;
+  padding: 0;
+  position: relative;
+  cursor: zoom-in;
+  background: transparent;
+  border-radius: .75rem;
+  overflow: visible;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.preview picture, .preview img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.preview span {
+  position: absolute;
+  top: calc(100% + .5rem);
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--background);
+  border: 1px solid var(--line);
+}
+.figure figcaption { margin-top: .8rem; padding-right: 3.5rem; min-height: 2.6rem; font-size: 1rem; line-height: 1.55; text-wrap: pretty; }
+.viewer {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(96vw, 110rem);
+  height: min(94dvh, 85rem);
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  color: white;
+  border: 0;
+  overflow: hidden;
+}
+.viewer[open] { display: flex; flex-direction: column; container-type: inline-size; }
+.viewer::backdrop { background: #07111d; }
+:global(html):has(.viewer[open]) { overflow: hidden; }
+/* The controls also provide keyboard access to a long, scrolling caption. */
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  flex: none;
+  max-height: max(72px, 28dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.tools {
+  position: sticky;
+  top: 0;
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 8px;
+  background: #07111d;
+}
+.toolbar p {
+  margin: 0;
+  padding: 1rem .5rem;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+@container (width < 18rem) {
+  .toolbar { grid-template-columns: minmax(0, 1fr); max-height: max(118px, 38dvh); }
+  .tools { grid-column: 1; }
+  .toolbar p { padding-block: 0 .5rem; }
+}
+.toolbar button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #b5c5d3;
+  border-radius: 50%;
+  color: white;
+}
+.toolbar button:first-of-type { order: 2; }
+.toolbar button:focus-visible { outline-color: white; }
+.fit, .zoom {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* Round the pixels of the fitted screenshot itself, even in a taller or wider dialog. */
+.fit > img { margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; }
+.fit > img, .zoom > img { border-radius: .75rem; }
+.toolbar:focus-visible, .zoom:focus-visible { outline: 3px solid white; outline-offset: -3px; }
+.zoom > img { margin: auto; flex: none; width: auto; min-width: 150%; max-width: none; height: auto; }
+@media (scripting: none) { .toolbar button:last-of-type { display: none; } }
+@media (hover: hover) {
+  .preview:hover span, .toolbar button:hover { background: #006aa0; color: white; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .viewer[open] { animation: open 165ms var(--ease-out); }
+  .preview span { transition: background-color 140ms; }
+}
+@keyframes open { from { opacity: 0; transform: scale(.99); } }
+@media print { .preview span { display: none; } }

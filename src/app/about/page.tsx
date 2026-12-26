@@ -2,6 +2,7 @@ import { ArrowRight, ChevronDown, GraduationCap, MountainSnow, PawPrint } from "
 import Image from "next/image";
 import Link from "next/link";
 import { ProfileJsonLd } from "@/components/json-ld";
+import { ExternalLink } from "@/components/external-link";
 import { pageMetadata } from "@/lib/page-metadata";
 import { classOf, schoolYears } from "./school-years";
 import styles from "./about.module.css";
@@ -32,7 +33,9 @@ function SchoolYears() {
             <p>
               I had my bar mitzvah in Israel in 2023. One of the ways I stay
               connected to my Jewish community at school is by co-leading
-              Kent Denver’s Jewish Affinity Group.
+              Kent Denver’s Jewish Affinity Group. Two years after my own
+              ceremony I got to help with <Link href="/my-work/archive/eli-barkin">my
+              brother Eli’s Be Mitzvah</Link> by building his RSVP site.
             </p>
           </div>
         </div>
@@ -110,8 +113,9 @@ export default function AboutPage() {
         </picture>
         <div className={styles.prose}>
           <p>
-            One thing I love about building software at my own school is that I know
-            the people who use it. I built <Link href="/projects/kent-denver-alerts">Kent
+            One thing I love about building <Link href="/my-work#kent-denver">software
+            at my own school</Link> is that I know
+            the people who use it. I built <Link href="/my-work/kent-denver-alerts">Kent
             Denver Alerts</Link> so the school can reach students, staff and families
             quickly, whether it’s announcing a late start on a snowy morning or
             sharing instructions during an emergency. My family gets those messages, too.
@@ -134,7 +138,7 @@ export default function AboutPage() {
         <div className={styles.prose}>
           <h2 id="story">My story</h2>
           <p>
-            I was born with <a href="https://www.nhs.uk/conditions/albinism/">albinism</a>,
+            I was born with <ExternalLink href="https://www.nhs.uk/conditions/albinism/">albinism</ExternalLink>,
             a genetic condition that affects how much melanin my body makes.
             Melanin gives my skin, hair and eyes their color and helps my eyes
             develop. For me, having less of this pigment means I have reduced
@@ -156,7 +160,7 @@ export default function AboutPage() {
           </p>
           <p>
             I wanted parents to have that same independence when they signed
-            up for <Link href="/projects/kenzis">Toy Shop at Kenzi’s Causes</Link>,
+            up for <Link href="/my-work/kenzis">Toy Shop at Kenzi’s Causes</Link>,
             even if they’d rarely filled out a form online. What if someone had
             to put down their phone to go find a document? I designed the site
             so they could see what they’d already done and pick up where they
@@ -207,7 +211,9 @@ export default function AboutPage() {
             <figure>
               <Image src="/photos/display/skiing.webp" width={1360} height={1813} unoptimized
                 alt="On skis above a snowy valley, with a camera mounted on my helmet." />
-              <figcaption>On the slopes</figcaption>
+              <figcaption><Link className="text-link" href="/my-work/poverlay">
+                What my GoPro saw <ArrowRight size={17} aria-hidden />
+              </Link></figcaption>
             </figure>
             <figure>
               <Image src="/photos/display/biking.webp" width={1360} height={1570} unoptimized

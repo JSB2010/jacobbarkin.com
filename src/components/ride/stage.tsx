@@ -59,7 +59,9 @@ function Scene({ stop }: { stop: Stop }) {
       if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (link.target || link.hasAttribute("download") || link.origin !== location.origin) return;
       const to = stopFor(link.pathname);
-      if (to && (link.pathname !== location.pathname || !link.hash)) conductor.current?.depart(to);
+      if (to && (link.pathname !== location.pathname || !link.hash || sign.current?.contains(link))) {
+        conductor.current?.depart(to);
+      }
     };
     document.addEventListener("click", click, true);
     return () => {
@@ -80,9 +82,15 @@ function Scene({ stop }: { stop: Stop }) {
     const frame = requestAnimationFrame(() => {
       if (!left && !far()) return;
       const top = scrollY;
+      // Next can align a section link before the scene has changed height.
+      // Keep that heading aligned, but preserve a restored history position.
+      const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+      const aligned = target && Math.abs(target.getBoundingClientRect().top -
+        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) < 2;
       stage.current?.getAnimations({ subtree: true }).forEach(animation => animation.finish());
       conductor.current?.cut();
-      scrollTo({ top, behavior: "instant" }); // Browsers scroll along with content that moves.
+      if (aligned) target.scrollIntoView({ behavior: "instant" });
+      else scrollTo({ top, behavior: "instant" }); // Browsers scroll along with content that moves.
     });
     return () => cancelAnimationFrame(frame);
   }, [stop]);
@@ -129,8 +137,13 @@ const Title = ({ stop }: { stop: Stop }) => stop === home ? <>Hi, I’m <span>Ja
 function Platform({ conductor, open, moved }: { conductor: RefObject<Conductor | null>; open: boolean; moved: boolean }) {
   const platform = useRef<HTMLDivElement>(null);
   const { told: latest } = useRide(), told = latest ?? home, to = told === home ? about : told;
-  const hold = (on: boolean) => () => conductor.current?.hold(on);
-  const still = { onPointerEnter: hold(true), onPointerLeave: hold(false) };
+  // Moving the pointer off a focused link must not let its destination change.
+  const attention = useRef({ pointer: false, focus: false });
+  const hold = (kind: keyof typeof attention.current, on: boolean) => () => {
+    attention.current[kind] = on;
+    conductor.current?.hold(attention.current.focus || attention.current.pointer);
+  };
+  const still = { onPointerEnter: hold("pointer", true), onPointerLeave: hold("pointer", false) };
 
   // Opens and closes along with the scene above it, so the page below never jumps.
   useLayoutEffect(() => {
@@ -149,7 +162,7 @@ function Platform({ conductor, open, moved }: { conductor: RefObject<Conductor |
             <p key={stop.x} {...still} data-told={stop === told ? "" : undefined} data-gone={stop.x < told.x ? "" : undefined}>{stop.text}</p>
           ))}
         </div>
-        <Link href={to.path!} className="cta" {...still} onFocus={hold(true)} onBlur={hold(false)}>
+        <Link href={to.path!} className="cta" {...still} onFocus={hold("focus", true)} onBlur={hold("focus", false)}>
           <span key={to.x} data-changed={latest ? "" : undefined}>{to === about ? "About me" : to.label}</span> <ArrowRight size={20} aria-hidden />
         </Link>
       </div>

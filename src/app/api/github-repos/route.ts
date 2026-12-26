@@ -1,4 +1,4 @@
-import { selectedRepositories, type PublicRepository } from "@/app/projects/github-data";
+import { selectedRepositories, type PublicRepository } from "@/app/my-work/github-data";
 
 export const dynamic = "force-dynamic";
 

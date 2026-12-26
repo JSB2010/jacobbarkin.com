@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { ExternalLink } from "@/components/external-link";
 import styles from "./papers.module.css";
 
 // Render the supplied papers as static text. The originals retain their cover
@@ -194,7 +195,7 @@ export function AirlinePaper() {
           Bureau of Transport and Communications Economics, <cite>Deregulation of Domestic
           Aviation-the First Year</cite>, by Bureau of Transport and Communications Economics,
           report no. 73, xiv-xv, 1991, accessed March 20, 2025,{" "}
-          <a href="https://www.bitre.gov.au/sites/default/files/report_073.pdf">Australian transport report 73 (PDF)</a>.
+          <ExternalLink href="https://www.bitre.gov.au/sites/default/files/report_073.pdf">Australian transport report 73 (PDF)</ExternalLink>.
         </Footnote>
         <Footnote number={2}>
           Tamer Çetin and Kadir Y. Eryigit, "Estimating the Economic Effects of Airline
@@ -204,7 +205,7 @@ export function AirlinePaper() {
         <Footnote number={3}>
           Fred Smith and Braden Cox, "Airline Deregulation," Econlib, last modified 2024,
           accessed April 6, 2025,{" "}
-          <a href="https://www.econlib.org/library/Enc/AirlineDeregulation.html">Econlib on airline deregulation</a>.
+          <ExternalLink href="https://www.econlib.org/library/Enc/AirlineDeregulation.html">Econlib on airline deregulation</ExternalLink>.
         </Footnote>
         <Footnote number={4}>
           Ibid
@@ -216,7 +217,7 @@ export function AirlinePaper() {
         </Footnote>
         <Footnote number={6}>
           Daniel P. Kaplan, <cite>Deregulating the Airlines</cite> (Mit Press, 1985), 5,{" "}
-          <a href="https://www.google.com/books/edition/_/kwc6AQAAMAAJ?hl=en&amp;gbpv=1">Kaplan’s book on Google Books</a>.
+          <ExternalLink href="https://www.google.com/books/edition/_/kwc6AQAAMAAJ?hl=en&amp;gbpv=1">Kaplan’s book on Google Books</ExternalLink>.
         </Footnote>
         <Footnote number={7}>
           Bureau of Transport and Communications Economics, <cite>Deregulation of
@@ -239,7 +240,7 @@ export function AirlinePaper() {
           Bureau of Transport and Communications Economics. <cite>Deregulation of Domestic
           Aviation-the First Year</cite>. By Bureau of Transport and Communications Economics.
           Report no. 73. 1991. Accessed March 20, 2025.{" "}
-          <a href="https://www.bitre.gov.au/sites/default/files/report_073.pdf">Australian transport report 73 (PDF)</a>.
+          <ExternalLink href="https://www.bitre.gov.au/sites/default/files/report_073.pdf">Australian transport report 73 (PDF)</ExternalLink>.
         </li>
         <li>
           Çetin, Tamer, and Kadir Y. Eryigit. "Estimating the Economic Effects of Airline
@@ -248,7 +249,7 @@ export function AirlinePaper() {
         </li>
         <li>
           Kaplan, Daniel P. <cite>Deregulating the Airlines</cite>. MIT Press, 1985.{" "}
-          <a href="https://www.google.com/books/edition/_/kwc6AQAAMAAJ?hl=en&amp;gbpv=1">Kaplan’s book on Google Books</a>.
+          <ExternalLink href="https://www.google.com/books/edition/_/kwc6AQAAMAAJ?hl=en&amp;gbpv=1">Kaplan’s book on Google Books</ExternalLink>.
         </li>
         <li>
           Oum, Tae Hoon, W.T. Stanbury, and Michael W. Tretheway. "Airline Deregulation in
@@ -258,7 +259,7 @@ export function AirlinePaper() {
         <li>
           Smith, Fred, and Braden Cox. "Airline Deregulation." Econlib. Last modified 2024.
           Accessed April 6, 2025.{" "}
-          <a href="https://www.econlib.org/library/Enc/AirlineDeregulation.html">Econlib on airline deregulation</a>.
+          <ExternalLink href="https://www.econlib.org/library/Enc/AirlineDeregulation.html">Econlib on airline deregulation</ExternalLink>.
         </li>
       </ul>
     </>
@@ -440,7 +441,7 @@ export function GazaPaper() {
           Marco Rubio, "Two-Year Anniversary of October 7th Attaidentify problems with other
           policies, and propose a plan to rebuild the region, leadingck," news release,
           October 7, 2025, accessed March 9, 2026,{" "}
-          <a href="https://www.state.gov/releases/office-of-the-spokesperson/2025/10/two-year-anniversary-of-october-7th-attack">State Department anniversary statement</a>.
+          <ExternalLink href="https://www.state.gov/releases/office-of-the-spokesperson/2025/10/two-year-anniversary-of-october-7th-attack">State Department anniversary statement</ExternalLink>.
           <aside className={styles.editorial}>
             <strong>Web edition note.</strong> The title above contains extra text in the{" "}
             <a href="/writing/postwar-gaza.pdf#page=2">original PDF</a>. See the{" "}
@@ -450,23 +451,23 @@ export function GazaPaper() {
         <Footnote number={2}>
           Anjali Layman, <cite>The Israel-Palestine Conflict Overview: A Two-State
           Solution?</cite>, 1-2, 2024, accessed March 1, 2026,{" "}
-          <a href="https://cssh.northeastern.edu/internationalcenter/wp-content/uploads/sites/41/2025/05/Layman.pdf">Layman’s conflict overview (PDF)</a>.
+          <ExternalLink href="https://cssh.northeastern.edu/internationalcenter/wp-content/uploads/sites/41/2025/05/Layman.pdf">Layman’s conflict overview (PDF)</ExternalLink>.
         </Footnote>
         <Footnote number={3}>
           Delaney Soliday and Shivane Anand, After the Deal, 7-8, December 2025, accessed
           February 22, 2026,{" "}
-          <a href="https://s3.us-east-1.amazonaws.com/files.cnas.org/documents/After-the-Deal_Final_2025-12-16-155414_qrij.pdf">After the Deal (PDF)</a>.
+          <ExternalLink href="https://s3.us-east-1.amazonaws.com/files.cnas.org/documents/After-the-Deal_Final_2025-12-16-155414_qrij.pdf">After the Deal (PDF)</ExternalLink>.
         </Footnote>
         <Footnote number={4}>
           Donald J. Trump, "White House Press Release - President Donald J. Trump's
           Comprehensive Plan to End the Gaza Conflict," news release, September 29, 2025,
           accessed February 22, 2026,{" "}
-          <a href="https://documents.un.org/doc/undoc/gen/n25/316/36/pdf/n2531636.pdf">Gaza plan in the UN document (PDF)</a>. If.
+          <ExternalLink href="https://documents.un.org/doc/undoc/gen/n25/316/36/pdf/n2531636.pdf">Gaza plan in the UN document (PDF)</ExternalLink>. If.
         </Footnote>
         <Footnote number={5}>
           Congressional Research Service, Israel and Hamas Conflict In Brief: Overview, U.S.
           Policy, and Options for Congress, H.R. Rep. No. R47828 (Oct. 4, 2024). Accessed
-          February 13, 2026. <a href="https://www.congress.gov/crs-product/R47828">Congressional Research Service report R47828</a>.
+          February 13, 2026. <ExternalLink href="https://www.congress.gov/crs-product/R47828">Congressional Research Service report R47828</ExternalLink>.
         </Footnote>
         <Footnote number={6}>
           Trump, "White House."
@@ -475,12 +476,12 @@ export function GazaPaper() {
           Heba Farouk Mahfouz, "Gaza postwar plan envisions 'voluntary' relocation of entire
           population," <cite>The Washington Post</cite>, September 2, 2025, accessed February
           25, 2026,{" "}
-          <a href="https://www.washingtonpost.com/national-security/2025/08/31/trump-gaza-plan-riviera-relocation/">Washington Post reporting on relocation</a>.
+          <ExternalLink href="https://www.washingtonpost.com/national-security/2025/08/31/trump-gaza-plan-riviera-relocation/">Washington Post reporting on relocation</ExternalLink>.
         </Footnote>
         <Footnote number={8}>
           The Global Campaign for Education, "GCE Statement - Education as the Path to
           Recovery for Gaza," news release, November 29, 2025, accessed March 1, 2026,{" "}
-          <a href="https://campaignforeducation.org/resource/education-as-the-path-to-recovery-for-gaza/">GCE statement on education in Gaza</a>.
+          <ExternalLink href="https://campaignforeducation.org/resource/education-as-the-path-to-recovery-for-gaza/">GCE statement on education in Gaza</ExternalLink>.
         </Footnote>
         <Footnote number={9}>
           Soliday and Anand, <cite>After the Deal</cite>, 20.
@@ -489,7 +490,7 @@ export function GazaPaper() {
           Sara Halimah and Salmaan Keshavjee, "The Immediate Priorities for Rebuilding Gaza's
           Health System," The Carnegie Endowment for International Peace, last modified
           January 22, 2025, accessed March 1, 2026,{" "}
-          <a href="https://carnegieendowment.org/emissary/2025/01/gaza-healthcare-rebuilding-priorities">Carnegie analysis of Gaza’s health system</a>.
+          <ExternalLink href="https://carnegieendowment.org/emissary/2025/01/gaza-healthcare-rebuilding-priorities">Carnegie analysis of Gaza’s health system</ExternalLink>.
         </Footnote>
         <Footnote number={11}>
           Soliday and Anand, <cite>After the Deal</cite>, 19-20.
@@ -498,7 +499,7 @@ export function GazaPaper() {
           Ivana Kottasová, "Masked Hamas fighters seen executing men in Gaza City as the group
           fights with rival powers," <cite>CNN World</cite>, October 14, 2025, accessed March
           9, 2026,{" "}
-          <a href="https://edition.cnn.com/2025/10/14/middleeast/gaza-public-execution-gaza-city-hamas-intl">CNN reporting from Gaza City</a>.
+          <ExternalLink href="https://edition.cnn.com/2025/10/14/middleeast/gaza-public-execution-gaza-city-hamas-intl">CNN reporting from Gaza City</ExternalLink>.
         </Footnote>
         <Footnote number={13}>
           Soliday and Anand, <cite>After the Deal</cite>, 21.
@@ -513,52 +514,52 @@ export function GazaPaper() {
         <li>
           Congressional Research Service, Israel and Hamas Conflict In Brief: Overview, U.S.
           Policy, and Options for Congress, H.R. Rep. No. R47828 (Oct. 4, 2024). Accessed
-          February 13, 2026. <a href="https://www.congress.gov/crs-product/R47828">Congressional Research Service report R47828</a>.
+          February 13, 2026. <ExternalLink href="https://www.congress.gov/crs-product/R47828">Congressional Research Service report R47828</ExternalLink>.
         </li>
         <li>
           Farouk Mahfouz, Heba. "Gaza postwar plan envisions 'voluntary' relocation of entire
           population." <cite>The Washington Post</cite>, September 2, 2025. Accessed February
           25, 2026.{" "}
-          <a href="https://www.washingtonpost.com/national-security/2025/08/31/trump-gaza-plan-riviera-relocation/">Washington Post reporting on relocation</a>.
+          <ExternalLink href="https://www.washingtonpost.com/national-security/2025/08/31/trump-gaza-plan-riviera-relocation/">Washington Post reporting on relocation</ExternalLink>.
         </li>
         <li>
           The Global Campaign for Education. "GCE Statement - Education as the Path to
           Recovery for Gaza." News release. November 29, 2025. Accessed March 1, 2026.{" "}
-          <a href="https://campaignforeducation.org/resource/education-as-the-path-to-recovery-for-gaza/">GCE statement on education in Gaza</a>.
+          <ExternalLink href="https://campaignforeducation.org/resource/education-as-the-path-to-recovery-for-gaza/">GCE statement on education in Gaza</ExternalLink>.
         </li>
         <li>
           Halimah, Sara, and Salmaan Keshavjee. "The Immediate Priorities for Rebuilding
           Gaza's Health System." The Carnegie Endowment for International Peace. Last modified
           January 22, 2025. Accessed March 1, 2026.{" "}
-          <a href="https://carnegieendowment.org/emissary/2025/01/gaza-healthcare-rebuilding-priorities">Carnegie analysis of Gaza’s health system</a>.
+          <ExternalLink href="https://carnegieendowment.org/emissary/2025/01/gaza-healthcare-rebuilding-priorities">Carnegie analysis of Gaza’s health system</ExternalLink>.
         </li>
         <li>
           Kottasová, Ivana. "Masked Hamas fighters seen executing men in Gaza City as the
           group fights with rival powers." <cite>CNN World</cite>, October 14, 2025. Accessed
           March 9, 2026.{" "}
-          <a href="https://edition.cnn.com/2025/10/14/middleeast/gaza-public-execution-gaza-city-hamas-intl">CNN reporting from Gaza City</a>.
+          <ExternalLink href="https://edition.cnn.com/2025/10/14/middleeast/gaza-public-execution-gaza-city-hamas-intl">CNN reporting from Gaza City</ExternalLink>.
           *
         </li>
         <li>
           Layman, Anjali. <cite>The Israel-Palestine Conflict Overview: A Two-State
           Solution?</cite> 2024. Accessed March 1, 2026.{" "}
-          <a href="https://cssh.northeastern.edu/internationalcenter/wp-content/uploads/sites/41/2025/05/Layman.pdf">Layman’s conflict overview (PDF)</a>.
+          <ExternalLink href="https://cssh.northeastern.edu/internationalcenter/wp-content/uploads/sites/41/2025/05/Layman.pdf">Layman’s conflict overview (PDF)</ExternalLink>.
         </li>
         <li id="rubio" tabIndex={-1}>
           Rubio, Marco. "Two-Year Anniversary of October 7th Attack." News release. October 7,
           2025. Accessed March 9, 2026.{" "}
-          <a href="https://www.state.gov/releases/office-of-the-spokesperson/2025/10/two-year-anniversary-of-october-7th-attack">State Department anniversary statement</a>.
+          <ExternalLink href="https://www.state.gov/releases/office-of-the-spokesperson/2025/10/two-year-anniversary-of-october-7th-attack">State Department anniversary statement</ExternalLink>.
         </li>
         <li>
           Soliday, Delaney, and Shivane Anand. <cite>After the Deal</cite>. December 2025.
           Accessed February 22, 2026.{" "}
-          <a href="https://s3.us-east-1.amazonaws.com/files.cnas.org/documents/After-the-Deal_Final_2025-12-16-155414_qrij.pdf">After the Deal (PDF)</a>.
+          <ExternalLink href="https://s3.us-east-1.amazonaws.com/files.cnas.org/documents/After-the-Deal_Final_2025-12-16-155414_qrij.pdf">After the Deal (PDF)</ExternalLink>.
         </li>
         <li>
           Trump, Donald J. "White House Press Release - President Donald J. Trump's
           Comprehensive Plan to End the Gaza Conflict." News release. September 29, 2025.
           Accessed February 22, 2026.{" "}
-          <a href="https://documents.un.org/doc/undoc/gen/n25/316/36/pdf/n2531636.pdf">Gaza plan in the UN document (PDF)</a>. *
+          <ExternalLink href="https://documents.un.org/doc/undoc/gen/n25/316/36/pdf/n2531636.pdf">Gaza plan in the UN document (PDF)</ExternalLink>. *
         </li>
       </ul>
     </>

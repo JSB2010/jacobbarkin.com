@@ -243,6 +243,10 @@
     gap: 0.75rem;
   }
 
+  .article h2 { font-size: min(2rem, 9.5vw); }
+  .presentations a strong { font-size: min(1.3rem, 10.5vw); grid-column: 1 / -1; }
+  .presentations a svg { grid-row: 1; }
+
   .works {
     font-size: 1rem;
   }
