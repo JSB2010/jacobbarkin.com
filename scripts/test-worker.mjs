@@ -330,13 +330,16 @@ async function checkWorker(port) {
   }
   const { body: summary } = await check("/llms.txt");
   assert.match(summary, /^## My Work$/m);
-  assert.doesNotMatch(summary, /jacobbarkin\.com\/projects\b/);
   for (const [path, { title }] of workArticles) {
     const category = summary.split(`### ${title}\n`)[1]?.split("\n##")[0];
     assert(category?.includes(`(https://jacobbarkin.com${path})`), `Missing ${path} under ${title} in llms.txt`);
   }
-  for (const [, path] of summary.matchAll(/\]\(https:\/\/jacobbarkin\.com([^)]*)\)/g)) {
-    assert(pages.has(path.split("#")[0]), `llms.txt links to ${path}, which is not in the sitemap`);
+  // Check both Markdown links and bare URLs against the canonical sitemap.
+  for (const [href] of summary.matchAll(/https?:\/\/[^\s)]+/g)) {
+    const url = new URL(href);
+    if (url.hostname !== "jacobbarkin.com") continue;
+    assert.equal(url.origin, "https://jacobbarkin.com");
+    assert(pages.has(url.pathname), `llms.txt links to ${href}, which is not in the sitemap`);
   }
   for (const [file, entry] of [
     ["/writing/postwar-gaza.pdf", "/writing/postwar-gaza"],
